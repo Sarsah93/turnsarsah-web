@@ -73,6 +73,12 @@ func _draw() -> void:
 			_text(font, Vector2(sp.x, y - 3), stars, 16, star_col)
 			if f.has_status("stun"):
 				_text(font, Vector2(sp.x + w / 2 + 10, y + 10), "💫", 18, Color.WHITE)
+			# 상태 아이콘: 체력바 왼쪽에 작게 (출혈·중독·둔화·화상)
+			var ix := x0 - 11.0
+			for st in STATUS_ICON:
+				if f.has_status(st):
+					_status_dot(Vector2(ix, y + h * 0.5), st)
+					ix -= 15.0
 		else:
 			if UnitView.card_style == "tag" and uv.show_card:
 				_rank_tag(font, Vector2(sp.x, y - 14), uv.def_id)
@@ -117,6 +123,26 @@ func _rank_tag(font: Font, at: Vector2, def_id: String) -> void:
 	var sb := Style.box(Color.WHITE, Style.INK, 11, 2, 0)
 	draw_style_box(sb, r)
 	draw_string(font, Vector2(r.position.x + 7, r.position.y + 17), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.html(Defs.SUIT_COLOR[d.suit]))
+
+const STATUS_ICON := ["bleed", "poison", "slow", "burn"]
+const STATUS_COL := {"bleed": Color("#e2475f"), "poison": Color("#7ccf3f"), "slow": Color("#5aa8ff"), "burn": Color("#ff8a3d")}
+
+## 상태 점: 색 + 모양(색약 모드에서도 구분되게): 출혈 = 물방울, 중독 = 해골점 원, 둔화 = 아래 화살, 화상 = 불꽃 삼각
+func _status_dot(c: Vector2, st: String) -> void:
+	var col: Color = STATUS_COL[st]
+	draw_circle(c, 7.5, Style.INK)
+	draw_circle(c, 6.0, col)
+	match st:
+		"bleed":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(3, 1), c + Vector2(0, 3.5), c + Vector2(-3, 1)]), Color.WHITE)
+		"poison":
+			draw_circle(c + Vector2(-1.8, -0.5), 1.3, Color.WHITE)
+			draw_circle(c + Vector2(1.8, -0.5), 1.3, Color.WHITE)
+			draw_line(c + Vector2(-2, 2.5), c + Vector2(2, 2.5), Color.WHITE, 1.2)
+		"slow":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(-3.5, -1.5), c + Vector2(3.5, -1.5), c + Vector2(0, 3.5)]), Color.WHITE)
+		"burn":
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(3, 3), c + Vector2(-3, 3)]), Color.WHITE)
 
 ## 코스트 알약: 코스트색 바탕 + 동전 + 숫자 (상점 카드의 🪙숫자와 같은 뜻)
 func _cost_pill(font: Font, at: Vector2, cost: int) -> void:

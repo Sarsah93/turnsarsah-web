@@ -359,6 +359,7 @@ func _on_combat_started() -> void:
 	fviews.clear()
 	var c := Game.combat
 	_combat_ref = c
+	_over_seen = false
 	ev_idx = 0
 	for f in c.fighters:
 		var v := _new_view("f%d" % f.id, f.def, f.star)
@@ -395,6 +396,11 @@ func _update_combat() -> void:
 	var c := Game.combat
 	if c == null or c != _combat_ref:
 		return
+	if c.over and not _over_seen:
+		_over_seen = true
+		for f in c.fighters:
+			if f.alive and f.team == c.winner:
+				_emote(f, "♪" if f.team == 0 else "💢")
 	for f in c.fighters:
 		var v: UnitView = fviews.get(f.id)
 		if v == null:
@@ -412,6 +418,64 @@ func _update_combat() -> void:
 		var ev: Dictionary = evs[ev_idx]
 		ev_idx += 1
 		_play_event(c, ev)
+
+# 타격감: 화면 흔들림 / 확대 / 슬로모션 (설정 '연출 줄이기'면 끔)
+var shake := 0.0
+var _zoom_at := Vector3.ZERO
+var _zoom_t := 0.0
+var _zoom_len := 0.0
+var _over_seen := false
+
+func _kick(amount: float) -> void:
+	if Settings.fx_full():
+		shake = maxf(shake, amount)
+
+func _zoom(at: Vector3, secs: float) -> void:
+	if not Settings.fx_full():
+		return
+	_zoom_at = at
+	_zoom_t = secs
+	_zoom_len = secs
+
+func _slowmo(secs := 0.75, scale := 0.3) -> void:
+	if not Settings.fx_full():
+		return
+	Engine.time_scale = scale
+	await get_tree().create_timer(secs, true, false, true).timeout
+	Engine.time_scale = 1.0
+
+func _emote(f: Combat.Fighter, s: String) -> void:
+	if overlay: overlay.floater(s, _fpos(f, 1.9), Color.WHITE, 26, 1.0)
+
+## 스킬 종류별 모양: 때리기·베기 = 휘두르기 호, 방패 = 반구, 회복 = 초록 반짝이, 기절 = 도는 별, 도약 = 착지 충격 …
+func _skill_fx(c: Combat, a: Combat.Fighter, b: Combat.Fighter, kind: String, radius: int, col: String) -> void:
+	var dir := Vector3(0, 0, 1)
+	if b:
+		var d := _fpos(b) - _fpos(a)
+		dir = d.normalized() if d.length() > 0.01 else dir
+	match kind:
+		"strike":
+			if b: fx.slash(_fpos(b, 0.6), -dir, col, 0.55, 1.4)
+		"cleave":
+			fx.slash(_fpos(a, 0.5), dir, col, 0.9 + radius * 0.5, 2.4)
+		"bolt":
+			if b: fx.sparkles(_fpos(b, 0.6), col, 7, 0.35, 0.5, 0.6)
+		"leap":
+			if b: fx.shock(_fpos(b, 0.12), 1.1)
+		"shield":
+			fx.dome(_fpos(a, 0.4), 0.9 + radius * 0.6, "#bfe8ff")
+		"heal":
+			fx.sparkles(_fpos(b if b else a, 0.3), "#6fe08a", 10, 0.5, 0.9, 1.3)
+		"stun":
+			if b:
+				fx.stars(_fpos(b, 1.35), 1.0)
+				fx.slash(_fpos(b, 0.6), -dir, col, 0.5, 1.0)
+		"dot":
+			if b: fx.bubbles(_fpos(b, 0.3), "#9be36a")
+		"gold":
+			fx.sparkles(_fpos(a, 0.9), "#ffd35c", 8, 0.4, 0.8, 0.9)
+		"rally":
+			fx.sparkles(_fpos(a, 0.2), "#ffb21e", 12, 0.9, 0.9, 1.5)
 
 var _mimic_of := {} # 조커 fighter id → 따라 한 아군 id (바로 뒤 cast 이벤트에서 이름 표시)
 
@@ -436,7 +500,10 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			var v: UnitView = fviews.get(f.id)
 			if v and not ev.dot: v.hit()
 			if not ev.dot:
-				if ev.crit: Audio.sfx("crit", randf_range(0.95, 1.08))
+				if ev.crit:
+					Audio.sfx("crit", randf_range(0.95, 1.08))
+					_kick(0.07)
+					if Settings.fx_full(): Game.hitstop = 0.05
 				elif ev.magic: Audio.sfx("hit_magic", randf_range(0.9, 1.1), 0.0, 60)
 				else: Audio.sfx("hit" if randi() % 2 == 0 else "hit2", randf_range(0.85, 1.15), 0.0, 60)
 			var col := Color("#ffd35c") if ev.crit else (Color("#c48aff") if ev.magic else (Color("#ff8a8a") if f.team == 0 else Color.WHITE))
@@ -470,6 +537,10 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				fx.ring(_fpos(b, 0.2), 0.6 + ev.radius * 0.95, col)
 			if b and ev.kind in ["bolt", "dot", "stun"]:
 				fx.projectile(_fpos(a, 0.8), _fpos(b, 0.6), col, 0.22, 0.16)
+			_skill_fx(c, a, b, str(ev.get("kind", "")), int(ev.get("radius", 0)), col)
+			if a.is_boss:
+				_zoom(_fpos(a, 0.5), 0.9)
+				_kick(0.12)
 		"death":
 			var f := c.by_id(ev.dst)
 			if f == null:
@@ -478,6 +549,12 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if v: v.die()
 			Audio.sfx("death", randf_range(0.9, 1.1))
 			Audio.babble(f.def, "hurt")
+			if f.team == 0: _emote(f, "💧")
+			# 마지막 한 방: 그 팀이 전멸했으면 잠깐 느리게 + 그쪽으로 살짝 확대
+			if not c.fighters.any(func(x): return x.team == f.team and x.alive):
+				_zoom(_fpos(f, 0.4), 1.1)
+				_kick(0.1)
+				_slowmo()
 			fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == 0 else "#c8b8ff")
 		"revive":
 			var f := c.by_id(ev.dst)
@@ -534,8 +611,18 @@ func _update_camera(dt: float) -> void:
 		"game":
 			var goal := 1.25 if Game.phase == "combat" else (1.0 if Game.phase == "draft" else 2.15)
 			tz += (goal - tz) * minf(1.0, dt * 3.0)
+			var look := Vector3(0, 0, tz)
 			cam.position = Vector3(0, 14.2 * dist, 12.6 * dist + tz - 0.95)
-			cam.look_at(Vector3(0, 0, tz))
+			if _zoom_t > 0.0:
+				# 보스 스킬·마지막 한 방: 그쪽으로 35% 다가갔다 돌아옴
+				_zoom_t -= dt
+				var w := sin(PI * clampf(1.0 - _zoom_t / _zoom_len, 0.0, 1.0)) * 0.35
+				look = look.lerp(_zoom_at, w)
+				cam.position = cam.position.lerp(_zoom_at + Vector3(0, 7.5, 6.5), w)
+			cam.look_at(look)
+			if shake > 0.001:
+				cam.position += Vector3(randf_range(-1, 1), randf_range(-1, 1), 0) * shake
+				shake *= exp(-dt * 14.0)
 		"title":
 			var a := sin(t * 0.12) * 0.25
 			cam.position = Vector3(sin(a) * 11.0 * dist, 5.2 * dist, cos(a) * 11.0 * dist)

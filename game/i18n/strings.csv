@@ -429,3 +429,6 @@ Godot Engine で制作
 使用 Godot 引擎製作
 字型 — Jua、Fredoka (SIL OFL)
 所有音樂與音效均為 Gapday 原創合成。"
+LBL_DMG_METER,Damage,피해량,ダメージ,伤害,傷害
+LBL_DMG_DEALT,dealt,준 피해,与ダメ,造成,造成
+LBL_DMG_TAKEN,taken,받은 피해,被ダメ,承受,承受

@@ -66,6 +66,7 @@ class Fighter:
 	var hit_flash := 0.0
 	var attack_anim := 0.0
 	var total_damage := 0.0
+	var total_taken := 0.0
 	var execute_bonus := 0.0
 
 	func has_status(k: String) -> bool:
@@ -333,6 +334,7 @@ func deal_damage(src: Fighter, dst: Fighter, raw: float, magic: bool, crit := fa
 		dst.shield -= absorbed
 		amt -= absorbed
 	dst.hp -= amt
+	dst.total_taken += amt
 	dst.hit_flash = 0.15
 	if not dot:
 		dst.mana = minf(dst.max_mana, dst.mana + minf(12.0, amt * 0.035))

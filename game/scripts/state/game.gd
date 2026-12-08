@@ -31,6 +31,8 @@ var seed := 1
 var rng := Rng.new(1)
 var freeze := false                  # 목업 촬영용: 시간 정지
 var paused := false                  # 일시정지 창이 열려 있음
+var hand_shown := ""                 # 마지막으로 공개 연출을 보여 준 족보 (바뀔 때만 다시)
+var hitstop := 0.0                   # 치명타 순간 아주 짧게 멈춤(타격감)
 var combat_end_wait := -1.0
 var draft_wait := -1.0
 var _accum := 0.0
@@ -437,6 +439,7 @@ func new_game(p_seed: int = -1) -> void:
 	combat_end_wait = -1.0
 	draft_wait = -1.0
 	paused = false
+	hand_shown = ""
 	speed = float(Settings.get_v("speed"))
 	set_screen("game")
 	_begin_round()
@@ -849,7 +852,9 @@ func advance(dt: float) -> void:
 		if timer <= 0.0:
 			start_combat()
 	elif phase == "combat" and combat != null:
-		if not combat.over:
+		if hitstop > 0.0:
+			hitstop -= dt
+		elif not combat.over:
 			_accum += dt * speed
 			while _accum >= Combat.TICK and not combat.over:
 				combat.step()

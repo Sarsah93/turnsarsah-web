@@ -23,6 +23,8 @@ var fight_btn: Button
 var left_col: VBoxContainer
 var traits_panel: PanelContainer
 var hand_panel: PanelContainer
+var dmg_panel: PanelContainer
+var _dmg_t := 0.0
 var players_panel: PanelContainer
 var shop: PanelContainer
 var sell_hint: Label
@@ -49,6 +51,7 @@ func _ready() -> void:
 	Game.changed.connect(refresh)
 	Game.item_upgraded.connect(func(_who, id): _upgraded[id] = Time.get_ticks_msec())
 	Game.banner.connect(show_banner)
+	Game.combat_started.connect(_hand_reveal)
 	if world:
 		world.slot_hover_changed.connect(_update_sell_hint)
 	refresh()
@@ -81,6 +84,9 @@ func _build_static() -> void:
 	left_col.add_child(hand_panel)
 	traits_panel = Style.panel()
 	left_col.add_child(traits_panel)
+	dmg_panel = Style.panel()
+	dmg_panel.visible = false
+	left_col.add_child(dmg_panel)
 
 	# 우측: 플레이어
 	players_panel = Style.panel()
@@ -239,6 +245,7 @@ func refresh() -> void:
 	_build_tracker()
 	_build_combat_bar()
 	_build_traits()
+	_build_dmg_meter()
 	_build_hand()
 	_build_players()
 	_build_shop()
@@ -250,7 +257,7 @@ func _process(dt: float) -> void:
 	if Game.screen != "game" or Game.players.is_empty():
 		return
 	if timer_bar and is_instance_valid(timer_bar):
-		var total := 20.0 if Game.stage == 1 else 30.0
+		var total := 30.0 if Game.stage == 1 else 40.0
 		timer_bar.value = Game.timer / total * 100.0
 		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
 	if banner_box.visible:
@@ -266,6 +273,11 @@ func _process(dt: float) -> void:
 		banner_box.modulate.a = clampf((1.0 - k) / 0.15, 0.0, 1.0)
 		if k >= 1.0:
 			banner_box.visible = false
+	if Game.combat != null and dmg_panel.visible:
+		_dmg_t += dt
+		if _dmg_t > 0.4:
+			_dmg_t = 0.0
+			_build_dmg_meter()
 	if tooltip.visible and not _tip_pinned:
 		tooltip.position = get_local_mouse_position() + Vector2(18, 10)
 
@@ -337,6 +349,93 @@ func _build_combat_bar() -> void:
 		combat_bar.add_child(b)
 	combat_bar.reset_size()
 	combat_bar.position.x = (size.x - combat_bar.get_combined_minimum_size().x) / 2
+
+## 전투 중 피해량: 내 유닛별 '준 피해'(주황)와 '받은 피해'(하늘) 막대. 시너지 패널 자리를 잠시 빌린다.
+func _build_dmg_meter() -> void:
+	var on: bool = Game.combat != null and bool(Settings.get_v("dmg_meter"))
+	dmg_panel.visible = on
+	traits_panel.visible = not on
+	if not on:
+		return
+	clear(dmg_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2 if compact else 3)
+	dmg_panel.add_child(v)
+	var head := HBoxContainer.new()
+	var tl := title(tr("LBL_DMG_METER"), 15 if compact else 18)
+	tl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(tl)
+	head.add_child(Style.label("■", 12, Color("#ff9f43")))
+	head.add_child(Style.label(tr("LBL_DMG_DEALT"), 11 if compact else 13, Style.INK_SOFT))
+	head.add_child(Style.label("■", 12, Color("#5ac8e0")))
+	head.add_child(Style.label(tr("LBL_DMG_TAKEN"), 11 if compact else 13, Style.INK_SOFT))
+	v.add_child(head)
+	var mine: Array = Game.combat.fighters.filter(func(f): return f.team == 0)
+	mine.sort_custom(func(a, b): return a.total_damage > b.total_damage)
+	var top := 1.0
+	for f in mine:
+		top = maxf(top, maxf(f.total_damage, f.total_taken))
+	var w := side_w - (86 if compact else 96)
+	for f in mine.slice(0, 7 if compact else 9):
+		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 4)
+		var th := thumb(f.def, 22 if compact else 26)
+		if not f.alive:
+			th.modulate = Color(1, 1, 1, 0.4)
+		row.add_child(th)
+		var bars := VBoxContainer.new()
+		bars.add_theme_constant_override("separation", 1)
+		bars.add_child(bar(f.total_damage / top, Color("#ff9f43"), w, 9 if compact else 10))
+		bars.add_child(bar(f.total_taken / top, Color("#5ac8e0"), w, 7 if compact else 8))
+		row.add_child(bars)
+		var n := Style.label(_short_num(f.total_damage), 12 if compact else 14, Style.INK)
+		n.custom_minimum_size.x = 36
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		row.add_child(n)
+		v.add_child(row)
+
+static func _short_num(x: float) -> String:
+	return ("%.1fk" % (x / 1000.0)) if x >= 1000.0 else str(roundi(x))
+
+## 족보 공개: 이 판의 족보가 처음 켜졌거나 바뀌었을 때만, 카드 다섯 장이 족보 배너 아래로 부채꼴로 펼쳐진다 (1초 남짓)
+func _hand_reveal() -> void:
+	if Game.combat == null:
+		return
+	var hand: Dictionary = Game.combat.hands[0]
+	if hand.is_empty() or hand.get("cards", []).is_empty():
+		return
+	var key: String = hand.type
+	if key == Game.hand_shown:
+		return
+	Game.hand_shown = key
+	var root := Control.new()
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(root)
+	var cards: Array = hand.cards.slice(0, 5)
+	var center := Vector2(size.x / 2, size.y * 0.47)
+	Audio.sfx("hand_reveal")
+	var n := cards.size()
+	for i in n:
+		var cd: Dictionary = cards[i]
+		var mc := mini_card(cd.rank, cd.suit, false, cd.suit == "W")
+		root.add_child(mc)
+		mc.reset_size()
+		mc.pivot_offset = mc.size / 2
+		mc.position = center - mc.size / 2 + Vector2(0, 80)
+		mc.scale = Vector2(0.3, 0.3)
+		mc.modulate.a = 0.0
+		var k := (i - (n - 1) / 2.0)
+		var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(i * 0.05)
+		tw.set_parallel(true)
+		tw.tween_property(mc, "position", center - mc.size / 2 + Vector2(k * 46, absf(k) * 6), 0.25)
+		tw.tween_property(mc, "rotation", deg_to_rad(k * 8), 0.25)
+		tw.tween_property(mc, "scale", Vector2(1.15, 1.15), 0.25)
+		tw.tween_property(mc, "modulate:a", 1.0, 0.12)
+	var out := create_tween()
+	out.tween_interval(0.95)
+	out.tween_property(root, "modulate:a", 0.0, 0.25)
+	out.tween_callback(root.queue_free)
 
 func _build_traits() -> void:
 	clear(traits_panel)
