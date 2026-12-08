@@ -108,6 +108,13 @@ func _ready() -> void:
 	Game.combat_started.connect(_on_combat_started)
 	Game.combat_finished.connect(_on_combat_finished)
 
+# 타이틀: 누르면 반응 + 시간대·계절 분위기
+var _avatar_jump := -1.0
+var _avatar_taps: Array = []
+var _ambience: Node3D
+var _sun_energy0 := 0.42
+var _sun_color0 := Color.WHITE
+
 func set_sector(s: String) -> void:
 	if s == sector:
 		return
@@ -137,6 +144,7 @@ func set_mode(m: String) -> void:
 		return
 	mode = m
 	sector = ""
+	_clear_ambience()
 	for c in scene_root.get_children():
 		c.queue_free()
 	_clear_views()
@@ -149,6 +157,7 @@ func set_mode(m: String) -> void:
 		"title":
 			set_sector("meadow")
 			_build_title_showcase()
+			_apply_ambience()
 		"map":
 			set_sector("meadow")
 			if island:
@@ -595,8 +604,14 @@ func _process(dt: float) -> void:
 			opp_avatar.position.y = 0.15 + sin(t * 2.0 + 1.0) * 0.08
 			opp_avatar.rotation.y = -2.6 + sin(t * 0.8) * 0.25
 	elif mode == "title":
-		avatar.position = Vector3(0, 0.25 + sin(t * 2.0) * 0.1, 1.6)
-		avatar.rotation.y = sin(t * 0.8) * 0.3
+		var jy := 0.0
+		if _avatar_jump >= 0.0:
+			_avatar_jump += get_process_delta_time()
+			jy = sin(clampf(_avatar_jump / 0.55, 0.0, 1.0) * PI) * 1.1
+			if _avatar_jump > 0.55:
+				_avatar_jump = -1.0
+		avatar.position = Vector3(0, 0.25 + sin(t * 2.0) * 0.1 + jy, 1.6)
+		avatar.rotation.y = sin(t * 0.8) * 0.3 + (TAU * clampf(_avatar_jump / 0.55, 0.0, 1.0) if _avatar_jump >= 0.0 else 0.0)
 		for v in preview:
 			v.facing = sin(t * 0.6 + v.phase_off) * 0.25
 	elif mode == "result":
@@ -634,6 +649,258 @@ func _update_camera(dt: float) -> void:
 		"result":
 			cam.position = Vector3(0, 7.0 * dist, 12.8 * dist)
 			cam.look_at(Vector3(0, 0.8, 0))
+
+# ───────────────────────── 타이틀 반응 ─────────────────────────
+## 슈틀링을 누르면 점프 + 옹알이, 와일디를 누르면 공중제비. 와일디를 빠르게 다섯 번 누르면 모두가 파도처럼 점프.
+func _title_tap(sp: Vector2) -> void:
+	var at := cam.unproject_position(avatar.global_position + Vector3(0, 0.7, 0))
+	if not cam.is_position_behind(avatar.global_position) and sp.distance_to(at) < 60.0:
+		_avatar_jump = 0.0
+		Audio.babble("wild_bot", "excited")
+		Audio.sfx("card_flick", 1.2)
+		Settings.vibrate(15)
+		_title_pop(avatar.global_position + Vector3(0, 2.0, 0), "♪")
+		var now := Time.get_ticks_msec()
+		_avatar_taps = _avatar_taps.filter(func(x): return now - x < 2000)
+		_avatar_taps.append(now)
+		if _avatar_taps.size() >= 5:
+			_avatar_taps = []
+			for i in preview.size():
+				_wave_jump(preview[i], i * 0.07)
+		return
+	var v := _pick_view(sp, preview)
+	if v == null:
+		return
+	v.jump()
+	Audio.babble(v.def_id, ["happy", "excited", "talk"][randi() % 3])
+	Settings.vibrate(10)
+	_title_pop(v.global_position + Vector3(0, v.top_y() + 0.9, 0), ["♪", "!", "♥", "?"][randi() % 4])
+
+func _wave_jump(v: UnitView, delay: float) -> void:
+	await get_tree().create_timer(delay).timeout
+	if is_instance_valid(v) and mode == "title":
+		v.jump()
+		Audio.babble(v.def_id, "excited", 2)
+
+func _title_pop(pos: Vector3, text: String) -> void:
+	var lab := Label3D.new()
+	lab.text = text
+	lab.font = Style.font()
+	lab.font_size = 72
+	lab.pixel_size = 0.01
+	lab.outline_size = 18
+	lab.modulate = Style.PINK
+	lab.outline_modulate = Color.WHITE
+	lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	lab.no_depth_test = true
+	lab.position = pos
+	scene_root.add_child(lab)
+	var tw := lab.create_tween().set_parallel(true)
+	tw.tween_property(lab, "position:y", pos.y + 0.8, 0.8).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(lab, "modulate:a", 0.0, 0.8).set_delay(0.3)
+	tw.tween_property(lab, "outline_modulate:a", 0.0, 0.8).set_delay(0.3)
+	tw.chain().tween_callback(lab.queue_free)
+
+# ───────────────────────── 타이틀 분위기: 시간대 · 계절 ─────────────────────────
+## 시간대(아침/낮/저녁/밤) → 하늘·햇빛 색, 계절(봄/여름/가을/겨울) → 꽃잎·반딧불·낙엽·눈.
+## 촬영·확인용으로 --hour=21 --month=12 처럼 덮어쓸 수 있다.
+static func time_of_day(hour: int) -> String:
+	if hour >= 5 and hour < 9: return "morning"
+	if hour >= 9 and hour < 17: return "day"
+	if hour >= 17 and hour < 20: return "evening"
+	return "night"
+
+static func season_of(month: int) -> String:
+	if month >= 3 and month <= 5: return "spring"
+	if month >= 6 and month <= 8: return "summer"
+	if month >= 9 and month <= 11: return "autumn"
+	return "winter"
+
+static func _cli(key: String) -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--" + key + "="):
+			return a.split("=", true, 1)[1]
+	return ""
+
+func _apply_ambience() -> void:
+	var now := Time.get_datetime_dict_from_system()
+	var hour: int = int(_cli("hour")) if _cli("hour") != "" else int(now.hour)
+	var month: int = int(_cli("month")) if _cli("month") != "" else int(now.month)
+	var tod := time_of_day(hour)
+	var sea := season_of(month)
+	var sm := env.sky.sky_material as ProceduralSkyMaterial
+	_sun_energy0 = sun.light_energy
+	_sun_color0 = sun.light_color
+	match tod:
+		"morning":
+			sm.sky_top_color = Color("#ffcdb8")
+			sm.sky_horizon_color = Color("#fff1dd")
+			sun.light_color = Color("#ffe2c2")
+			env.ambient_light_color = Color("#fff0e6")
+		"evening":
+			sm.sky_top_color = Color("#b98ad8")
+			sm.sky_horizon_color = Color("#ffc59a")
+			sm.ground_horizon_color = Color("#ffc59a")
+			sun.light_color = Color("#ffb27a")
+			sun.light_energy = 0.38
+			env.ambient_light_color = Color("#ffd9c4")
+			env.fog_light_color = Color("#ffd0b0")
+		"night":
+			sm.sky_top_color = Color("#1e2350")
+			sm.sky_horizon_color = Color("#4a4f86")
+			sm.ground_horizon_color = Color("#4a4f86")
+			sm.ground_bottom_color = Color("#2a2f60")
+			sun.light_color = Color("#a8b8ff")
+			sun.light_energy = 0.26
+			env.ambient_light_color = Color("#8f9ad0")
+			env.fog_light_color = Color("#4a5288")
+	if sea == "winter" and tod != "night" and tod != "evening":
+		sm.sky_top_color = Color("#b9cde6")
+		sm.sky_horizon_color = Color("#eef3fb")
+		env.ambient_light_color = Color("#eef4ff")
+		sun.light_color = Color("#f2f6ff")
+	_ambience = Node3D.new()
+	_ambience.name = "Ambience"
+	add_child(_ambience)
+	if tod == "night":
+		_ambience.add_child(_stars())
+	var n := 24 if Settings.low_end() else 60
+	match sea:
+		"spring": _ambience.add_child(_drift([Color("#ffc4dc"), Color("#ffe0ec")], n, -0.5, Vector2(0.26, 0.18), true))
+		"autumn": _ambience.add_child(_drift([Color("#ff9a3d"), Color("#e8603a"), Color("#ffc94d")], n, -0.7, Vector2(0.3, 0.22), true))
+		"winter": _ambience.add_child(_drift([Color.WHITE, Color("#f4f9ff")], n + 50, -0.45, Vector2(0.24, 0.24), false))
+		"summer":
+			if tod == "night" or tod == "evening":
+				_ambience.add_child(_fireflies(18 if Settings.low_end() else 36))
+
+func _clear_ambience() -> void:
+	if _ambience:
+		_ambience.queue_free()
+		_ambience = null
+		sun.light_energy = _sun_energy0
+		sun.light_color = _sun_color0
+
+## 위에서 흩날리며 떨어지는 작은 조각(꽃잎·낙엽·눈)
+func _drift(cols: Array, n: int, grav: float, sz: Vector2, flutter: bool) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = n
+	p.lifetime = 14.0
+	p.preprocess = 14.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(10, 0.5, 5)
+	p.position = Vector3(0, 7, -2)
+	p.direction = Vector3(1, -0.2, 0.3)
+	p.spread = 35.0
+	p.initial_velocity_min = 0.2
+	p.initial_velocity_max = 0.6
+	p.gravity = Vector3(0.15, grav, 0)
+	if flutter:
+		p.angular_velocity_min = -180.0
+		p.angular_velocity_max = 180.0
+		p.angle_min = 0.0
+		p.angle_max = 360.0
+		p.tangential_accel_min = -0.3
+		p.tangential_accel_max = 0.3
+	p.scale_amount_min = 0.7
+	p.scale_amount_max = 1.3
+	var g := Gradient.new()
+	g.set_color(0, cols[0])
+	g.set_color(1, cols[cols.size() - 1])
+	if cols.size() > 2:
+		g.add_point(0.5, cols[1])
+	p.color_initial_ramp = g
+	var q := QuadMesh.new()
+	q.size = sz
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_PARTICLES
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.cull_mode = BaseMaterial3D.CULL_DISABLED
+	m.albedo_texture = _soft_dot()
+	q.material = m
+	p.mesh = q
+	return p
+
+## 가장자리가 부드러운 동그라미 (꽃잎·눈·별 모양)
+static var _dot_tex: Texture2D
+static func _soft_dot() -> Texture2D:
+	if _dot_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 1))
+		g.set_color(1, Color(1, 1, 1, 0))
+		g.add_point(0.6, Color(1, 1, 1, 0.95))
+		var t := GradientTexture2D.new()
+		t.gradient = g
+		t.fill = GradientTexture2D.FILL_RADIAL
+		t.fill_from = Vector2(0.5, 0.5)
+		t.fill_to = Vector2(1.0, 0.5)
+		t.width = 32
+		t.height = 32
+		_dot_tex = t
+	return _dot_tex
+
+## 여름밤 반딧불: 섬 위에서 천천히 떠오르며 깜박임
+func _fireflies(n: int) -> CPUParticles3D:
+	var p := CPUParticles3D.new()
+	p.amount = n
+	p.lifetime = 6.0
+	p.preprocess = 6.0
+	p.emission_shape = CPUParticles3D.EMISSION_SHAPE_BOX
+	p.emission_box_extents = Vector3(7, 0.6, 5)
+	p.position = Vector3(0, 0.8, -1)
+	p.direction = Vector3(0, 1, 0)
+	p.spread = 60.0
+	p.initial_velocity_min = 0.05
+	p.initial_velocity_max = 0.25
+	p.gravity = Vector3.ZERO
+	var g := Gradient.new()
+	g.set_color(0, Color(1, 1, 0.5, 0))
+	g.set_color(1, Color(1, 1, 0.5, 0))
+	g.add_point(0.3, Color("#f4ff7a"))
+	g.add_point(0.7, Color("#e8ff9a"))
+	p.color_ramp = g
+	var q := SphereMesh.new()
+	q.radius = 0.05
+	q.height = 0.1
+	q.radial_segments = 6
+	q.rings = 3
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.vertex_color_use_as_albedo = true
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	q.material = m
+	p.mesh = q
+	return p
+
+## 밤하늘 별: 멀리 둥글게 흩어 놓은 작은 점
+func _stars() -> MultiMeshInstance3D:
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var q := QuadMesh.new()
+	q.size = Vector2(0.7, 0.7)
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.billboard_mode = BaseMaterial3D.BILLBOARD_ENABLED
+	m.albedo_color = Color("#fff8d0")
+	m.albedo_texture = _soft_dot()
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.disable_fog = true
+	q.material = m
+	mm.mesh = q
+	var n := 90
+	mm.instance_count = n
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 42
+	for i in n:
+		var az := PI + rng.randf_range(-1.2, 1.2) # 카메라가 보는 쪽(섬 너머) 하늘
+		var el := rng.randf_range(-0.13, 0.03) # 카메라가 내려다봐서, 섬 너머 보이는 하늘은 지평선 근처뿐
+		var r := 50.0
+		var pos := Vector3(sin(az) * cos(el), sin(el), cos(az) * cos(el)) * r
+		mm.set_instance_transform(i, Transform3D(Basis().scaled(Vector3.ONE * rng.randf_range(0.5, 1.4)), pos))
+	var mi := MultiMeshInstance3D.new()
+	mi.multimesh = mm
+	return mi
 
 # ───────────────────────── 장식 씬 ─────────────────────────
 func _build_title_showcase() -> void:
@@ -757,6 +1024,9 @@ func nearest_slot(p: Vector3) -> Dictionary:
 
 ## 화면 좌표 sp 의 유닛 클릭/드래그 시작 (HUD 가 처리하지 않은 입력)
 func _unhandled_input(e: InputEvent) -> void:
+	if mode == "title" and e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		_title_tap(e.position)
+		return
 	if mode != "game" or Game.players.is_empty():
 		return
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:

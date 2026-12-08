@@ -36,6 +36,7 @@ var extra_scale := 1.0         # 보스 1.55 / 벤치 0.86 등
 var target := Vector3.ZERO     # 준비 단계 목표 위치
 var show_card := true
 var walk := 0.0                # 이동 중 깡총 0..1
+var jump_t := -1.0             # 타이틀에서 눌렀을 때 점프 (경과 시간, -1 = 안 함)
 
 func setup(p_uid: String, p_def: String, p_star: int) -> UnitView:
 	uid = p_uid
@@ -107,6 +108,10 @@ func attack(ranged := false) -> void:
 func hit() -> void:
 	flash = 1.0
 
+## 제자리 점프 (착지 때 살짝 찌그러짐)
+func jump() -> void:
+	jump_t = 0.0
+
 func cast() -> void:
 	cast_pulse = 1.0
 
@@ -141,6 +146,16 @@ func _process(dt: float) -> void:
 		lunge = maxf(0.0, lunge - dt * 4.0)
 	var k := sin(lunge * PI) * 0.28
 	model.position = lunge_dir * k
+	var jsq := 0.0
+	if jump_t >= 0.0:
+		jump_t += dt
+		var jk := jump_t / 0.5
+		if jk < 1.0:
+			model.position.y += sin(jk * PI) * 0.95
+		elif jk < 1.35:
+			jsq = sin((jk - 1.0) / 0.35 * PI) * 0.16 # 착지 찌그러짐
+		else:
+			jump_t = -1.0
 	# 피격 하이라이트
 	if flash > 0.0:
 		flash = maxf(0.0, flash - dt * 6.0)
@@ -159,7 +174,7 @@ func _process(dt: float) -> void:
 			model.visible = false
 	else:
 		var sq := flash * 0.1
-		model.scale = Vector3(base_s * (1.0 + sq), base_s * (1.0 - sq + sin(cast_pulse * PI) * 0.18), base_s * (1.0 + sq))
+		model.scale = Vector3(base_s * (1.0 + sq + jsq), base_s * (1.0 - sq - jsq + sin(cast_pulse * PI) * 0.18), base_s * (1.0 + sq + jsq))
 		model.rotation.y = cast_pulse * TAU if cast_pulse > 0.0 else 0.0
 		card.visible = show_card and card_style != "tag"
 	if card_style == "floor" and card.visible:

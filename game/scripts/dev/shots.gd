@@ -194,6 +194,15 @@ static func apply(id: String, main: Node) -> void:
 			await main.get_tree().process_frame
 			main.codex._sel = "sphinx"
 			main.codex.open({"15": "unit", "16": "stats", "17": "trait", "18": "item", "19": "boss"}[id])
+		"20": # 타이틀: 슈틀링 누르기 반응 (점프 + 말풍선 기호)
+			Game.set_screen("title")
+			for i in 3:
+				await main.get_tree().process_frame
+			var w: World = main.world
+			for k in [2, 5]:
+				var v: UnitView = w.preview[k]
+				w._title_tap(w.cam.unproject_position(v.global_position + Vector3(0, v.top_y() * 0.5, 0)))
+			w._title_tap(w.cam.unproject_position(w.avatar.global_position + Vector3(0, 0.7, 0)))
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame
