@@ -34,12 +34,15 @@ func close() -> void:
 		_open("pause")
 		return
 	_mode = ""
+	Audio.sfx("ui_close")
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clear()
 	Game.set_paused(false)
 
 func _open(m: String) -> void:
+	if _mode == "":
+		Audio.sfx("ui_open")
 	_mode = m
 	visible = true
 	mouse_filter = Control.MOUSE_FILTER_STOP

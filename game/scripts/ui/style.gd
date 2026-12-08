@@ -133,6 +133,7 @@ static func button(text: String, bg := PAPER, size := 20, cb: Callable = Callabl
 			b.add_theme_color_override(k, Color.WHITE)
 	if cb.is_valid():
 		b.pressed.connect(cb)
+	b.button_down.connect(func(): Audio.sfx("ui_click"))
 	b.focus_mode = Control.FOCUS_NONE
 	return b
 

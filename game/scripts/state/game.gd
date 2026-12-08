@@ -196,6 +196,8 @@ static func can_equip(u: Dictionary, id: String) -> bool:
 
 func _gain_item(p: Dictionary, id: String) -> void:
 	var ups := give_item(p, id)
+	if p.human:
+		Audio.sfx("item_up" if not ups.is_empty() else "item_get")
 	if p.human and not ups.is_empty():
 		item_upgraded.emit(p.idx, ups[-1])
 
@@ -212,14 +214,27 @@ static func _add_unit(p: Dictionary, def_id: String) -> bool:
 		if same < 2:
 			return false
 		p.bench.append(inst)
-		_try_merge(p)
+		_merge_fx(p, _try_merge(p))
 		p.bench = p.bench.filter(func(u): return u != null).slice(0, Defs.BENCH_SIZE)
 		while p.bench.size() < Defs.BENCH_SIZE:
 			p.bench.append(null)
 		return true
 	p.bench[slot] = inst
-	_try_merge(p)
+	_merge_fx(p, _try_merge(p))
 	return true
+
+## 사람 플레이어의 합성 순간: 소리·진동 (★4 는 더 크게)
+static func _merge_fx(p: Dictionary, merged: String) -> void:
+	if merged == "" or not p.get("human", false):
+		return
+	var top := 1
+	for u in p.bench:
+		if u != null and u.def == merged: top = maxi(top, u.star)
+	for b in p.board:
+		if b.unit.def == merged: top = maxi(top, b.unit.star)
+	Audio.sfx("merge4" if top >= 4 else "merge", 1.0 + 0.06 * (top - 2))
+	Audio.babble(merged, "happy")
+	Settings.vibrate(30 if top < 4 else 60)
 
 static func _free_hex(p: Dictionary, prefer_front: bool) -> Variant:
 	var rows := [0, 1, 2, 3] if prefer_front else [3, 2, 1, 0]
@@ -433,10 +448,14 @@ func buy(slot: int) -> void:
 		return
 	var d: Dictionary = Defs.unit(id)
 	if p.gold < d.cost:
+		Audio.sfx("error")
 		return
 	if not _add_unit(p, id):
+		Audio.sfx("error")
 		show_banner(tr("MSG_BENCH_FULL"), "", "", "info", 1.2)
 		return
+	Audio.sfx("buy")
+	Audio.babble(id, "happy")
 	p.gold -= d.cost
 	p.shop[slot] = null
 	changed.emit()
@@ -445,7 +464,9 @@ func reroll() -> void:
 	var p := me()
 	var free: bool = "prob_warp" in p.augments and rng.next() < 0.25
 	if not free and p.gold < Defs.REROLL_COST:
+		Audio.sfx("error")
 		return
+	Audio.sfx("reroll")
 	if not free:
 		p.gold -= Defs.REROLL_COST
 	_return_shop(p.shop)
@@ -457,13 +478,21 @@ func reroll() -> void:
 func buy_xp() -> void:
 	var p := me()
 	if p.gold < Defs.XP_COST or p.level >= Defs.MAX_LEVEL:
+		Audio.sfx("error")
 		return
 	p.gold -= Defs.XP_COST
+	var lv0: int = p.level
 	_gain_xp(p, 4)
+	if p.level > lv0:
+		Audio.sfx("levelup")
+		Settings.vibrate(25)
+	else:
+		Audio.sfx("xp")
 	changed.emit()
 
 func toggle_lock() -> void:
 	me().locked = not me().locked
+	Audio.sfx("lock", 1.0 if me().locked else 0.85)
 	changed.emit()
 
 func sell(uid: String) -> void:
@@ -474,6 +503,7 @@ func sell(uid: String) -> void:
 	if f.where == "board" and phase == "combat":
 		return
 	p.gold += sell_value(f.unit)
+	Audio.sfx("sell")
 	for it in f.unit.items:
 		_gain_item(p, it)
 	_return_unit(f.unit)
@@ -609,6 +639,7 @@ func start_combat() -> void:
 	selected = ""
 	combat_end_wait = -1.0
 	_accum = 0.0
+	Audio.sfx("fight_start")
 	combat_started.emit()
 	changed.emit()
 	if not boss.is_empty():
@@ -697,6 +728,8 @@ func end_combat() -> void:
 		for k in living.size():
 			living[k].place = k + 1
 		phase = "intro"
+		Audio.sfx("game_win" if p.place == 1 else "game_over")
+		Settings.vibrate(120)
 		set_screen("result")
 		return
 	for q in living:
@@ -712,6 +745,7 @@ func end_combat() -> void:
 
 func choose_augment(id: String) -> void:
 	var p := me()
+	Audio.sfx("augment")
 	p.augments.append(id)
 	if id == "chip_invest": p.gold += 12
 	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
@@ -728,6 +762,8 @@ func pick_draft(i: int) -> void:
 		return
 	var opt: Dictionary = draft[i]
 	draft_sel = -1
+	Audio.sfx("draft_pick")
+	Audio.babble(opt.def, "happy")
 	opt.taken_by = 0
 	var p := me()
 	if _add_unit(p, opt.def):
@@ -764,6 +800,7 @@ func _to_planning() -> void:
 	phase = "planning"
 	timer = 30.0 if stage == 1 else 40.0
 	changed.emit()
+	Audio.sfx("round_start")
 	var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
 	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
 
@@ -805,7 +842,10 @@ func _process(dt: float) -> void:
 ## 실시간 진행 (테스트에서도 직접 호출 가능)
 func advance(dt: float) -> void:
 	if phase == "planning":
+		var before := ceili(timer)
 		timer -= dt
+		if ceili(timer) < before and before <= 5 and timer > 0.0:
+			Audio.sfx("timer_tick", 1.0 + (5 - before) * 0.05)
 		if timer <= 0.0:
 			start_combat()
 	elif phase == "combat" and combat != null:
@@ -818,6 +858,15 @@ func advance(dt: float) -> void:
 			if combat_end_wait < 0.0:
 				combat_end_wait = 2.6
 				var won := combat.winner == 0
+				Audio.sfx("win" if won else ("lose" if combat.winner == 1 else "draw"))
+				Settings.vibrate(40 if won else 80)
+				# 살아남은 아군 두 마리가 신나서 옹알, 졌으면 내 유닛 하나가 시무룩
+				var mine: Array = combat.fighters.filter(func(f): return f.team == 0 and f.alive)
+				if won:
+					for f in mine.slice(0, 2):
+						Audio.babble(f.def, "happy")
+				elif not me().board.is_empty():
+					Audio.babble(me().board[0].unit.def, "sad")
 				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
 			combat_end_wait -= dt
 			if combat_end_wait <= 0.0:

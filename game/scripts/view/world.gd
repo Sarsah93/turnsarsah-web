@@ -427,6 +427,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			var va: UnitView = fviews.get(a.id)
 			if va: va.attack(ev.ranged)
 			if ev.ranged:
+				Audio.sfx("shoot", Audio.voice_pitch(a.def) * 0.8, -2.0)
 				fx.projectile(_fpos(a, 0.65), _fpos(b, 0.6), Defs.SUIT_COLOR[Defs.unit(a.def).suit])
 		"dmg":
 			var f := c.by_id(ev.dst)
@@ -434,12 +435,17 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				return
 			var v: UnitView = fviews.get(f.id)
 			if v and not ev.dot: v.hit()
+			if not ev.dot:
+				if ev.crit: Audio.sfx("crit", randf_range(0.95, 1.08))
+				elif ev.magic: Audio.sfx("hit_magic", randf_range(0.9, 1.1), 0.0, 60)
+				else: Audio.sfx("hit" if randi() % 2 == 0 else "hit2", randf_range(0.85, 1.15), 0.0, 60)
 			var col := Color("#ffd35c") if ev.crit else (Color("#c48aff") if ev.magic else (Color("#ff8a8a") if f.team == 0 else Color.WHITE))
 			if overlay: overlay.floater(str(ev.amount) + ("!" if ev.crit else ""), _fpos(f, 1.1), col, 30 if ev.crit else 24)
 		"heal":
 			var f := c.by_id(ev.dst)
 			if f and overlay and ev.amount > 0: overlay.floater("+%d" % ev.amount, _fpos(f, 1.2), Color("#6fe08a"), 24)
 		"miss":
+			Audio.sfx("miss")
 			var f := c.by_id(ev.dst)
 			if f and overlay: overlay.floater(tr("FX_MISS"), _fpos(f, 1.2), Color("#9fe8ff"), 22)
 		"cast":
@@ -448,6 +454,10 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				return
 			var va: UnitView = fviews.get(a.id)
 			if va: va.cast()
+			# 스킬 종류별 소리 + 몸집에 따른 높낮이, 아군은 기합 옹알이
+			Audio.sfx("sk_" + str(ev.get("kind", "strike")), clampf(sqrt(Audio.voice_pitch(a.def)), 0.85, 1.2), 0.0, 90)
+			if a.team == 0 or c.by_id(ev.src).is_boss:
+				Audio.babble(a.def, "excited")
 			var col: String = Defs.SUIT_COLOR[Defs.unit(a.def).suit]
 			fx.ring(_fpos(a, 0.2), 0.9, col)
 			var skill_name := tr("UNIT_" + a.def + "_SKILL")
@@ -466,6 +476,8 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				return
 			var v: UnitView = fviews.get(f.id)
 			if v: v.die()
+			Audio.sfx("death", randf_range(0.9, 1.1))
+			Audio.babble(f.def, "hurt")
 			fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == 0 else "#c8b8ff")
 		"revive":
 			var f := c.by_id(ev.dst)
@@ -473,6 +485,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				return
 			var v: UnitView = fviews.get(f.id)
 			if v: v.revive()
+			Audio.sfx("revive")
 			fx.ring(_fpos(f, 0.2), 1.1, "#7ff6ff")
 			if overlay: overlay.floater(tr("FX_REVIVE"), _fpos(f, 1.6), Color("#7ff6ff"), 24)
 		"gold":

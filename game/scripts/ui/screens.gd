@@ -93,6 +93,7 @@ func _menu_text(text: String, size_px: int, cb: Callable) -> Button:
 		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
 	if cb.is_valid():
 		b.pressed.connect(cb)
+	b.button_down.connect(func(): Audio.sfx("ui_click"))
 	return b
 
 # 지금 언어 이름 하나만 보여 주고, 누르면 목록이 펼쳐짐

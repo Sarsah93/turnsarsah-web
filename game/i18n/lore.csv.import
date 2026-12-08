@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://uncj8nmovbq"
+
+[deps]
+
+files=["res://i18n/lore.en.translation", "res://i18n/lore.ko.translation", "res://i18n/lore.ja.translation", "res://i18n/lore.zh_CN.translation", "res://i18n/lore.zh_TW.translation"]
+
+source_file="res://i18n/lore.csv"
+dest_files=["res://i18n/lore.en.translation", "res://i18n/lore.ko.translation", "res://i18n/lore.ja.translation", "res://i18n/lore.zh_CN.translation", "res://i18n/lore.zh_TW.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
