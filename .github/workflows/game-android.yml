@@ -1,0 +1,42 @@
+# Godot 게임: 로직 테스트 + 안드로이드 디버그 APK (Actions 탭 → 실행 결과 → Artifacts 에서 APK 다운로드)
+name: game-android
+on:
+  push:
+    paths: ['game/**', '.github/workflows/game-*.yml']
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/cache@v4
+        with:
+          path: build/.tools
+          key: godot-${{ env.GODOT_VERSION }}-linux-v1
+      - name: Godot 설치
+        run: |
+          mkdir -p build/.tools
+          if [ ! -x build/.tools/godot ]; then
+            curl -fL --retry 3 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+            unzip -q /tmp/g.zip -d build/.tools
+            mv build/.tools/Godot_v*_linux.x86_64 build/.tools/godot
+          fi
+          echo "GODOT=$PWD/build/.tools/godot" >> "$GITHUB_ENV"
+      - name: 에셋 import
+        run: timeout 300 "$GODOT" --headless --path game --import || true
+      - name: 로직 테스트
+        run: |
+          timeout 300 "$GODOT" --headless --path game res://tests/test_main.tscn | tee test.log
+          grep -q "ALL PASS" test.log
+      - name: APK 내보내기
+        run: game/tools/export_android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turnsarsah-android-debug
+          path: build/android/turnsarsah-debug.apk

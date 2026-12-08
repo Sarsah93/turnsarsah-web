@@ -1,0 +1,26 @@
+# Godot 게임: iOS Xcode 프로젝트 생성 + 시뮬레이터 컴파일 확인 (서명 없이)
+# 결과물(Artifacts)의 Xcode 프로젝트를 맥에서 바로 열 수도 있습니다.
+name: game-ios
+on:
+  push:
+    paths: ['game/**', '.github/workflows/game-ios.yml']
+  workflow_dispatch:
+jobs:
+  xcode:
+    runs-on: macos-15
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: build/.tools
+          key: godot-${{ env.GODOT_VERSION }}-macos-v1
+      - name: Xcode 프로젝트 내보내기 + 컴파일 확인
+        run: game/tools/ios/mac_setup.sh XXXXXXXXXX --check
+      - name: 프로젝트 압축
+        run: cd build && zip -qry ios-xcode-project.zip ios
+      - uses: actions/upload-artifact@v4
+        with:
+          name: turnsarsah-ios-xcode-project
+          path: build/ios-xcode-project.zip

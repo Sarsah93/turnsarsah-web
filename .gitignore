@@ -15,3 +15,5 @@ src-tauri/target/
 *.msi
 *.rlib
 *.rmeta
+# Godot export outputs (game/)
+/build/
