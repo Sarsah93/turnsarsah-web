@@ -663,7 +663,6 @@ func _build_inventory() -> void:
 		var b := Style.button("", Style.GOLD if _pending_item == i else Style.PAPER, 18 if compact else 22, _toggle_item.bind(i))
 		var px := 40.0 if compact else 50.0
 		b.custom_minimum_size = Vector2(px + 8, px + 8)
-		b.tooltip_text = "%s: %s" % [Defs.item_name(id), Defs.item_desc(id)]
 		var ic := ItemIcon.make(id, px)
 		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		for side in [SIDE_LEFT, SIDE_TOP]: ic.set_offset(side, 4)
