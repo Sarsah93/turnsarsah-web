@@ -26,6 +26,7 @@ var _next: Button
 var _skip: Button
 var _hole := Rect2()        # 강조 영역(없으면 size 0)
 var _dim := false
+var _corner := false        # 말풍선을 왼쪽 아래 구석에 (강조 영역이 화면 가운데를 넓게 차지할 때)
 var _shown_key := ""
 
 func _ready() -> void:
@@ -188,6 +189,12 @@ func _run_main() -> void:
 	if st.get("hold", false):
 		Game.timer = maxf(Game.timer, HOLD_TIMER)
 	var tgt: Callable = st.target
+	if st.key == "TUT_DRAFT" and Game.draft_sel >= 0 and hud.unit_info.visible:
+		# 유닛을 눌러 정보 창이 뜬 뒤: 창(과 [데려오기])을 비추고, 말풍선은 왼쪽 아래로 비켜 선다
+		_corner = true
+		_show("TUT_DRAFT_TAKE", _rect_of(hud.unit_info), false, true, false)
+		return
+	_corner = false
 	_show(st.key, tgt.call() if tgt.is_valid() else Rect2(), not done.is_valid(), not st.get("light", false), st.get("last", false))
 
 func _run_tips() -> void:
@@ -289,7 +296,9 @@ func _place_bubble() -> void:
 	var bs := _bubble.size
 	var vs := size
 	var p := Vector2((vs.x - bs.x) / 2, vs.y * 0.16)
-	if not _dim and _hole.size.x == 0:
+	if _corner:
+		p = Vector2(16, vs.y - bs.y - 16)
+	elif not _dim and _hole.size.x == 0:
 		# 막 없이 띄우는 말(전투 중 등): 화면 가운데 위 배너를 가리지 않게 왼쪽 아래, 상점 위
 		p = Vector2(16, vs.y - hud.shop_h - bs.y - 40)
 	elif _hole.size.x > 0:

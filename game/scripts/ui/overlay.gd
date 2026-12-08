@@ -76,7 +76,10 @@ func _draw() -> void:
 		else:
 			if UnitView.card_style == "tag" and uv.show_card:
 				_rank_tag(font, Vector2(sp.x, y - 14), uv.def_id)
-			_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
+			if uv.has_meta("cost_tag"):
+				_cost_pill(font, Vector2(sp.x, y + 6), Defs.unit(uv.def_id).cost)
+			else:
+				_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
 			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
 			if not items.is_empty(): # 숫자표 오른쪽에 작은 배지로 (얼굴을 가리지 않게)
 				var isz: float = uv.get_meta("item_px", 19.0)
@@ -114,6 +117,21 @@ func _rank_tag(font: Font, at: Vector2, def_id: String) -> void:
 	var sb := Style.box(Color.WHITE, Style.INK, 11, 2, 0)
 	draw_style_box(sb, r)
 	draw_string(font, Vector2(r.position.x + 7, r.position.y + 17), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.html(Defs.SUIT_COLOR[d.suit]))
+
+## 코스트 알약: 코스트색 바탕 + 동전 + 숫자 (상점 카드의 🪙숫자와 같은 뜻)
+func _cost_pill(font: Font, at: Vector2, cost: int) -> void:
+	var s := str(cost)
+	var tw := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16).x
+	var w := tw + 30.0
+	var r := Rect2(at.x - w / 2, at.y - 16, w, 21)
+	draw_style_box(Style.box(Color.html(Defs.COST_COLOR[cost]), Style.INK, 10, 2, 0), r)
+	var c := Vector2(r.position.x + 11, r.get_center().y)
+	draw_circle(c, 7.0, Style.INK)
+	draw_circle(c, 5.5, Color("#ffd35c"))
+	draw_circle(c, 2.5, Color("#f0a92a"))
+	var p := Vector2(r.position.x + 21, r.position.y + 16)
+	draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, 4, Style.INK)
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, 16, Color.WHITE)
 
 func _text(font: Font, at: Vector2, s: String, size: int, col: Color, outline := 6) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

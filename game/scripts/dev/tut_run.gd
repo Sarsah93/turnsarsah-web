@@ -10,6 +10,7 @@ func _ready() -> void:
 	Game.new_game(7)
 	await _wait(1.5); await _shot("welcome")
 	main.tutorial._on_next(); await _wait(0.4); await _shot("draft")
+	Game.select_draft(0); await _wait(0.5); await _shot("draft_sel")
 	Game.pick_draft(0); await _wait(3.5); await _shot("shop")
 	var me := Game.me()
 	for i in me.shop.size():

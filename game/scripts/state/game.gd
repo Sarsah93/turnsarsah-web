@@ -25,6 +25,7 @@ var enemy_board: Array = []
 var augment_choices: Array = []
 var draft: Array = []                # [{def, item, taken_by}]
 var selected := ""
+var draft_sel := -1                 # 셔플 게이트: 눌러서 살펴보는 중인 칸(확정 전)
 var speed := 1.0
 var seed := 1
 var rng := Rng.new(1)
@@ -529,6 +530,14 @@ func equip(item_idx: int, uid: String) -> void:
 		show_banner(tr("LBL_ITEM_UP"), Defs.item_name(ups[-1]), "#ffb21e", "round", 1.8)
 	changed.emit()
 
+## 셔플 게이트: 유닛을 눌러 상세정보를 띄운다(바로 데려오지 않음). -1 = 닫기
+func select_draft(i: int) -> void:
+	var ok := phase == "draft" and i >= 0 and i < draft.size() and draft[i].taken_by == null and draft_wait < 0.0
+	draft_sel = i if ok else -1
+	if ok:
+		selected = ""
+	changed.emit()
+
 func select(uid: String) -> void:
 	selected = uid
 	changed.emit()
@@ -698,6 +707,7 @@ func pick_draft(i: int) -> void:
 	if phase != "draft" or i < 0 or i >= draft.size() or draft[i].taken_by != null or draft_wait >= 0.0:
 		return
 	var opt: Dictionary = draft[i]
+	draft_sel = -1
 	opt.taken_by = 0
 	var p := me()
 	if _add_unit(p, opt.def):
@@ -746,6 +756,7 @@ func _begin_round() -> void:
 	if info.kind == "draft":
 		var cands: Array = rng.shuffle(Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1)))
 		draft = []
+		draft_sel = -1
 		for d in cands.slice(0, 9):
 			draft.append({"def": d.id, "item": Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id, "taken_by": null})
 		phase = "draft"

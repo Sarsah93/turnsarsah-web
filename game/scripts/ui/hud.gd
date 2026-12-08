@@ -806,14 +806,22 @@ func clear_pending_item() -> void:
 func _build_unit_info() -> void:
 	clear(unit_info)
 	unit_info.visible = false
-	if Game.selected == "":
+	# 셔플 게이트에서 눌러 본 유닛: 같은 창 + [데려오기] 확정 버튼
+	var draft_pick: bool = Game.phase == "draft" and Game.draft_sel >= 0 and Game.draft_sel < Game.draft.size()
+	if Game.selected == "" and not draft_pick:
 		return
 	var me := Game.me()
-	var f := Game.find_unit(me, Game.selected)
-	if f.is_empty():
-		return
+	var f := {}
+	var u: Dictionary
+	if draft_pick:
+		var dd: Dictionary = Game.draft[Game.draft_sel]
+		u = {"uid": "", "def": dd.def, "star": 1, "items": [dd.item]}
+	else:
+		f = Game.find_unit(me, Game.selected)
+		if f.is_empty():
+			return
+		u = f.unit
 	unit_info.visible = true
-	var u: Dictionary = f.unit
 	var d: Dictionary = Defs.unit(u.def)
 	var sm: float = Defs.STAR_MULT[u.star]
 	var v := VBoxContainer.new()
@@ -827,7 +835,8 @@ func _build_unit_info() -> void:
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var nm := HBoxContainer.new()
 	nm.add_child(Style.label(Defs.unit_name(u.def), 24, Style.INK))
-	nm.add_child(Style.label("★".repeat(u.star), 20, Style.GOLD, 4))
+	if not draft_pick:
+		nm.add_child(Style.label("★".repeat(u.star), 20, Style.GOLD, 4))
 	hv.add_child(nm)
 	var tags := HBoxContainer.new()
 	tags.add_child(mini_card(d.rank, d.suit, true))
@@ -840,7 +849,7 @@ func _build_unit_info() -> void:
 	hv.add_child(tags)
 	hv.add_child(Style.label("🪙 " + tr("LBL_COST") % d.cost, 15, Style.INK_SOFT))
 	head.add_child(hv)
-	var close := Style.button("✕", Style.PAPER, 16, Game.select.bind(""))
+	var close := Style.button("✕", Style.PAPER, 16, Game.select_draft.bind(-1) if draft_pick else Game.select.bind(""))
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	head.add_child(close)
 	v.add_child(head)
@@ -883,7 +892,11 @@ func _build_unit_info() -> void:
 		for it in u.items:
 			ir.add_child(_item_chip(it))
 		v.add_child(ir)
-	if not (Game.phase == "combat" and f.where == "board"):
+	if draft_pick:
+		var take := Style.button("🎁 " + tr("LBL_DRAFT_TAKE"), Style.GOLD, 20, Game.pick_draft.bind(Game.draft_sel))
+		take.custom_minimum_size.y = 48
+		v.add_child(take)
+	elif not (Game.phase == "combat" and f.where == "board"):
 		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
 		if u.star >= 2:
 			var note := tr("LBL_SELL_BONUS_NEXT") if u.get("fresh", false) else tr("LBL_SELL_BONUS") % Game.merge_bonus(u)
@@ -894,7 +907,10 @@ func _build_unit_info() -> void:
 	var ux := size.x - unit_info.size.x - 14
 	var uy := size.y - shop_h - 24 - unit_info.size.y
 	var pb := players_panel.position.y + players_panel.size.y + 8
-	if uy < pb: # 플레이어 목록과 겹치면 목록 왼쪽으로 비켜 선다(작은 화면·긴 설명)
+	if draft_pick:
+		# 셔플 게이트: 가운데 유닛들을 가리지 않게 오른쪽 끝에 (플레이어 목록 위를 덮어도 됨)
+		uy = clampf(uy, 14, maxf(14, size.y - unit_info.size.y - 14))
+	elif uy < pb: # 플레이어 목록과 겹치면 목록 왼쪽으로 비켜 선다(작은 화면·긴 설명)
 		ux = players_panel.position.x - unit_info.size.x - 10
 	unit_info.position = Vector2(ux, uy)
 

@@ -341,9 +341,11 @@ func _sync_draft() -> void:
 			draft_views.append(v)
 			v.set_meta("items", [d.item]) # 아이템은 숫자표 옆 배지로 (보드 위 유닛과 같은 모양)
 			v.set_meta("item_px", 26.0)
+			v.set_meta("cost_tag", true) # 셔플 게이트는 항상 1성 → 별 대신 코스트
 	for i in draft_views.size():
 		var taken = Game.draft[i].taken_by
 		draft_views[i].visible = taken == null
+		draft_views[i].set_ring(Style.GOLD if i == Game.draft_sel else null)
 
 # ───────────────────────── 전투 ─────────────────────────
 func _on_combat_started() -> void:
@@ -658,9 +660,13 @@ func _unhandled_input(e: InputEvent) -> void:
 	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
 		var sp: Vector2 = e.position
 		if Game.phase == "draft":
+			# 누르면 상세정보 → [데려오기]로 확정. 이미 고른 유닛을 한 번 더 눌러도 확정
 			var v := _pick_view(sp, draft_views)
-			if v:
-				Game.pick_draft(draft_views.find(v))
+			var idx := draft_views.find(v) if v else -1
+			if idx >= 0 and idx == Game.draft_sel:
+				Game.pick_draft(idx)
+			else:
+				Game.select_draft(idx)
 			return
 		var cands: Array = views.values()
 		if Game.combat != null:
