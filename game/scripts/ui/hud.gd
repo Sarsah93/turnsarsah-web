@@ -173,9 +173,9 @@ static func mini_card(rank: int, suit: String, small := false, wild := false) ->
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
-static func thumb(def_id: String, size := 64) -> TextureRect:
+static func thumb(def_id: String, size := 64, skin := "") -> TextureRect:
 	var t := TextureRect.new()
-	t.texture = TexCache.thumb(def_id)
+	t.texture = TexCache.thumb(def_id, skin)
 	t.custom_minimum_size = Vector2(size, size)
 	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
 	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
@@ -873,7 +873,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	port.size = Vector2(188 * k, 100 * k - (2 if compact else 0))
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(port)
-	var th := thumb(id, int(112 * k))
+	var th := thumb(id, int(112 * k), Game.me().get("skins", {}).get(id, "")) # 사면 입을 스킨으로 보여 줌
 	th.position = Vector2(40, -8) * k
 	th.size = Vector2(112, 112) * k
 	port.add_child(th)
@@ -1057,7 +1057,7 @@ func _build_unit_info() -> void:
 	var head := HBoxContainer.new()
 	var portrait := PanelContainer.new()
 	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky), Color.html(Defs.COST_COLOR[d.cost]), 14, 3, 0))
-	portrait.add_child(thumb(u.def, 60 if compact else 76))
+	portrait.add_child(thumb(u.def, 60 if compact else 76, u.get("skin", "")))
 	head.add_child(portrait)
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL

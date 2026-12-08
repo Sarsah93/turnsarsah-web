@@ -320,16 +320,18 @@ func headwear(head: P, spec: Dictionary, r: float) -> void:
 		part(head, "sphere:14", spec.hood, {"pos": Vector3(0, r * 0.08, -r * 0.12), "scale": Vector3(r * 1.08, r * 1.08, r * 1.0)})
 	match spec.get("hat", ""):
 		"crown":
-			var c := part(head, "cyl:10", "#ffd35c", {"pos": Vector3(0, r * 0.95, 0), "scale": Vector3(r * 0.42, r * 0.22, r * 0.42)})
+			var cc: String = spec.get("crown_color", "#ffd35c")
+			var c := part(head, "cyl:10", cc, {"pos": Vector3(0, r * 0.95, 0), "scale": Vector3(r * 0.42, r * 0.22, r * 0.42)})
 			for i in 5:
 				var a := i / 5.0 * TAU
-				part(c, "cone:4", "#ffd35c", {"pos": Vector3(cos(a) * 0.9, 0.85, sin(a) * 0.9), "scale": Vector3(0.22, 0.9, 0.22), "outline": false})
+				part(c, "cone:4", cc, {"pos": Vector3(cos(a) * 0.9, 0.85, sin(a) * 0.9), "scale": Vector3(0.22, 0.9, 0.22), "outline": false})
 			part(c, "sphere:6", "#ff5f8a", {"pos": Vector3(0, 0.1, 1), "scale": 0.22, "outline": false})
 		"helmet":
-			part(head, "sphere:14", "#b8c2d6", {"pos": Vector3(0, r * 0.22, -r * 0.02), "scale": Vector3(r * 1.06, r * 0.82, r * 1.06)})
-			part(head, "box", "#9aa3b5", {"pos": Vector3(0, r * 0.34, r * 0.95), "scale": Vector3(r * 0.12, r * 0.42, r * 0.1)})
+			var hc := Color.html(spec.get("helmet_color", "#b8c2d6"))
+			part(head, "sphere:14", "#" + hc.to_html(false), {"pos": Vector3(0, r * 0.22, -r * 0.02), "scale": Vector3(r * 1.06, r * 0.82, r * 1.06)})
+			part(head, "box", "#" + hc.darkened(0.15).to_html(false), {"pos": Vector3(0, r * 0.34, r * 0.95), "scale": Vector3(r * 0.12, r * 0.42, r * 0.1)})
 		"pharaoh":
-			part(head, "sphere:14", "#4a7fd1", {"pos": Vector3(0, r * 0.3, -r * 0.3), "scale": Vector3(r * 1.1, r * 0.9, r * 0.85)})
+			part(head, "sphere:14", spec.get("pharaoh_color", "#4a7fd1"), {"pos": Vector3(0, r * 0.3, -r * 0.3), "scale": Vector3(r * 1.1, r * 0.9, r * 0.85)})
 			for sx in [-1.0, 1.0]:
 				part(head, "box", "#ffd35c", {"pos": Vector3(sx * r * 0.95, -r * 0.35, -r * 0.05), "scale": Vector3(r * 0.22, r * 0.75, r * 0.4)})
 			part(head, "sphere:8", "#ffd35c", {"pos": Vector3(0, r * 0.85, r * 0.72), "scale": r * 0.13})
@@ -339,7 +341,64 @@ func headwear(head: P, spec: Dictionary, r: float) -> void:
 			part(head, "sphere:8", "#4fd1c5", {"pos": Vector3(-r * 0.05, r * 1.2, -r * 0.25), "rot": Vector3(0, 0, 0.1), "scale": Vector3(r * 0.1, r * 0.38, r * 0.06)})
 	if spec.get("bandage", false):
 		for i in 3:
-			part(head, "torus", "#fffaf0", {"pos": Vector3(0, r * (0.35 - i * 0.32), 0), "rot": Vector3(PI / 2 + (i - 1) * 0.15, 0.1 * i, 0), "scale": Vector3(r, r, r * 0.9), "outline": false})
+			part(head, "torus", spec.get("bandage_color", "#fffaf0"), {"pos": Vector3(0, r * (0.35 - i * 0.32), 0), "rot": Vector3(PI / 2 + (i - 1) * 0.15, 0.1 * i, 0), "scale": Vector3(r, r, r * 0.9), "outline": false})
+
+## 꾸미기(스킨) 장식: spec.acc = ["flowers", "lotus", ...]. 모든 몸체 공통, 머리 반지름 r 기준.
+func extras(head: P, spec: Dictionary, r: float) -> void:
+	for a in spec.get("acc", []):
+		match a:
+			"flowers": # 화관: 초록 고리 + 꽃 여섯 송이
+				part(head, "torus", "#5fae4a", {"pos": Vector3(0, r * 0.62, 0), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 0.86, r * 0.86, r * 1.2), "outline": false})
+				var cols := ["#ff8fb8", "#ffe066", "#ffffff", "#ff8fb8", "#c9a6ff", "#ffe066"]
+				for i in 6:
+					var ang := i / 6.0 * TAU + 0.3
+					var fp := Vector3(cos(ang) * r * 0.86, r * 0.66, sin(ang) * r * 0.86)
+					part(head, "sphere:8", cols[i], {"pos": fp, "scale": Vector3(r * 0.2, r * 0.13, r * 0.2)})
+					part(head, "sphere:6", "#ffb627", {"pos": fp + Vector3(0, r * 0.1, 0), "scale": r * 0.07, "outline": false})
+			"lotus": # 머리 위 연꽃
+				var base := Vector3(0, r * 0.98, 0)
+				for i in 6:
+					var ang := i / 6.0 * TAU
+					part(head, "sphere:8", "#ffb3d1", {"pos": base + Vector3(cos(ang) * r * 0.2, r * 0.1, sin(ang) * r * 0.2), "rot": Vector3(sin(ang) * 0.6, 0, -cos(ang) * 0.6), "scale": Vector3(r * 0.13, r * 0.26, r * 0.08)})
+				part(head, "sphere:8", "#ffe066", {"pos": base + Vector3(0, r * 0.12, 0), "scale": r * 0.1, "outline": false, "emissive": true})
+				part(head, "cyl:10", "#6fbf6a", {"pos": base - Vector3(0, r * 0.02, 0), "scale": Vector3(r * 0.34, r * 0.04, r * 0.34)})
+			"jester": # 광대 모자: 두 갈래 + 방울
+				var jc := ["#7f5aa8", "#ffb627"]
+				for i in 2:
+					var sx := -1.0 if i == 0 else 1.0
+					part(head, "cone:8", jc[i], {"pos": Vector3(sx * r * 0.45, r * 1.05, -r * 0.05), "rot": Vector3(0, 0, sx * -0.9), "scale": Vector3(r * 0.32, r * 0.75, r * 0.32)})
+					part(head, "sphere:8", "#ffe066", {"pos": Vector3(sx * r * 1.02, r * 1.32, -r * 0.05), "scale": r * 0.13, "emissive": true})
+				part(head, "cyl:12", "#ff5fa2", {"pos": Vector3(0, r * 0.78, 0), "scale": Vector3(r * 0.62, r * 0.16, r * 0.62)})
+			"leaf": # 딸기 꼭지
+				for i in 5:
+					var ang := i / 5.0 * TAU
+					part(head, "sphere:6", "#4fae5a", {"pos": Vector3(cos(ang) * r * 0.22, r * 0.96, sin(ang) * r * 0.22), "rot": Vector3(sin(ang) * 1.1, 0, -cos(ang) * 1.1), "scale": Vector3(r * 0.09, r * 0.24, r * 0.05)})
+				part(head, "cyl:6", "#3d8a46", {"pos": Vector3(0, r * 1.08, 0), "scale": Vector3(r * 0.04, r * 0.22, r * 0.04)})
+			"seeds": # 딸기 씨
+				for i in 9:
+					var ang := i * 2.4
+					var yy := -0.2 + (i % 3) * 0.28
+					var rr := sqrt(maxf(0.0, 1.0 - yy * yy))
+					part(head, "sphere:4", "#fff3a0", {"pos": Vector3(cos(ang) * rr * r * 0.98, yy * r, absf(sin(ang)) * rr * r * 0.98), "scale": r * 0.04, "outline": false})
+			"beanie": # 털모자 + 방울
+				var bc: String = spec.get("acc_color", "#ff6b8a")
+				part(head, "sphere:14", bc, {"pos": Vector3(0, r * 0.38, -r * 0.02), "scale": Vector3(r * 1.04, r * 0.78, r * 1.04)})
+				part(head, "torus", "#ffffff", {"pos": Vector3(0, r * 0.42, 0), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 1.0, r * 1.0, r * 1.6)})
+				part(head, "sphere:10", "#ffffff", {"pos": Vector3(0, r * 1.18, -r * 0.05), "scale": r * 0.2})
+			"headband": # 머리띠 + 매듭
+				var hb: String = spec.get("acc_color", "#ff5f6d")
+				part(head, "torus", hb, {"pos": Vector3(0, r * 0.45, 0), "rot": Vector3(PI / 2 - 0.12, 0, 0), "scale": Vector3(r * 0.98, r * 0.98, r * 1.5)})
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:6", hb, {"pos": Vector3(sx * r * 0.14, r * 0.42, -r * 1.02), "rot": Vector3(0, 0, sx * 0.9), "scale": Vector3(r * 0.08, r * 0.2, r * 0.05)})
+			"sparkles": # 머리 주위를 도는 반짝이 별
+				for i in 3:
+					var ang := i / 3.0 * TAU + 0.5
+					part(head, "octa", spec.get("acc_color", "#fff3a0"), {"pos": Vector3(cos(ang) * r * 1.35, r * (0.6 + 0.25 * i), sin(ang) * r * 0.6), "rot": Vector3(0.3, 0.6 * i, 0.2), "scale": Vector3(r * 0.09, r * 0.16, r * 0.09), "outline": false, "emissive": true})
+			"gems": # 귀·이마의 작은 수정
+				var gc: String = spec.get("acc_color", "#a0e0ff")
+				for sx in [-1.0, 1.0]:
+					part(head, "octa", gc, {"pos": Vector3(sx * r * 0.55, r * 0.8, -r * 0.1), "rot": Vector3(0, 0, sx * -0.4), "scale": Vector3(r * 0.1, r * 0.24, r * 0.1), "emissive": true})
+				part(head, "octa", gc, {"pos": Vector3(0, r * 0.62, r * 0.82), "scale": Vector3(r * 0.08, r * 0.12, r * 0.06), "emissive": true})
 
 func weapon(hand: P, kind: String) -> void:
 	match kind:
@@ -363,6 +422,9 @@ func weapon(hand: P, kind: String) -> void:
 			part(hand, "cone:4", "#e8eef8", {"pos": Vector3(0, 0.6, 0), "scale": Vector3(0.05, 0.14, 0.05)})
 		"club":
 			part(hand, "cone:8", "#a8783a", {"pos": Vector3(0, 0.2, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(0.09, 0.45, 0.09)})
+		"drumstick":
+			part(hand, "cyl:6", "#f4e3c6", {"pos": Vector3(0, 0.14, 0), "scale": Vector3(0.022, 0.42, 0.022)})
+			part(hand, "sphere:10", "#ff5f6d", {"pos": Vector3(0, 0.36, 0), "scale": 0.055})
 		"shield":
 			part(hand, "cyl:12", "#c49a5a", {"pos": Vector3(0, 0.05, 0.05), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(0.2, 0.04, 0.2)})
 			part(hand, "sphere:8", "#e8eef8", {"pos": Vector3(0, 0.05, 0.08), "scale": Vector3(0.07, 0.07, 0.04)})
@@ -423,6 +485,8 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 	var height := 1.1
 	var belly: String = spec.get("belly", "#fff6e0")
 	var finished := false
+	var head_r := 0.3        # 장식(extras) 크기 기준
+	var acc_head: P = null   # 장식을 붙일 곳 (null = head)
 	match spec.body:
 		"bean", "golem":
 			var golem: bool = spec.body == "golem"
@@ -479,6 +543,7 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			hs.erase("hood")
 			hs.erase("bandage")
 			headwear(head, hs, r * 0.82)
+			head_r = r * 0.82
 			height = r * 1.75 + 0.15
 			finished = true
 		"quad":
@@ -517,6 +582,7 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 				face(h, spec, 0.19, 0.02, 0)
 				heads.append(h)
 			head = heads[n / 2]
+			head_r = 0.19
 			height = 0.95
 			finished = true
 		"bird":
@@ -531,6 +597,7 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			ears(head, spec, 0.2)
 			face(head, spec, 0.2)
 			wing_nodes = wings(body, spec, 0.42, -0.02, 1.4)
+			head_r = 0.2
 			if spec.get("wings", "") == "bat":
 				body.g.position.y = 0.25
 			height = 1.05
@@ -550,6 +617,7 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			head = group(body, "Head", Vector3(0, 0.36, 0.17))
 			part(head, "sphere:16", spec.skin, {"scale": Vector3(0.21, 0.19, 0.18)})
 			face(head, spec, 0.2, 0.03, 0)
+			head_r = 0.2
 			height = 0.85
 			finished = true
 		"bot":
@@ -563,6 +631,8 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			part(body, "sphere:10", spec.accent, {"pos": Vector3(0, 1.08, 0), "scale": 0.06, "emissive": true})
 			part(body, "cyl:14", "#c8c2e0", {"pos": Vector3(0, 0.16, 0), "scale": Vector3(0.16, 0.06, 0.16)})
 			part(body, "octa", "#ffd35c", {"pos": Vector3(0, 0.66, -0.3), "scale": Vector3(0.08, 0.12, 0.04), "emissive": true})
+			acc_head = P.new(body.g, body.xf * Transform3D(Basis(), Vector3(0, 0.58, 0)))
+			head_r = 0.4
 			height = 1.2
 			finished = true
 
@@ -571,9 +641,10 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 		face(head, spec, hr2)
 		ears(head, spec, 0.27 if spec.body == "golem" else 0.31)
 		headwear(head, spec, hr2)
+		head_r = hr2
 		if spec.get("bandage", false) and spec.body != "quad":
 			for i in 3:
-				part(body, "torus", "#fffaf0", {"pos": Vector3(0, 0.2 + i * 0.13, 0), "rot": Vector3(PI / 2 + (i - 1) * 0.2, 0, 0), "scale": Vector3(0.25, 0.25, 0.8), "outline": false})
+				part(body, "torus", spec.get("bandage_color", "#fffaf0"), {"pos": Vector3(0, 0.2 + i * 0.13, 0), "rot": Vector3(PI / 2 + (i - 1) * 0.2, 0, 0), "scale": Vector3(0.25, 0.25, 0.8), "outline": false})
 		if spec.has("weapon"):
 			if spec.weapon == "shield" and arm_l != null:
 				weapon(arm_l, "shield")
@@ -581,6 +652,8 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 				var hand := P.new(arm_r.g, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.02, -0.14, 0.06)))
 				weapon(hand, spec.weapon)
 
+	if spec.has("acc"):
+		extras(acc_head if acc_head != null else head, spec, head_r)
 	var mat := make_material(outline_width)
 	_commit(mat)
 	root.set_meta("material", mat)
@@ -592,9 +665,9 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 	root.set_meta("height", height)
 	return root
 
-static func build_unit(def_id: String) -> Node3D:
+static func build_unit(def_id: String, skin := "") -> Node3D:
 	var d: Dictionary = Defs.unit(def_id)
-	var n := build(d.model)
+	var n := build(Cosmetics.model_of(def_id, skin))
 	var s: float = d.model.get("scale", 1.0)
 	n.scale = Vector3.ONE * s
 	n.set_meta("height", float(n.get_meta("height")) * s)

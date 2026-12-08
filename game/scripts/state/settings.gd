@@ -144,3 +144,4 @@ func reset_progress() -> void:
 	c.save(CFG_PATH)
 	Records.reload()
 	Story.reload()
+	Cosmetics.reload()

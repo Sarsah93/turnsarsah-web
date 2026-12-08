@@ -24,6 +24,7 @@ class Fighter:
 	var id: int
 	var uid: String
 	var def: String
+	var skin := ""             # 꾸미기(보이는 것만)
 	var team: int
 	var star: int
 	var cell: Vector2i
@@ -230,6 +231,7 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.id = start_id + i
 		f.uid = p.unit.uid
 		f.def = d.id
+		f.skin = p.unit.get("skin", "")
 		f.team = team
 		f.star = p.unit.star
 		var hx: Vector2i = p.hex

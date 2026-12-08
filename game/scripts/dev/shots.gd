@@ -270,6 +270,30 @@ static func apply(id: String, main: Node) -> void:
 						p.bench[i] = null
 						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
 					Game.changed.emit()
+		"28", "29": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
+			Story._ensure()
+			Story.save_enabled = false
+			Cosmetics._ensure()
+			Cosmetics.save_enabled = false
+			fake_records()
+			for sid in Story.all_ids().slice(0, 9):
+				Story.stars[sid] = 3
+			Records.achieved["streak5"] = 1
+			Cosmetics.equipped = {"goblin": "goblin_festival", "troll": "troll_snow", "mummy": "mummy_sundial"}
+			Cosmetics.seen = {"goblin_festival": true, "troll_snow": true}
+			if id == "28":
+				main.screens._ward_sel = "mummy_sundial"
+				Game.set_screen("wardrobe")
+			else:
+				base_state(3, 2)
+				var p := Game.me()
+				p.skins = Cosmetics.loadout()
+				for b in p.board:
+					Game._dress(p, b.unit)
+				Game._add_unit(p, "troll")
+				Game._add_unit(p, "goblin")
+				Game.changed.emit()
+				main.hud.hide_banner()
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame

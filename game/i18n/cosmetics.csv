@@ -1,0 +1,29 @@
+keys,en,ko,ja,zh_CN,zh_TW
+BTN_WARDROBE,Wardrobe,꾸미기,着せ替え,装扮,裝扮
+BTN_WEAR,Wear,입히기,着せる,穿上,穿上
+BTN_TAKE_OFF,Take off,벗기기,外す,脱下,脫下
+LBL_WEARING,Wearing,착용 중,着用中,穿戴中,穿戴中
+LBL_SKIN_BASE,Default look,기본 모습,いつもの姿,默认外观,預設外觀
+LBL_SKIN_NOTE,"Skins only change looks, never stats. Other players see them in online matches too.",스킨은 겉모습만 바꿔요. 능력치는 그대로예요. 온라인 대전에서는 다른 사람에게도 보여요.,スキンは見た目だけが変わります。能力は変わりません。オンライン対戦ではほかのプレイヤーにも見えます。,皮肤只改变外观，不影响属性。在线对战时其他玩家也能看到。,造型只改變外觀，不影響屬性。線上對戰時其他玩家也看得到。
+LBL_PREMIUM_SOON,Premium skins that also change effects and voices are coming later.,이펙트와 목소리까지 바뀌는 프리미엄 스킨은 나중에 나와요.,エフェクトや声まで変わるプレミアムスキンは、のちほど登場します。,连特效和声音都会改变的高级皮肤将在之后推出。,連特效和聲音都會改變的高級造型將在之後推出。
+LBL_SKIN_NEW,NEW,NEW,NEW,NEW,NEW
+MSG_SKIN_UNLOCKED,New skin: %s,새 스킨: %s,新スキン：%s,新皮肤：%s,新造型：%s
+LBL_NEW_SKINS,New skin unlocked!,새 스킨을 얻었어요!,新しいスキンを手に入れた！,获得新皮肤！,獲得新造型！
+SKIN_SRC_CHAPTER,Clear Expedition Chapter %d,원정 %d장 클리어,遠征 第%d章をクリア,通关远征第%d章,通關遠征第%d章
+SKIN_SRC_FINAL,Clear the Expedition finale,원정 마지막 장 클리어,遠征 最終章をクリア,通关远征最终章,通關遠征最終章
+SKIN_SRC_STARS,Collect %d Expedition stars,원정 별 %d개 모으기,遠征の星を%d個集める,收集%d颗远征之星,收集%d顆遠征之星
+SKIN_SRC_ACH,Achievement: %s,업적: %s,実績：%s,成就：%s,成就：%s
+SKIN_SRC_PREMIUM,Premium (coming later),프리미엄 (추후),プレミアム（予定）,高级（敬请期待）,高級（敬請期待）
+SKIN_goblin_festival,Festival Goblin Kid,축제 꼬마 고블린,お祭りちびゴブリン,庆典小哥布林,慶典小哥布林
+SKIN_mummy_sundial,Sundial Mummy,해시계 미라,日時計ミイラ,日晷木乃伊,日晷木乃伊
+SKIN_orc_kid_drummer,Drummer Orc Kid,북채 아기 오크,太鼓のちびオーク,鼓手小兽人,鼓手小獸人
+SKIN_bat_crystal,Crystal Bat,수정 박쥐,水晶コウモリ,水晶蝙蝠,水晶蝙蝠
+SKIN_turtle_lotus,Lotus Turtle,연꽃 늑대거북,ハスのカミツキガメ,莲花鳄龟,蓮花鱷龜
+SKIN_wild_joker,Joker Wildy,조커 와일디,ジョーカー・ワイルディ,小丑威尔迪,小丑威爾迪
+SKIN_slime_berry,Strawberry Slime,딸기 슬라임,いちごスライム,草莓史莱姆,草莓史萊姆
+SKIN_golden_goblin_midnight,Midnight Goblin,한밤 고블린,真夜中ゴブリン,午夜哥布林,午夜哥布林
+SKIN_sphinx_starry,Starry Sphinx,별자리 스핑크스,星座スフィンクス,星座斯芬克斯,星座斯芬克斯
+SKIN_goblin_lord_gold,Royal Goblin Lord,왕실 고블린 로드,ロイヤル・ゴブリンロード,皇家哥布林领主,皇家哥布林領主
+SKIN_hobgoblin_knight,Golden Knight Hobgoblin,황금 기사 홉고블린,黄金騎士ホブゴブリン,黄金骑士大哥布林,黃金騎士大哥布林
+SKIN_troll_snow,Snowy Troll,눈사람 트롤,雪だるまトロール,雪人巨魔,雪人巨魔
+SKIN_wolf_rider_arctic,Arctic Wolf Rider,설원 늑대 기수,雪原ウルフライダー,雪原狼骑兵,雪原狼騎兵

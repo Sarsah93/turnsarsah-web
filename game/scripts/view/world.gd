@@ -158,7 +158,7 @@ func set_mode(m: String) -> void:
 			set_sector("meadow")
 			_build_title_showcase()
 			_apply_ambience()
-		"map", "story":
+		"map", "story", "wardrobe", "online":
 			set_sector("meadow")
 			if island:
 				island.visible = false
@@ -241,10 +241,10 @@ func all_views() -> Array:
 			out.append(v)
 	return out
 
-func _new_view(uid: String, def_id: String, star: int) -> UnitView:
+func _new_view(uid: String, def_id: String, star: int, skin := "") -> UnitView:
 	var v := UnitView.new()
 	units_root.add_child(v)
-	v.setup(uid, def_id, star)
+	v.setup(uid, def_id, star, skin)
 	return v
 
 func _clear_views() -> void:
@@ -292,7 +292,7 @@ func _on_changed() -> void:
 		var slot: Dictionary = w.slot
 		var pos := slot_world(slot)
 		if v == null:
-			v = _new_view(uid, w.unit.def, w.unit.star)
+			v = _new_view(uid, w.unit.def, w.unit.star, w.unit.get("skin", ""))
 			v.position = pos
 			views[uid] = v
 		v.target = pos
@@ -321,7 +321,7 @@ func _sync_preview() -> void:
 	var is_boss: bool = Game.info.kind == "boss"
 	for i in placed.size():
 		var b: Dictionary = placed[i]
-		var v := _new_view(b.unit.uid, b.unit.def, b.unit.star)
+		var v := _new_view(b.unit.uid, b.unit.def, b.unit.star, b.unit.get("skin", ""))
 		var w := Hex.cell_to_world(Hex.enemy_cell(b.hex.x, b.hex.y))
 		v.position = Vector3(w.x, UNIT_Y, w.y)
 		v.target = v.position
@@ -369,7 +369,7 @@ func _on_combat_started() -> void:
 	_over_seen = false
 	ev_idx = 0
 	for f in c.fighters:
-		var v := _new_view("f%d" % f.id, f.def, f.star)
+		var v := _new_view("f%d" % f.id, f.def, f.star, f.skin)
 		var p := f.world_pos()
 		v.position = Vector3(p.x, UNIT_Y, p.y)
 		v.extra_scale = 1.55 if f.is_boss else 1.0
@@ -640,7 +640,7 @@ func _update_camera(dt: float) -> void:
 			var a := sin(t * 0.12) * 0.25
 			cam.position = Vector3(sin(a) * 11.0 * dist, 5.2 * dist, cos(a) * 11.0 * dist)
 			cam.look_at(Vector3(0, 0.9, 0))
-		"map", "story":
+		"map", "story", "wardrobe", "online":
 			# 섬들을 화면 위쪽으로: 아래 모드 카드가 섬을 가리지 않게
 			cam.position = Vector3(0, 19.0 * dist, 13.0 * dist + 1.9)
 			cam.look_at(Vector3(0, 0, 1.4))
@@ -964,7 +964,7 @@ func _build_result() -> void:
 		var row_n := back if in_back else n - back
 		var k := i if in_back else i - back
 		var x := (k - (row_n - 1) / 2.0) * 1.15 + (0.0 if in_back else 0.3)
-		var v := _new_view("r%d" % i, u.def, u.star)
+		var v := _new_view("r%d" % i, u.def, u.star, u.get("skin", ""))
 		v.position = Vector3(x, 0.36, -0.9 if in_back else 0.5)
 		v.show_card = false
 		preview.append(v)

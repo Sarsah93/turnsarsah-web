@@ -32,6 +32,7 @@ func show_screen(s: String) -> void:
 		"result": _result()
 		"story": _story()
 		"story_result": _story_result()
+		"wardrobe": _wardrobe()
 
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
@@ -141,6 +142,19 @@ func _map() -> void:
 	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 20, Game.set_screen.bind("title")))
 	top.add_child(Style.chip("🗺 " + tr("LBL_CHOOSE_MAP"), Style.INK, 22))
 	add_child(top)
+	# 오른쪽 위: 꾸미기(옷장) — 새로 얻은 스킨이 있으면 숫자 배지
+	var wb := Style.button("🎨 " + tr("BTN_WARDROBE"), Style.PAPER, 20, func():
+		_ward_sel = ""
+		Game.set_screen("wardrobe"))
+	add_child(wb)
+	wb.reset_size()
+	wb.position = Vector2(_area().x - wb.size.x - 20, 18)
+	var nn := Cosmetics.unseen_count()
+	if nn > 0:
+		var bd := Style.chip(str(nn), Style.PINK, 14)
+		wb.add_child(bd)
+		bd.reset_size()
+		bd.position = Vector2(wb.size.x - bd.size.x * 0.6, -bd.size.y * 0.4)
 	# 하단: 모드 카드
 	var c := _compact()
 	var row := HBoxContainer.new()
@@ -286,7 +300,7 @@ func _result() -> void:
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", -4)
 		cell.custom_minimum_size.x = cw
-		cell.add_child(Hud.thumb(b.unit.def, 40 if c else 68))
+		cell.add_child(Hud.thumb(b.unit.def, 40 if c else 68, b.unit.get("skin", "")))
 		var stars := Style.label("★".repeat(b.unit.star), 10 if c else 13, Style.GOLD.darkened(0.15))
 		stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(stars)
@@ -682,7 +696,8 @@ func _story_result() -> void:
 	add_child(gp)
 	# 오른쪽: 새 친구 / 엔딩 글
 	var fresh: Array = res.get("new_units", [])
-	if not fresh.is_empty() or (cleared and st.id == "c6s1"):
+	var skins: Array = res.get("new_skins", [])
+	if not fresh.is_empty() or not skins.is_empty() or (cleared and st.id == "c6s1"):
 		var fp := Style.panel()
 		var fv := VBoxContainer.new()
 		fv.add_theme_constant_override("separation", 2 if c else 6)
@@ -702,6 +717,21 @@ func _story_result() -> void:
 				cell.add_child(nm)
 				grid.add_child(cell)
 			fv.add_child(grid)
+		if not skins.is_empty():
+			fv.add_child(Hud.title("🎨 " + tr("LBL_NEW_SKINS"), 14 if c else 18))
+			var sg := HBoxContainer.new()
+			sg.add_theme_constant_override("separation", 4)
+			for id in skins.slice(0, 3):
+				var cell := VBoxContainer.new()
+				cell.add_theme_constant_override("separation", -4)
+				cell.add_child(Hud.thumb(Cosmetics.skin(id).unit, 40 if c else 64, id))
+				var nm := Style.label(tr("SKIN_" + id), 10 if c else 13, Style.PINK)
+				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				nm.custom_minimum_size.x = 64 if c else 90
+				nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				cell.add_child(nm)
+				sg.add_child(cell)
+			fv.add_child(sg)
 		if cleared and st.id == "c6s1":
 			var e := Style.label(tr("STORY_ENDING"), 15 if c else 20, Style.PINK)
 			e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -732,3 +762,138 @@ func _story_result() -> void:
 	add_child(row)
 	row.reset_size()
 	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (10 if c else 30))
+
+
+# ───────────────────────── 꾸미기(옷장) ─────────────────────────
+var _ward_sel := ""
+
+func _wardrobe() -> void:
+	var vs := _area()
+	var c := _compact()
+	if _ward_sel == "":
+		_ward_sel = Cosmetics.SKINS[0].id
+		for sk in Cosmetics.SKINS: # 새로 얻은 스킨부터 보여 준다
+			if Cosmetics.owned(sk.id) and not Cosmetics.seen.has(sk.id):
+				_ward_sel = sk.id
+				break
+	var owned_n := Cosmetics.SKINS.filter(func(sk): return Cosmetics.owned(sk.id)).size()
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.position = Vector2(14 if c else 20, 10 if c else 18)
+	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 17 if c else 20, Game.set_screen.bind("map")))
+	top.add_child(Style.chip("🎨 " + tr("BTN_WARDROBE"), Style.INK, 18 if c else 22))
+	top.add_child(Style.chip("👕 %d / %d" % [owned_n, Cosmetics.SKINS.size()], Style.GOLD, 16 if c else 20, Style.INK))
+	add_child(top)
+	top.reset_size()
+	var y0 := top.position.y + top.size.y + (8 if c else 14)
+	var side_w := 262.0 if c else 420.0
+	var gap := 10.0 if c else 16.0
+	var mx := top.position.x
+	# 왼쪽: 스킨 칸 목록 (스크롤)
+	var left := Style.panel(Style.PAPER, 22)
+	left.position = Vector2(mx, y0)
+	left.size = Vector2(vs.x - mx * 2 - side_w - gap, vs.y - y0 - (10 if c else 20))
+	add_child(left)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	left.add_child(sc)
+	var cw := 104.0 if c else 150.0
+	var grid := GridContainer.new()
+	grid.columns = maxi(1, int((left.size.x - 30) / (cw + 8)))
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 8)
+	sc.add_child(grid)
+	for sk in Cosmetics.SKINS:
+		grid.add_child(_skin_cell(sk, cw, c))
+	# 오른쪽: 고른 스킨 크게 + 입히기
+	var sk: Dictionary = Cosmetics.skin(_ward_sel)
+	var own := Cosmetics.owned(sk.id)
+	if own:
+		Cosmetics.mark_seen(sk.id)
+	var right := Style.panel(Style.PAPER, 22)
+	right.position = Vector2(vs.x - mx - side_w, y0)
+	right.size = Vector2(side_w, vs.y - y0 - (10 if c else 20))
+	add_child(right)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2 if c else 8)
+	right.add_child(v)
+	var stage := PanelContainer.new()
+	var sky: String = Defs.SECTOR_INFO.get(Defs.unit(sk.unit).get("sector", ""), {"sky": "#efe6ff"}).sky
+	stage.add_theme_stylebox_override("panel", Style.box(Color.html(sky), Style.INK, 18, 3, 0))
+	var big := Hud.thumb(sk.unit, 168 if c else 250, sk.id)
+	if not own:
+		big.modulate = Color(0.25, 0.22, 0.32, 0.9) # 아직 없으면 실루엣
+	stage.add_child(big)
+	v.add_child(stage)
+	var nm := Style.label(tr("SKIN_" + sk.id), 17 if c else 26, Style.INK)
+	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(nm)
+	var un := Style.label((tr("NAME_WILDY") if sk.unit == Defs.WILD_ID else Defs.unit_name(sk.unit)), 13 if c else 17, Style.INK_SOFT)
+	un.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(un)
+	var wearing: bool = Cosmetics.equipped_of(sk.unit) == sk.id
+	if own:
+		var b := Style.button(("✓ " + tr("LBL_WEARING") + " · " + tr("BTN_TAKE_OFF")) if wearing else ("👕 " + tr("BTN_WEAR")), Style.GREEN if not wearing else Style.PAPER, 16 if c else 22, func():
+			Cosmetics.equip(sk.unit, "" if wearing else sk.id)
+			Audio.sfx("item_up" if not wearing else "ui_click")
+			Audio.babble(sk.unit, "happy")
+			show_screen("wardrobe"))
+		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(b)
+	else:
+		var how := Style.label("🔒 " + Cosmetics.source_text(sk.id), 13 if c else 18, Style.PINK)
+		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		v.add_child(how)
+	var note := Style.label(tr("LBL_SKIN_NOTE") + ("" if c else "\n" + tr("LBL_PREMIUM_SOON")), 11 if c else 14, Style.INK_SOFT)
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(note)
+
+func _skin_cell(sk: Dictionary, cw: float, c: bool) -> Button:
+	var own := Cosmetics.owned(sk.id)
+	var on: bool = sk.id == _ward_sel
+	var wearing: bool = Cosmetics.equipped_of(sk.unit) == sk.id
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(cw, cw + (22 if c else 30))
+	var border := Style.PINK if on else (Style.GREEN if wearing else Style.INK)
+	b.add_theme_stylebox_override("normal", Style.box(Color.WHITE if own else Color("#f1ecf5"), border, 16, 4 if on else 3, 3))
+	b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), border, 16, 4 if on else 3, 3))
+	b.add_theme_stylebox_override("pressed", Style.box(Color("#fff3c4"), border, 16, 4 if on else 3, 1))
+	b.pressed.connect(func():
+		_ward_sel = sk.id
+		Audio.sfx("ui_click")
+		show_screen("wardrobe"))
+	var v := VBoxContainer.new()
+	v.set_anchors_preset(Control.PRESET_FULL_RECT)
+	v.add_theme_constant_override("separation", 0)
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var t := Hud.thumb(sk.unit, int(cw - 12), sk.id)
+	if not own:
+		t.modulate = Color(0.25, 0.22, 0.32, 0.85)
+	t.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+	v.add_child(t)
+	var l := Style.label(tr("SKIN_" + sk.id), 11 if c else 14, Style.INK if own else Style.INK_SOFT)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	l.clip_text = true
+	l.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	l.custom_minimum_size.x = cw - 10
+	v.add_child(l)
+	b.add_child(v)
+	var tag := ""
+	var tag_col := Style.INK
+	if not own:
+		tag = "🔒"
+		tag_col = Style.INK_SOFT
+	elif wearing:
+		tag = "✓"
+		tag_col = Style.GREEN
+	elif not Cosmetics.seen.has(sk.id):
+		tag = tr("LBL_SKIN_NEW")
+		tag_col = Style.PINK
+	if tag != "":
+		var ch := Style.chip(tag, tag_col, 11 if c else 13)
+		b.add_child(ch)
+		ch.position = Vector2(4, 4)
+	return b

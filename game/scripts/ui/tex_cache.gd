@@ -17,14 +17,15 @@ static func _blank() -> ImageTexture:
 	img.fill(Color(0, 0, 0, 0))
 	return ImageTexture.create_from_image(img)
 
-static func thumb(def_id: String) -> ImageTexture:
+static func thumb(def_id: String, skin := "") -> ImageTexture:
 	if not Defs.unit_map.has(def_id):
 		return _blank() # 잘못된 id 하나 때문에 그리기 줄 전체가 멈추지 않게
-	if inst._thumbs.has(def_id):
-		return inst._thumbs[def_id]
+	var key := def_id if skin == "" else def_id + "@" + skin
+	if inst._thumbs.has(key):
+		return inst._thumbs[key]
 	var t := _blank()
-	inst._thumbs[def_id] = t
-	inst._queue.append({"kind": "thumb", "id": def_id, "tex": t})
+	inst._thumbs[key] = t
+	inst._queue.append({"kind": "thumb", "id": def_id, "skin": skin, "tex": t})
 	inst._pump()
 	return t
 
@@ -61,7 +62,7 @@ func _run() -> void:
 		_queue = _queue.slice(16)
 		var vps: Array = []
 		for job in batch:
-			vps.append(_make_thumb_vp(job.id) if job.kind == "thumb" else _make_card_vp(job.rank, job.suit))
+			vps.append(_make_thumb_vp(job.id, job.get("skin", "")) if job.kind == "thumb" else _make_card_vp(job.rank, job.suit))
 		await RenderingServer.frame_post_draw
 		await RenderingServer.frame_post_draw
 		for i in batch.size():
@@ -72,7 +73,7 @@ func _run() -> void:
 			vp.queue_free()
 	_busy = false
 
-func _make_thumb_vp(def_id: String) -> SubViewport:
+func _make_thumb_vp(def_id: String, skin := "") -> SubViewport:
 	var vp := SubViewport.new()
 	vp.size = Vector2i(192, 192)
 	vp.own_world_3d = true
@@ -92,7 +93,7 @@ func _make_thumb_vp(def_id: String) -> SubViewport:
 	sun.rotation_degrees = Vector3(-40, 35, 0)
 	sun.light_energy = 0.8
 	vp.add_child(sun)
-	var model := Chibi.build_unit(def_id)
+	var model := Chibi.build_unit(def_id, skin)
 	model.rotation.y = 0.35
 	vp.add_child(model)
 	var h: float = model.get_meta("height")

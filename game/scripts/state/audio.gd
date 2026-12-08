@@ -131,7 +131,7 @@ func _say_later(syl: String, pitch: float, delay: float) -> void:
 func _pick_bgm() -> void:
 	var want := "title"
 	match Game.screen:
-		"title", "map", "story": want = "title"
+		"title", "map", "story", "wardrobe", "online": want = "title"
 		"result", "story_result": want = "result"
 		"game":
 			if Game.combat != null:

@@ -183,6 +183,7 @@ static func _try_merge(p: Dictionary) -> String:
 		merge_items(items)
 		items.sort_custom(func(a, b): return Defs.item_tier(a) > Defs.item_tier(b))
 		var up := make_unit(keep.u.def, keep.u.star + 1, items.slice(0, 3))
+		_dress(p, up)
 		for extra in items.slice(3): # 칸이 넘치는 아이템은 버리지 않고 전리품으로 돌려준다
 			give_item(p, extra)
 		var remove := {}
@@ -237,9 +238,18 @@ func _gain_item(p: Dictionary, id: String) -> void:
 	if p.human and not ups.is_empty():
 		item_upgraded.emit(p.idx, ups[-1])
 
+## 그 플레이어가 끼운 스킨을 유닛에 입힌다 (보이는 것만)
+static func _dress(p: Dictionary, u: Dictionary) -> void:
+	var sk: String = p.get("skins", {}).get(u.def, "")
+	if sk != "":
+		u.skin = sk
+	else:
+		u.erase("skin")
+
 static func _add_unit(p: Dictionary, def_id: String) -> bool:
 	var slot: int = p.bench.find(null)
 	var inst := make_unit(def_id)
+	_dress(p, inst)
 	if slot < 0:
 		# 벤치가 가득 차도 합성 가능하면 허용
 		var same := 0
@@ -419,6 +429,7 @@ func _make_player(idx: int) -> Dictionary:
 		"streak": 0, "alive": true, "place": 0, "shop": [], "locked": false,
 		"favor_suit": Defs.SUITS[rng.randi_below(4)], "favor_sector": Defs.SECTORS[rng.randi_below(5)],
 		"last_hand": "", "overload": 0, "last_result": "",
+		"skins": Cosmetics.loadout() if idx == 0 else {},
 	}
 
 static func team_of(p: Dictionary, opposing_boss: Dictionary = {}) -> Dictionary:
@@ -1067,6 +1078,7 @@ func start_story(id: String, resume := false) -> void:
 	var squad: Array = spec.get("squad", [])
 	for i in mini(squad.size(), Defs.BENCH_SIZE):
 		var u := Story.squad_unit(squad[i])
+		_dress(p, u)
 		p.bench[i] = u
 		Records.see("unit", u.def)
 	story = {"id": id, "ch": Story.chapter_of(id), "spec": spec, "round": 0, "lives": int(spec.get("lives", 1)),
@@ -1075,6 +1087,7 @@ func start_story(id: String, resume := false) -> void:
 	if resume and Story.has_run(id):
 		var sv: Dictionary = Story.run
 		players = [sv.me.duplicate(true)]
+		me().skins = Cosmetics.loadout()
 		pool = sv.pool.duplicate()
 		story.round = int(sv.round)
 		story.lives = int(sv.lives)
@@ -1215,6 +1228,7 @@ func _story_finish(cleared: bool) -> void:
 		for m in met:
 			if m: n += 1
 	var prev := Story.stars_of(story.id)
+	var had_skins := Cosmetics.owned_ids()
 	var fresh: Array = []
 	if cleared:
 		Story.record(story.id, n)
@@ -1228,9 +1242,10 @@ func _story_finish(cleared: bool) -> void:
 				chs += 1
 		Records.high("story_chapters", chs)
 		Records.high("story_stars", Story.total_stars())
-	story.result = {"cleared": cleared, "stars": n, "met": met, "prev": prev, "new_units": fresh}
 	Story.clear_run()
 	Records.check_achievements()
+	var new_skins: Array = Cosmetics.owned_ids().filter(func(id): return not id in had_skins)
+	story.result = {"cleared": cleared, "stars": n, "met": met, "prev": prev, "new_units": fresh, "new_skins": new_skins}
 	Records.flush()
 	phase = "intro"
 	Audio.sfx("game_win" if cleared else "game_over")

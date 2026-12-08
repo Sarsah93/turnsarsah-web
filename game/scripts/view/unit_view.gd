@@ -8,6 +8,7 @@ static var card_style := "tag"
 
 var uid := ""
 var def_id := ""
+var skin := ""
 var star := 1
 var model: Node3D
 var body: Node3D
@@ -38,12 +39,13 @@ var show_card := true
 var walk := 0.0                # 이동 중 깡총 0..1
 var jump_t := -1.0             # 타이틀에서 눌렀을 때 점프 (경과 시간, -1 = 안 함)
 
-func setup(p_uid: String, p_def: String, p_star: int) -> UnitView:
+func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	uid = p_uid
 	def_id = p_def
 	star = p_star
+	skin = p_skin
 	name = "U_" + uid
-	model = Chibi.build_unit(def_id)
+	model = Chibi.build_unit(def_id, skin)
 	add_child(model)
 	var s: float = STAR_SCALE[clampi(star, 1, 4)]
 	base_scale = float(Defs.unit(def_id).model.get("scale", 1.0)) * s

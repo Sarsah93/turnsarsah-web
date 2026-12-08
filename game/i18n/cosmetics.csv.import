@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://bugdcyris4tao"
+
+[deps]
+
+files=["res://i18n/cosmetics.en.translation", "res://i18n/cosmetics.ko.translation", "res://i18n/cosmetics.ja.translation", "res://i18n/cosmetics.zh_CN.translation", "res://i18n/cosmetics.zh_TW.translation"]
+
+source_file="res://i18n/cosmetics.csv"
+dest_files=["res://i18n/cosmetics.en.translation", "res://i18n/cosmetics.ko.translation", "res://i18n/cosmetics.ja.translation", "res://i18n/cosmetics.zh_CN.translation", "res://i18n/cosmetics.zh_TW.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true
