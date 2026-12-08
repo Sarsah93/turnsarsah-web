@@ -432,3 +432,67 @@ Godot Engine で制作
 LBL_DMG_METER,Damage,피해량,ダメージ,伤害,傷害
 LBL_DMG_DEALT,dealt,준 피해,与ダメ,造成,造成
 LBL_DMG_TAKEN,taken,받은 피해,被ダメ,承受,承受
+CODEX_TAB_UNITS,Units,유닛,ユニット,单位,單位
+CODEX_TAB_TRAITS,Traits & Hands,특성·족보,特性・役,特性·牌型,特性·牌型
+CODEX_TAB_ITEMS,Items,아이템,アイテム,道具,道具
+CODEX_TAB_BOSSES,Bosses,보스,ボス,首领,首領
+CODEX_TAB_STATS,Records,기록,記録,记录,記錄
+CODEX_UNITS_HINT,Suitlings you've met in a game appear here.,게임에서 만난 슈틀링만 공개돼요.,ゲームで出会ったスートリングだけが載ります。,只会显示在游戏中遇见过的花色灵。,只會顯示在遊戲中遇見過的花色靈。
+CODEX_LOCKED_HINT,"Not met yet. Spot it in a shop, a Shuffle Gate or an enemy board to fill this page.",아직 만나지 못했어요. 상점·셔플 게이트·상대 보드에서 마주치면 이 페이지가 채워져요.,まだ出会っていません。ショップ・シャッフルゲート・相手の盤面で見かけるとページが埋まります。,还没遇见过。在商店、洗牌之门或对手棋盘上遇见后，这一页就会填上。,還沒遇見過。在商店、洗牌之門或對手棋盤上遇見後，這一頁就會填上。
+CODEX_USED_N,Fielded in %d games,%d판 함께함,%d回出場,出场%d局,出場%d局
+CODEX_TRAIT_LOCKED,Activate this trait once to read its details.,한 번 발동시키면 자세한 효과가 보여요.,一度発動すると詳しい効果が見られます。,发动一次后即可查看详细效果。,發動一次後即可查看詳細效果。
+CODEX_ITEM_LOCKED,Get this item once to read it.,한 번 얻으면 공개돼요.,一度手に入れると公開されます。,获得一次后公开。,獲得一次後公開。
+CODEX_AUG_LOCKED,Pick this augment once to read it.,한 번 고르면 공개돼요.,一度選ぶと公開されます。,选择一次后公开。,選擇一次後公開。
+CODEX_AUGMENTS,Augments,증강,強化,强化,強化
+CODEX_BOSS_HINT,The five rulers of the lands. Beat them to mark them off.,다섯 땅의 주인들. 쓰러뜨리면 표시가 남아요.,五つの地の主たち。倒すと印が付きます。,五片土地的主人。击败后会留下标记。,五片土地的主人。擊敗後會留下標記。
+CODEX_BEATEN,Beaten,격파,撃破,已击败,已擊敗
+CODEX_STATS,Stats,통계,統計,统计,統計
+CODEX_ACHIEVEMENTS,Achievements,업적,実績,成就,成就
+STAT_GAMES,Games,판 수,試合数,对局数,對局數
+STAT_WINS,1st place,1등,1位,第1名,第1名
+STAT_TOP4,Top 4,4등 안,4位以内,前4名,前4名
+STAT_TOP4_RATE,Top 4 rate,4등 안 비율,4位以内率,前4率,前4率
+STAT_AVG_PLACE,Avg. place,평균 등수,平均順位,平均名次,平均名次
+STAT_BEST_PLACE,Best place,최고 등수,最高順位,最佳名次,最佳名次
+STAT_BEST_HAND,Best hand,최고 족보,最高の役,最佳牌型,最佳牌型
+STAT_MAX_STAR,Highest star,최고 별,最高の星,最高星级,最高星級
+STAT_DAMAGE,Total damage,총 피해량,総ダメージ,总伤害,總傷害
+STAT_FAVORITES,Most fielded,많이 쓴 유닛,よく使うユニット,常用单位,常用單位
+STAT_NO_GAMES,Finish a game to see your favorites.,한 판을 끝까지 하면 여기에 쌓여요.,1試合終えるとここに記録されます。,完成一局后会记录在这里。,完成一局後會記錄在這裡。
+LBL_NEW_ACH,New!,새 업적!,新しい実績！,新成就！,新成就！
+LBL_PLACE_GRAPH,Place over time,등수 변화,順位の推移,名次变化,名次變化
+BTN_GRAPH_DETAIL,Details,자세히,詳しく,详细,詳細
+GRAPH_PLACE,Place,등수,順位,名次,名次
+GRAPH_HP,Health,체력,体力,生命,生命
+ACH_first_game,First Deal,첫 패,はじめての配札,第一手牌,第一手牌
+ACH_first_game_DESC,Finish your first game.,첫 판을 끝까지 하기,初めての試合を最後まで遊ぶ,打完第一局,打完第一局
+ACH_top4,Made the Cut,살아남았다,生き残った,挺过来了,挺過來了
+ACH_top4_DESC,Finish in the top 4.,4등 안에 들기,4位以内に入る,进入前4名,進入前4名
+ACH_champion,Grand Table Champion,그랜드 테이블 우승,グランドテーブル優勝,大牌桌冠军,大牌桌冠軍
+ACH_champion_DESC,Finish 1st.,1등 하기,1位になる,获得第1名,獲得第1名
+ACH_champion5,House Favorite,단골 우승자,常連チャンピオン,常胜庄家,常勝莊家
+ACH_champion5_DESC,Finish 1st five times.,1등 5번 하기,1位を5回取る,获得5次第1名,獲得5次第1名
+ACH_veteran,Regular at the Table,테이블 단골,テーブルの常連,牌桌常客,牌桌常客
+ACH_veteran_DESC,Play 10 games.,10판 하기,10試合遊ぶ,进行10局,進行10局
+ACH_star3,Shining Three,반짝이는 셋,輝く三つ星,闪耀三星,閃耀三星
+ACH_star3_DESC,Field a 3-star Suitling.,3성 슈틀링을 출전시키기,3つ星のスートリングを出す,让三星花色灵上场,讓三星花色靈上場
+ACH_star4,Four-Star Legend,4성 전설,4つ星の伝説,四星传说,四星傳說
+ACH_star4_DESC,Field a 4-star Suitling.,4성 슈틀링을 출전시키기,4つ星のスートリングを出す,让四星花色灵上场,讓四星花色靈上場
+ACH_hand_straight,In a Row,줄 세우기,一列に並べて,排成一列,排成一列
+ACH_hand_straight_DESC,Fight with a Straight or better.,스트레이트 이상으로 싸우기,ストレート以上で戦う,以顺子或更高牌型战斗,以順子或更高牌型戰鬥
+ACH_hand_four,Four of a Kind,포카드,フォーカード,四条,四條
+ACH_hand_four_DESC,Fight with Four of a Kind or better.,포카드 이상으로 싸우기,フォーカード以上で戦う,以四条或更高牌型战斗,以四條或更高牌型戰鬥
+ACH_hand_royal,Royal Table,로열 테이블,ロイヤルテーブル,皇家牌桌,皇家牌桌
+ACH_hand_royal_DESC,Fight with a Royal Flush.,로열 플러시로 싸우기,ロイヤルフラッシュで戦う,以皇家同花顺战斗,以皇家同花順戰鬥
+ACH_rich,Chip Tower,칩 탑,チップの塔,筹码塔,籌碼塔
+ACH_rich_DESC,Go into a fight holding 50 gold.,골드 50을 들고 전투 시작,50ゴールドを持って戦闘開始,持有50金币开始战斗,持有50金幣開始戰鬥
+ACH_streak5,On a Roll,연승 행진,連勝街道,连胜进行时,連勝進行時
+ACH_streak5_DESC,Win 5 fights in a row.,5연승 하기,5連勝する,取得5连胜,取得5連勝
+ACH_joker,Wild Card,와일드 카드,ワイルドカード,百搭牌,百搭牌
+ACH_joker_DESC,Finish a game with Wildy on your board.,와일디를 보드에 둔 채 판 끝내기,ワイルディを盤面に置いたまま試合を終える,让威尔迪留在棋盘上打完一局,讓威爾迪留在棋盤上打完一局
+ACH_boss_all,Ruler of Five Lands,다섯 땅의 주인,五つの地の主,五地之主,五地之主
+ACH_boss_all_DESC,Beat all five land bosses.,다섯 땅의 보스를 모두 쓰러뜨리기,五つの地のボスをすべて倒す,击败全部五位土地首领,擊敗全部五位土地首領
+ACH_codex_half,Field Notes,관찰 일지,観察ノート,观察笔记,觀察筆記
+ACH_codex_half_DESC,Meet 20 kinds of Suitlings.,슈틀링 20종 만나기,スートリングを20種類見つける,遇见20种花色灵,遇見20種花色靈
+ACH_codex_all,Complete Deck,완성된 덱,そろったデッキ,完整的牌组,完整的牌組
+ACH_codex_all_DESC,"Meet every Suitling, Wildy included.",와일디까지 모든 슈틀링 만나기,ワイルディを含むすべてのスートリングに出会う,遇见包括威尔迪在内的所有花色灵,遇見包括威爾迪在內的所有花色靈

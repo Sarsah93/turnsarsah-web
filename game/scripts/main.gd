@@ -8,6 +8,7 @@ var hud: Hud
 var screens: Screens
 var tutorial: Tutorial
 var options: Options
+var codex: Codex
 var tex: TexCache
 
 func _ready() -> void:
@@ -45,7 +46,10 @@ func _ready() -> void:
 	ui_root.add_child(screens)
 	options = Options.new()
 	options.locale_requested.connect(set_locale)
-	ui_root.add_child(options)
+	codex = Codex.new()
+	ui_root.add_child(codex)
+	ui_root.move_child(codex, options.get_index()) # 설정 창이 도감 위에 뜨도록
+	screens.codex_requested.connect(func(): codex.open())
 	screens.settings_requested.connect(options.open_settings)
 	hud.pause_requested.connect(options.open_pause)
 	Game.screen_changed.connect(_on_screen)
@@ -170,7 +174,7 @@ func safe_insets() -> Array[float]:
 
 func _apply_safe_area() -> void:
 	var ins := safe_insets()
-	for c: Control in [hud, screens]:
+	for c: Control in [hud, screens, codex]:
 		c.offset_left = ins[0]
 		c.offset_top = ins[1]
 		c.offset_right = -ins[2]
@@ -181,5 +185,7 @@ func _on_screen(s: String) -> void:
 	hud.visible = s == "game"
 	overlay.visible = s == "game"
 	screens.show_screen(s)
+	if s != "title" and codex.visible:
+		codex.close()
 	if s == "game":
 		hud.refresh()

@@ -34,6 +34,10 @@ var paused := false                  # 일시정지 창이 열려 있음
 var hand_shown := ""                 # 마지막으로 공개 연출을 보여 준 족보 (바뀔 때만 다시)
 var hitstop := 0.0                   # 치명타 순간 아주 짧게 멈춤(타격감)
 var combat_end_wait := -1.0
+# 이번 판 기록 (결과 화면 MVP·등수 그래프)
+var history: Array = []              # 라운드마다 {label, place[8], hp[8]}
+var unit_dmg := {}                   # 내 유닛 종류 → 이번 판 준 피해 합
+var unit_taken := {}                 # 내 유닛 종류 → 받은 피해 합
 var draft_wait := -1.0
 var _accum := 0.0
 
@@ -200,6 +204,7 @@ func _gain_item(p: Dictionary, id: String) -> void:
 	var ups := give_item(p, id)
 	if p.human:
 		Audio.sfx("item_up" if not ups.is_empty() else "item_get")
+		Records.see("item", Defs.item_base(id))
 	if p.human and not ups.is_empty():
 		item_upgraded.emit(p.idx, ups[-1])
 
@@ -440,6 +445,10 @@ func new_game(p_seed: int = -1) -> void:
 	draft_wait = -1.0
 	paused = false
 	hand_shown = ""
+	history = []
+	unit_dmg = {}
+	unit_taken = {}
+	Records.fresh = []
 	speed = float(Settings.get_v("speed"))
 	set_screen("game")
 	_begin_round()
@@ -474,6 +483,7 @@ func reroll() -> void:
 		p.gold -= Defs.REROLL_COST
 	_return_shop(p.shop)
 	p.shop = _roll_shop(p)
+	_see_shop()
 	if free:
 		show_banner(tr("AUG_prob_warp"), tr("MSG_FREE_REROLL"), "#8a7aff", "info", 1.0)
 	changed.emit()
@@ -638,6 +648,7 @@ func start_combat() -> void:
 		enemy_setup = team_of(opp)
 	combat = Combat.create(team_of(p, boss), enemy_setup, rng.randi_below(1000000000))
 	p.last_hand = combat.hands[0].type
+	_track_combat_start(p)
 	phase = "combat"
 	selected = ""
 	combat_end_wait = -1.0
@@ -665,6 +676,7 @@ func end_combat() -> void:
 		return
 	var p := me()
 	var my_win := c.winner == 0
+	_track_combat_end(c, my_win)
 	_apply_result(p, "win" if my_win else ("loss" if c.winner == 1 else "draw"), 0 if my_win else c.survivors_damage(1))
 	p.gold += c.gold_earned
 	if info.kind == "pvp" and opponent is int:
@@ -723,14 +735,18 @@ func end_combat() -> void:
 		for u in q.bench:
 			if u != null: _return_unit(u)
 	var living: Array = players.filter(func(q): return q.alive)
-	combat = null
-	combat_end_wait = -1.0
-	combat_finished.emit()
-	if not p.alive or living.size() <= 1:
+	var over: bool = not p.alive or living.size() <= 1
+	if over:
 		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
 		for k in living.size():
 			living[k].place = k + 1
+	_track_history()
+	combat = null
+	combat_end_wait = -1.0
+	combat_finished.emit()
+	if over:
 		phase = "intro"
+		_record_game()
 		Audio.sfx("game_win" if p.place == 1 else "game_over")
 		Settings.vibrate(120)
 		set_screen("result")
@@ -744,12 +760,14 @@ func end_combat() -> void:
 	info = Defs.round_info(stage, round)
 	boss = {}
 	enemy_board = []
+	Records.flush()
 	_begin_round()
 
 func choose_augment(id: String) -> void:
 	var p := me()
 	Audio.sfx("augment")
 	p.augments.append(id)
+	Records.see("augment", id)
 	if id == "chip_invest": p.gold += 12
 	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
 	for q in players:
@@ -800,6 +818,7 @@ func _to_planning() -> void:
 		_return_shop(p.shop)
 		p.shop = _roll_shop(p)
 	me().locked = false
+	_see_shop()
 	phase = "planning"
 	timer = 30.0 if stage == 1 else 40.0
 	changed.emit()
@@ -820,6 +839,8 @@ func _begin_round() -> void:
 		for d in cands.slice(0, 9):
 			draft.append({"def": d.id, "item": Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id, "taken_by": null})
 		phase = "draft"
+		for d in draft:
+			Records.see("unit", d.def)
 		changed.emit()
 		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "round", 1.8)
 		return
@@ -835,6 +856,75 @@ func _begin_round() -> void:
 		changed.emit()
 		return
 	_to_planning()
+
+# ───────────────────────── 기록 ─────────────────────────
+func _see_shop() -> void:
+	for id in me().shop:
+		if id != null:
+			Records.see("unit", id)
+
+func _track_combat_start(p: Dictionary) -> void:
+	for b in p.board:
+		Records.see("unit", b.unit.def)
+		Records.high("max_star", b.unit.star)
+	for b in enemy_board:
+		Records.see("unit", b.unit.def)
+	if not boss.is_empty():
+		Records.see("boss", boss.unit)
+	var ht: String = combat.hands[0].type
+	if p.board.size() > 0:
+		Records.see("hand", ht)
+		Records.high("best_hand", Defs.HAND_ORDER.find(ht))
+	for t in Synergy.compute_traits(p.board):
+		if int(t.get("level", 0)) > 0:
+			Records.see("trait", t.id)
+	Records.high("max_gold", p.gold)
+
+func _track_combat_end(c: Combat, my_win: bool) -> void:
+	for f in c.fighters:
+		if f.team == 0:
+			unit_dmg[f.def] = float(unit_dmg.get(f.def, 0.0)) + f.total_damage
+			unit_taken[f.def] = float(unit_taken.get(f.def, 0.0)) + f.total_taken
+	var p := me()
+	if my_win:
+		Records.high("max_streak", p.streak + 1 if p.streak > 0 else 1)
+		if info.kind == "boss" and not boss.is_empty():
+			var bb: Dictionary = Records.stat("bosses_beaten", {})
+			bb[boss.sector] = true
+			Records.stats["bosses_beaten"] = bb
+	Records.check_achievements()
+
+## 라운드가 끝날 때마다 모두의 등수(살아 있으면 체력 순, 탈락했으면 탈락 등수)와 체력을 남긴다
+func _track_history() -> void:
+	var alive: Array = players.filter(func(q): return q.alive)
+	alive.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
+	var place: Array = []
+	var hp: Array = []
+	for q in players:
+		place.append(q.place if not q.alive else alive.find(q) + 1)
+		hp.append(maxi(0, q.hp))
+	history.append({"label": "%d-%d" % [stage, round], "place": place, "hp": hp})
+
+## 이번 판 MVP: 준 피해가 가장 큰 내 유닛 종류
+func mvp() -> Dictionary:
+	var best := ""
+	var v := -1.0
+	for k in unit_dmg:
+		if unit_dmg[k] > v:
+			v = unit_dmg[k]
+			best = k
+	return {} if best == "" else {"def": best, "dmg": v, "taken": unit_taken.get(best, 0.0)}
+
+func _record_game() -> void:
+	var p := me()
+	var defs: Array = []
+	for b in p.board:
+		if not b.unit.def in defs:
+			defs.append(b.unit.def)
+	var total := 0.0
+	for k in unit_dmg:
+		total += unit_dmg[k]
+	Records.record_game({"place": p.place, "units": defs, "damage": total, "round_n": history.size()})
 
 # ───────────────────────── 프레임 진행 ─────────────────────────
 func _process(dt: float) -> void:

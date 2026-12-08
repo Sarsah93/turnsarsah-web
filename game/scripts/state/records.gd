@@ -1,0 +1,148 @@
+# 기록: 도감(만난 것), 누적 통계, 업적. user://gapday.cfg 의 [codex] [stats] [achievements] 구역에 저장.
+# 메모리에 들고 있다가 라운드/판이 끝날 때 flush() 로 한 번에 쓴다 (설정 저장과 섞이지 않게 매번 파일을 새로 읽어 해당 구역만 덮어씀).
+class_name Records
+extends RefCounted
+
+const CFG_PATH := "user://gapday.cfg"
+const KINDS := ["unit", "item", "hand", "trait", "boss", "augment"]
+
+# 업적: id, 아이콘, 조건(통계 키, 목표값). once = 한 번에 되는 업적 → 진행 막대 없이 표시
+const ACHIEVEMENTS := [
+	{"id": "first_game", "icon": "🎉", "stat": "games", "goal": 1, "once": true},
+	{"id": "top4", "icon": "🏅", "stat": "top4", "goal": 1, "once": true},
+	{"id": "champion", "icon": "👑", "stat": "wins", "goal": 1, "once": true},
+	{"id": "champion5", "icon": "🏆", "stat": "wins", "goal": 5},
+	{"id": "veteran", "icon": "🎲", "stat": "games", "goal": 10},
+	{"id": "star3", "icon": "⭐", "stat": "max_star", "goal": 3},
+	{"id": "star4", "icon": "🌟", "stat": "max_star", "goal": 4},
+	{"id": "hand_straight", "icon": "🪜", "stat": "best_hand", "goal": 4, "once": true},
+	{"id": "hand_four", "icon": "🀄", "stat": "best_hand", "goal": 7, "once": true},
+	{"id": "hand_royal", "icon": "💎", "stat": "best_hand", "goal": 9, "once": true},
+	{"id": "rich", "icon": "💰", "stat": "max_gold", "goal": 50},
+	{"id": "streak5", "icon": "🔥", "stat": "max_streak", "goal": 5},
+	{"id": "joker", "icon": "🃏", "stat": "joker_games", "goal": 1, "once": true},
+	{"id": "boss_all", "icon": "🗺", "stat": "bosses", "goal": 5},
+	{"id": "codex_half", "icon": "📖", "stat": "units_seen", "goal": 20},
+	{"id": "codex_all", "icon": "📚", "stat": "units_seen", "goal": 41},
+]
+
+static var codex := {}         # kind → {id: true}
+static var stats := {}         # 누적 수치 + unit_use{def:n} + bosses_beaten{sector:true}
+static var achieved := {}      # id → 달성 시각(unix)
+static var fresh: Array = []   # 이번 판에 새로 딴 업적 (결과 화면에 표시)
+static var _loaded := false
+static var save_enabled := true
+
+static func _ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	# 테스트·시뮬(헤드리스)은 진짜 기록에 섞이지 않게 메모리에서만
+	if DisplayServer.get_name() == "headless":
+		save_enabled = false
+		return
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	for k in KINDS:
+		codex[k] = c.get_value("codex", k, {})
+	stats = c.get_value("stats", "all", {})
+	achieved = c.get_value("achievements", "all", {})
+
+## 진행 기록을 지웠을 때(설정 → 기록 초기화) 다시 읽기
+static func reload() -> void:
+	_loaded = false
+	codex = {}
+	stats = {}
+	achieved = {}
+	fresh = []
+	_ensure()
+
+static func flush() -> void:
+	if not save_enabled or not _loaded:
+		return
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	for k in KINDS:
+		c.set_value("codex", k, codex.get(k, {}))
+	c.set_value("stats", "all", stats)
+	c.set_value("achievements", "all", achieved)
+	c.save(CFG_PATH)
+
+# ───────────────────────── 도감 ─────────────────────────
+static func see(kind: String, id: String) -> void:
+	_ensure()
+	var d: Dictionary = codex.get(kind, {})
+	if d.has(id):
+		return
+	d[id] = true
+	codex[kind] = d
+	if kind == "unit":
+		stats["units_seen"] = d.size()
+
+static func seen(kind: String, id: String) -> bool:
+	_ensure()
+	return (codex.get(kind, {}) as Dictionary).has(id)
+
+static func seen_count(kind: String) -> int:
+	_ensure()
+	return (codex.get(kind, {}) as Dictionary).size()
+
+# ───────────────────────── 통계 ─────────────────────────
+static func stat(key: String, def: Variant = 0) -> Variant:
+	_ensure()
+	return stats.get(key, def)
+
+static func add(key: String, n := 1) -> void:
+	_ensure()
+	stats[key] = int(stats.get(key, 0)) + n
+
+static func high(key: String, v: float) -> void:
+	_ensure()
+	if v > float(stats.get(key, 0)):
+		stats[key] = v
+
+static func low(key: String, v: int) -> void:
+	_ensure()
+	if not stats.has(key) or v < int(stats[key]):
+		stats[key] = v
+
+static func bump_in(key: String, id: String, n := 1) -> void:
+	_ensure()
+	var d: Dictionary = stats.get(key, {})
+	d[id] = int(d.get(id, 0)) + n
+	stats[key] = d
+
+## 판이 끝났을 때 한 번: 등수·사용 유닛 등을 쌓고 업적 확인
+static func record_game(summary: Dictionary) -> void:
+	_ensure()
+	var place: int = summary.place
+	add("games")
+	add("place_sum", place)
+	if place <= 4:
+		add("top4")
+	if place == 1:
+		add("wins")
+	low("best_place", place)
+	for def in summary.get("units", []):
+		bump_in("unit_use", def)
+	if "wild_bot" in summary.get("units", []):
+		add("joker_games")
+	add("damage", int(summary.get("damage", 0)))
+	high("best_round", float(summary.get("round_n", 0)))
+	check_achievements()
+	flush()
+
+static func check_achievements() -> void:
+	_ensure()
+	var bb: Dictionary = stats.get("bosses_beaten", {})
+	stats["bosses"] = bb.size()
+	for a in ACHIEVEMENTS:
+		if achieved.has(a.id):
+			continue
+		if float(stats.get(a.stat, 0)) >= float(a.goal):
+			achieved[a.id] = int(Time.get_unix_time_from_system())
+			fresh.append(a.id)
+
+static func progress(a: Dictionary) -> float:
+	_ensure()
+	return clampf(float(stats.get(a.stat, 0)) / float(a.goal), 0.0, 1.0)

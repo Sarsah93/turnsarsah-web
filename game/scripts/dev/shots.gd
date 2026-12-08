@@ -66,6 +66,58 @@ static func base_state(stage: int, round: int) -> void:
 	Game.draft = []
 	Game.changed.emit()
 
+## 결과 화면 그래프용 가짜 판 기록 (등수: 1등으로 역전하는 흐름)
+static func fake_history() -> void:
+	var labels := ["1-2", "1-3", "1-4", "2-1", "2-2", "2-3", "2-4", "3-1", "3-2", "3-3", "3-4", "4-1", "4-2", "4-3", "5-1", "5-2", "5-3", "6-1", "6-2", "6-3"]
+	var rng := Rng.new(7)
+	var hp := [100, 100, 100, 100, 100, 100, 100, 100]
+	var out_at := {6: 9, 5: 13, 7: 15, 4: 16, 3: 17, 2: 18, 1: 19}
+	Game.history = []
+	for j in labels.size():
+		for i in 8:
+			if hp[i] <= 0:
+				continue
+			var loss := rng.randi_below(9) if j > 2 else rng.randi_below(3)
+			if i == 0:
+				loss = rng.randi_below(12) if j < 9 else rng.randi_below(3)
+			hp[i] = maxi(1, hp[i] - loss)
+			if out_at.get(i, 99) == j:
+				hp[i] = 0
+		var alive: Array = []
+		for i in 8:
+			if hp[i] > 0:
+				alive.append(i)
+		alive.sort_custom(func(a, b): return hp[a] > hp[b])
+		var place: Array = []
+		for i in 8:
+			place.append(alive.find(i) + 1 if hp[i] > 0 else Game.players[i].place)
+		Game.history.append({"label": labels[j], "place": place, "hp": hp.duplicate()})
+	Game.unit_dmg = {"goblin_lord": 18400.0, "lizard_king": 15200.0, "sand_dragon": 12950.0, "needle_lizard": 8300.0, "orc_assassin": 7100.0, "bat": 3900.0, "wild_bot": 2600.0, "basilisk": 2100.0}
+	Game.unit_taken = {"goblin_lord": 9800.0, "lizard_king": 14100.0, "sand_dragon": 6200.0, "needle_lizard": 3900.0, "orc_assassin": 4400.0, "bat": 2200.0, "wild_bot": 3100.0, "basilisk": 5600.0}
+
+## 도감 촬영용 가짜 기록 (메모리에만, 저장 안 함)
+static func fake_records() -> void:
+	Records._ensure()
+	Records.save_enabled = false
+	for d in Defs.all_units.slice(0, 27):
+		Records.see("unit", d.id)
+	for k in ["S", "H", "C", "meadow", "swamp", "cave"]:
+		Records.see("trait", k)
+	for k in ["HIGH_CARD", "ONE_PAIR", "TWO_PAIR", "THREE_KIND", "STRAIGHT", "FLUSH", "FULL_HOUSE"]:
+		Records.see("hand", k)
+	for k in ["dagger", "vest", "belt", "tear", "coin"]:
+		Records.see("item", k)
+	for k in ["prepper", "oneness", "overload", "gear"]:
+		Records.see("augment", k)
+	Records.see("boss", "goblin_lord")
+	Records.see("boss", "sphinx")
+	Records.stats.merge({"games": 23, "wins": 4, "top4": 13, "place_sum": 82, "best_place": 1, "best_hand": 6, "max_star": 3,
+		"damage": 412800, "max_gold": 61, "max_streak": 4, "joker_games": 3,
+		"unit_use": {"saurus": 14, "goblin_lord": 9, "sphinx": 8, "wild_bot": 6, "bat": 5, "slime": 3},
+		"bosses_beaten": {"meadow": true, "desert": true}}, true)
+	Records.check_achievements()
+	Records.fresh = []
+
 static func _skip_events(main: Node, keep: int) -> void:
 	main.world.ev_idx = maxi(0, Game.combat.events.size() - keep)
 
@@ -129,7 +181,19 @@ static func apply(id: String, main: Node) -> void:
 				P(U("goblin_lord", 3), 3, 0), P(U("lizard_king", 2), 2, 0), P(U("sand_dragon", 2), 4, 0), P(U("needle_lizard", 3), 1, 1),
 				P(U("orc_assassin", 2), 5, 1), P(U("bat", 3), 0, 2), P(U("wild_bot", 2), 3, 3), P(U("basilisk", 2), 6, 2),
 			]
+			fake_history()
+			Records.fresh = ["champion", "star3", "hand_royal", "rich"]
 			Game.set_screen("result")
+		"14": # 결과 → 그래프 자세히
+			await apply("10", main)
+			main.screens._graph_open = true
+			main.screens.show_screen("result")
+		"15", "16", "17", "18", "19": # 도감: 유닛 / 기록·업적 / 특성·족보 / 아이템 / 보스 (가짜 기록)
+			fake_records()
+			Game.set_screen("title")
+			await main.get_tree().process_frame
+			main.codex._sel = "sphinx"
+			main.codex.open({"15": "unit", "16": "stats", "17": "trait", "18": "item", "19": "boss"}[id])
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame

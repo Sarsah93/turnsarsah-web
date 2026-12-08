@@ -1,0 +1,490 @@
+# 도감 · 기록: 타이틀의 [도감] 으로 여는 전체 화면 창.
+# 탭: 유닛(만난 유닛만 공개 + 소개 글) / 특성·족보 / 아이템·증강 / 보스 / 기록·업적
+class_name Codex
+extends Control
+
+const TABS := [["unit", "📖", "CODEX_TAB_UNITS"], ["trait", "🃏", "CODEX_TAB_TRAITS"], ["item", "🎒", "CODEX_TAB_ITEMS"],
+	["boss", "👑", "CODEX_TAB_BOSSES"], ["stats", "📊", "CODEX_TAB_STATS"]]
+const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "joker": "🃏"}
+const LOCKED := Color(0.23, 0.18, 0.32)
+
+var _tab := "unit"
+var _sel := ""
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	visible = false
+
+func is_open() -> bool:
+	return visible
+
+func open(tab := "unit") -> void:
+	_tab = tab
+	if _sel == "":
+		_sel = _first_seen()
+	visible = true
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	Audio.sfx("ui_open")
+	_build()
+
+func close() -> void:
+	visible = false
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Audio.sfx("ui_close")
+	Hud.clear(self)
+
+func _unhandled_input(e: InputEvent) -> void:
+	if visible and e.is_action_pressed("ui_cancel"):
+		close()
+		get_viewport().set_input_as_handled()
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_GO_BACK_REQUEST and visible:
+		close()
+	if what == NOTIFICATION_RESIZED and visible:
+		_build()
+
+func _c() -> bool:
+	return size.y < 700
+
+func _first_seen() -> String:
+	for d in Defs.all_units:
+		if Records.seen("unit", d.id):
+			return d.id
+	return Defs.all_units[0].id
+
+# ───────────────────────── 틀 ─────────────────────────
+func _build() -> void:
+	Hud.clear(self)
+	var c := _c()
+	var bg := ColorRect.new()
+	bg.color = Color(0.16, 0.1, 0.24, 0.6)
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(bg)
+	var pan := Style.panel(Style.PAPER, 24)
+	var m := 10.0 if c else 24.0
+	pan.position = Vector2(m, m)
+	pan.size = size - Vector2(m, m) * 2
+	add_child(pan)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6 if c else 10)
+	pan.add_child(v)
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 6)
+	top.add_child(Style.label("📖 " + tr("BTN_CODEX"), 24 if c else 30, Style.INK))
+	var sp := Control.new()
+	sp.custom_minimum_size.x = 8
+	top.add_child(sp)
+	for t in TABS:
+		var on: bool = t[0] == _tab
+		var b := Style.button(t[1] + " " + tr(t[2]), Style.GOLD if on else Color("#f1eaf6"), 15 if c else 19, _set_tab.bind(t[0]))
+		b.custom_minimum_size.y = 34 if c else 44
+		top.add_child(b)
+	var fill := Control.new()
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(fill)
+	top.add_child(Style.button("✕", Style.PAPER, 18, close))
+	v.add_child(top)
+	var body := HBoxContainer.new()
+	body.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 10 if c else 16)
+	v.add_child(body)
+	match _tab:
+		"unit": _units(body)
+		"trait": _traits(body)
+		"item": _items(body)
+		"boss": _bosses(body)
+		"stats": _stats(body)
+
+func _set_tab(t: String) -> void:
+	_tab = t
+	_build()
+
+func _scroll(parent: Control, w := -1.0) -> VBoxContainer:
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	if w > 0:
+		sc.custom_minimum_size.x = w
+	else:
+		sc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6 if _c() else 8)
+	sc.add_child(v)
+	parent.add_child(sc)
+	return v
+
+func _wrap(text: String, px: int, col := Style.INK, w := 0.0) -> Label:
+	var l := Style.label(text, px, col)
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	if w > 0:
+		l.custom_minimum_size.x = w
+	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	return l
+
+func _card(bg := Color("#f8f2fb"), border := Color(0, 0, 0, 0)) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := Style.box(bg, border, 14, 2 if border.a > 0 else 0, 0)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 6
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+func _count_chip(n: int, total: int) -> PanelContainer:
+	return Style.chip("%d / %d" % [n, total], Style.GREEN if n >= total else Style.INK_SOFT, 14)
+
+# ───────────────────────── 유닛 ─────────────────────────
+func _units(body: HBoxContainer) -> void:
+	var c := _c()
+	var left := _scroll(body)
+	var head := HBoxContainer.new()
+	head.add_child(_wrap(tr("CODEX_UNITS_HINT"), 14 if c else 16, Style.INK_SOFT))
+	head.add_child(_count_chip(Records.seen_count("unit"), Defs.all_units.size()))
+	left.add_child(head)
+	var lands: Array = Defs.SECTORS.duplicate()
+	lands.append("joker")
+	for land in lands:
+		var defs: Array = Defs.all_units.filter(func(d): return d.sector == land)
+		defs.sort_custom(func(a, b): return a.cost < b.cost or (a.cost == b.cost and a.rank < b.rank))
+		var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
+		var lh := HBoxContainer.new()
+		var col: Color = Color.html(Defs.trait_def(land).color) if land != "joker" else Color("#a35cff")
+		lh.add_child(Style.chip(LAND_ICON[land] + " " + tr("SECTOR_" + land), col, 14 if c else 16))
+		lh.add_child(Style.label("%d/%d" % [n_seen, defs.size()], 13 if c else 15, Style.INK_SOFT))
+		left.add_child(lh)
+		var grid := GridContainer.new()
+		grid.columns = 8
+		grid.add_theme_constant_override("h_separation", 4)
+		grid.add_theme_constant_override("v_separation", 4)
+		for d in defs:
+			grid.add_child(_unit_cell(d, 50 if c else 64))
+		left.add_child(grid)
+	var right := _scroll(body, 290 if c else 380)
+	_unit_detail(right, _sel)
+
+func _unit_cell(d: Dictionary, px: int) -> Button:
+	var seen := Records.seen("unit", d.id)
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(px + 6, px + 6)
+	var bg: Color = Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky) if seen else Color("#e4dcea")
+	var bc: Color = Color.html(Defs.COST_COLOR[d.cost]) if seen else Color("#c9bfd4")
+	var sel: bool = d.id == _sel
+	b.add_theme_stylebox_override("normal", Style.box(bg, Style.INK if sel else bc, 12, 4 if sel else 3, 0))
+	b.add_theme_stylebox_override("hover", Style.box(bg.lightened(0.15), Style.INK if sel else bc, 12, 4 if sel else 3, 0))
+	b.add_theme_stylebox_override("pressed", Style.box(bg.darkened(0.05), Style.INK, 12, 4, 0))
+	var t := Hud.thumb(d.id, px)
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.offset_left = 3
+	t.offset_top = 3
+	t.offset_right = -3
+	t.offset_bottom = -3
+	if not seen:
+		t.modulate = LOCKED
+		var q := Style.label("?", int(px * 0.5), Color.WHITE, 6)
+		q.add_theme_color_override("font_outline_color", LOCKED)
+		q.set_anchors_preset(Control.PRESET_FULL_RECT)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(t)
+		b.add_child(q)
+	else:
+		b.add_child(t)
+	b.pressed.connect(func():
+		_sel = d.id
+		Audio.sfx("card_flick")
+		if seen:
+			Audio.babble(d.id, "happy")
+		_build())
+	return b
+
+func _unit_detail(v: VBoxContainer, id: String) -> void:
+	var c := _c()
+	var d: Dictionary = Defs.unit(id)
+	var seen := Records.seen("unit", id)
+	var w := 260.0 if c else 340.0
+	var head := HBoxContainer.new()
+	var portrait := PanelContainer.new()
+	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky) if seen else Color("#e4dcea"), Color.html(Defs.COST_COLOR[d.cost]) if seen else Color("#c9bfd4"), 16, 3, 0))
+	var th := Hud.thumb(id, 72 if c else 104)
+	if not seen:
+		th.modulate = LOCKED
+	portrait.add_child(th)
+	head.add_child(portrait)
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.add_child(Style.label(Defs.unit_name(id) if seen else "???", 22 if c else 28, Style.INK))
+	if seen:
+		var tags := HFlowContainer.new()
+		tags.add_theme_constant_override("h_separation", 4)
+		tags.add_child(Hud.mini_card(d.rank, d.suit, true, d.suit == "W"))
+		if d.suit != "W":
+			tags.add_child(Style.chip(tr("TRAIT_" + d.suit), Color.html(Defs.trait_def(d.suit).color), 13))
+			tags.add_child(Style.chip(tr("TRAIT_" + d.sector), Color.html(Defs.trait_def(d.sector).color), 13))
+		else:
+			tags.add_child(Style.chip(tr("LBL_WILD"), Color("#a35cff"), 13))
+		hv.add_child(tags)
+		var meta := HBoxContainer.new()
+		meta.add_child(Style.chip("🪙 %d" % d.cost, Color.html(Defs.COST_COLOR[d.cost]), 13))
+		meta.add_child(Style.chip(tr("ROLE_" + d.role), Style.INK_SOFT, 13))
+		hv.add_child(meta)
+	else:
+		hv.add_child(Style.chip(LAND_ICON[d.sector] + " " + tr("SECTOR_" + d.sector), Style.INK_SOFT, 13))
+	head.add_child(hv)
+	v.add_child(head)
+	if not seen:
+		var p := _card()
+		p.add_child(_wrap(tr("CODEX_LOCKED_HINT"), 15 if c else 17, Style.INK_SOFT, w))
+		v.add_child(p)
+		return
+	# 소개 글
+	var lore := _card(Color("#fff6e0"), Color("#ffd98a"))
+	lore.add_child(_wrap("“" + tr("LORE_" + id) + "”", 15 if c else 18, Style.INK, w))
+	v.add_child(lore)
+	# 스킬
+	var ab := _card(Color("#f3ecff"), Color("#c4a8ff"))
+	var av := VBoxContainer.new()
+	av.add_child(Style.label("✨ " + tr("UNIT_" + id + "_SKILL"), 16 if c else 19, Color("#7a4fd0")))
+	av.add_child(_wrap(tr("UNIT_" + id + "_SKILL_DESC"), 13 if c else 15, Style.INK, w))
+	ab.add_child(av)
+	v.add_child(ab)
+	# 능력치 한 줄 + 사용 횟수
+	var st := HFlowContainer.new()
+	st.add_theme_constant_override("h_separation", 4)
+	st.add_theme_constant_override("v_separation", 4)
+	for s in [["LBL_HP", str(roundi(d.hp))], ["LBL_AD", str(roundi(d.ad))], ["LBL_AS", "%.2f" % d["as"]], ["LBL_RANGE", str(d.range)]]:
+		st.add_child(Style.chip(tr(s[0]) + " " + s[1], Color("#efe6f5"), 13, Style.INK))
+	v.add_child(st)
+	var used: int = int((Records.stat("unit_use", {}) as Dictionary).get(id, 0))
+	v.add_child(Style.label(tr("CODEX_USED_N") % used, 14 if c else 16, Style.INK_SOFT))
+
+# ───────────────────────── 특성 · 족보 ─────────────────────────
+func _traits(body: HBoxContainer) -> void:
+	var c := _c()
+	var left := _scroll(body)
+	var lh := HBoxContainer.new()
+	lh.add_child(_wrap(tr("LBL_TRAITS"), 18 if c else 22))
+	lh.add_child(_count_chip(Records.seen_count("trait"), Defs.TRAITS.size()))
+	left.add_child(lh)
+	for t in Defs.TRAITS:
+		var seen := Records.seen("trait", t.id)
+		var p := _card()
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var ic := Style.chip(t.icon, Color.html(t.color) if seen else Color("#c9bfd4"), 18 if c else 22)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Style.label(tr("TRAIT_" + t.id), 16 if c else 19, Style.INK))
+		tv.add_child(_wrap(tr("TRAIT_" + t.id + "_DESC") if seen else tr("CODEX_TRAIT_LOCKED"), 13 if c else 15, Style.INK if seen else Style.INK_SOFT))
+		h.add_child(tv)
+		p.add_child(h)
+		left.add_child(p)
+	var right := _scroll(body)
+	var rh := HBoxContainer.new()
+	rh.add_child(_wrap(tr("LBL_HAND"), 18 if c else 22))
+	rh.add_child(_count_chip(Records.seen_count("hand"), Defs.HAND_ORDER.size()))
+	right.add_child(rh)
+	var order: Array = Defs.HAND_ORDER.duplicate()
+	order.reverse()
+	for ht in order:
+		var seen := Records.seen("hand", ht)
+		var p := _card()
+		var h := HBoxContainer.new()
+		var dot := Style.chip("★" if seen else "?", Color.html(Defs.HAND_BONUS[ht].color) if seen else Color("#c9bfd4"), 14 if c else 16)
+		dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(dot)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Style.label(tr("HAND_" + ht), 16 if c else 19, Style.INK))
+		tv.add_child(_wrap(tr("HAND_" + ht + "_DESC"), 13 if c else 15, Style.INK if seen else Style.INK_SOFT))
+		h.add_child(tv)
+		p.add_child(h)
+		right.add_child(p)
+
+# ───────────────────────── 아이템 · 증강 ─────────────────────────
+func _items(body: HBoxContainer) -> void:
+	var c := _c()
+	var left := _scroll(body)
+	var lh := HBoxContainer.new()
+	lh.add_child(_wrap(tr("CODEX_TAB_ITEMS"), 18 if c else 22))
+	lh.add_child(_count_chip(Records.seen_count("item"), Defs.ITEMS.size()))
+	left.add_child(lh)
+	for it in Defs.ITEMS:
+		var seen := Records.seen("item", it.id)
+		var p := _card()
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var ic := ItemIcon.make(it.id, 36 if c else 46)
+		if not seen:
+			ic.modulate = LOCKED
+		h.add_child(ic)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Style.label(Defs.item_name(it.id) if seen else "???", 16 if c else 19, Style.INK))
+		tv.add_child(_wrap(Defs.item_desc(it.id) if seen else tr("CODEX_ITEM_LOCKED"), 13 if c else 15, Style.INK if seen else Style.INK_SOFT))
+		h.add_child(tv)
+		p.add_child(h)
+		left.add_child(p)
+	var right := _scroll(body)
+	var rh := HBoxContainer.new()
+	rh.add_child(_wrap(tr("CODEX_AUGMENTS"), 18 if c else 22))
+	rh.add_child(_count_chip(Records.seen_count("augment"), Defs.AUGMENTS.size()))
+	right.add_child(rh)
+	for a in Defs.AUGMENTS:
+		var seen := Records.seen("augment", a.id)
+		var p := _card()
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 8)
+		var tcol: Color = [Style.INK_SOFT, Color("#9aa5b8"), Style.GOLD, Color("#c157ff")][a.tier]
+		var ic := Style.chip(a.icon if seen else "?", tcol if seen else Color("#c9bfd4"), 18 if c else 22)
+		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(ic)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		tv.add_child(Style.label(tr("AUG_" + a.id) if seen else "???", 16 if c else 19, Style.INK))
+		tv.add_child(_wrap(tr("AUG_" + a.id + "_DESC") if seen else tr("CODEX_AUG_LOCKED"), 13 if c else 15, Style.INK if seen else Style.INK_SOFT))
+		h.add_child(tv)
+		p.add_child(h)
+		right.add_child(p)
+
+# ───────────────────────── 보스 ─────────────────────────
+func _bosses(body: HBoxContainer) -> void:
+	var c := _c()
+	var v := _scroll(body)
+	var beaten: Dictionary = Records.stat("bosses_beaten", {})
+	var hh := HBoxContainer.new()
+	hh.add_child(_wrap(tr("CODEX_BOSS_HINT"), 14 if c else 16, Style.INK_SOFT))
+	hh.add_child(_count_chip(beaten.size(), Defs.BOSSES.size()))
+	v.add_child(hh)
+	for b in Defs.BOSSES:
+		var seen := Records.seen("boss", b.unit)
+		var won: bool = beaten.has(b.sector)
+		var p := _card(Color("#f8f2fb"), Style.GOLD if won else Color(0, 0, 0, 0))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 10)
+		var portrait := PanelContainer.new()
+		portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO[b.sector].sky) if seen else Color("#e4dcea"), Color.html(Defs.SECTOR_INFO[b.sector].color), 14, 3, 0))
+		var th := Hud.thumb(b.unit, 64 if c else 88)
+		if not seen:
+			th.modulate = LOCKED
+		portrait.add_child(th)
+		portrait.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+		h.add_child(portrait)
+		var tv := VBoxContainer.new()
+		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nm := HBoxContainer.new()
+		nm.add_child(Style.chip(LAND_ICON[b.sector] + " " + tr("SECTOR_" + b.sector), Color.html(Defs.trait_def(b.sector).color), 13))
+		nm.add_child(Style.label(Defs.unit_name(b.unit) if seen else "???", 18 if c else 22, Style.INK))
+		if won:
+			nm.add_child(Style.chip("✓ " + tr("CODEX_BEATEN"), Style.GOLD, 13))
+		tv.add_child(nm)
+		tv.add_child(_wrap(tr("LORE_LAND_" + b.sector), 13 if c else 15, Style.INK))
+		if seen:
+			tv.add_child(_wrap("“" + tr("LORE_" + b.unit) + "”", 13 if c else 15, Color("#8a5a00")))
+			tv.add_child(_wrap("⚠ " + tr("BOSS_RULE_" + b.rule), 13 if c else 15, Color("#c0405a")))
+		p.add_child(h)
+		h.add_child(tv)
+		v.add_child(p)
+
+# ───────────────────────── 기록 · 업적 ─────────────────────────
+func _stats(body: HBoxContainer) -> void:
+	var c := _c()
+	var left := _scroll(body)
+	left.add_child(_wrap("📊 " + tr("CODEX_STATS"), 18 if c else 22))
+	var games: int = Records.stat("games")
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 6)
+	var best_hand: int = int(Records.stat("best_hand", -1))
+	var avg := "-" if games == 0 else "%.1f" % (float(Records.stat("place_sum")) / games)
+	var rows := [
+		["STAT_GAMES", str(games)],
+		["STAT_WINS", str(Records.stat("wins"))],
+		["STAT_TOP4", str(Records.stat("top4"))],
+		["STAT_TOP4_RATE", "-" if games == 0 else "%d%%" % roundi(100.0 * float(Records.stat("top4")) / games)],
+		["STAT_AVG_PLACE", avg],
+		["STAT_BEST_PLACE", "-" if not Records.stats.has("best_place") else tr("LBL_PLACE") % int(Records.stat("best_place"))],
+		["STAT_BEST_HAND", "-" if best_hand < 0 else tr("HAND_" + Defs.HAND_ORDER[best_hand])],
+		["STAT_MAX_STAR", "-" if Records.stat("max_star") == 0 else "★".repeat(int(Records.stat("max_star")))],
+		["STAT_DAMAGE", Hud._short_num(float(Records.stat("damage")))],
+	]
+	for r in rows:
+		var p := _card()
+		p.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", -2)
+		cv.add_child(Style.label(tr(r[0]), 12 if c else 14, Style.INK_SOFT))
+		cv.add_child(Style.label(r[1], 18 if c else 24, Style.INK))
+		p.add_child(cv)
+		grid.add_child(p)
+	left.add_child(grid)
+	# 많이 쓴 유닛
+	left.add_child(_wrap("💖 " + tr("STAT_FAVORITES"), 16 if c else 19))
+	var use: Dictionary = Records.stat("unit_use", {})
+	var ids: Array = use.keys()
+	ids.sort_custom(func(a, b): return use[a] > use[b])
+	if ids.is_empty():
+		left.add_child(_wrap(tr("STAT_NO_GAMES"), 14 if c else 16, Style.INK_SOFT))
+	var top_n: float = float(use[ids[0]]) if not ids.is_empty() else 1.0
+	for id in ids.slice(0, 5):
+		var h := HBoxContainer.new()
+		h.add_child(Hud.thumb(id, 34 if c else 44))
+		var nm := Style.label(Defs.unit_name(id), 14 if c else 16, Style.INK)
+		nm.custom_minimum_size.x = 110 if c else 140
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		h.add_child(nm)
+		h.add_child(Hud.bar(float(use[id]) / top_n, Style.PINK, 140 if c else 200, 14, ""))
+		h.add_child(Style.label(tr("CODEX_USED_N") % int(use[id]), 13 if c else 15, Style.INK_SOFT))
+		left.add_child(h)
+	# 업적
+	var right := _scroll(body)
+	var rh := HBoxContainer.new()
+	rh.add_child(_wrap("🏅 " + tr("CODEX_ACHIEVEMENTS"), 18 if c else 22))
+	rh.add_child(_count_chip(Records.achieved.size(), Records.ACHIEVEMENTS.size()))
+	right.add_child(rh)
+	for a in Records.ACHIEVEMENTS:
+		right.add_child(achievement_row(a, c))
+
+static func achievement_row(a: Dictionary, c: bool, w := 0.0) -> PanelContainer:
+	var done: bool = Records.achieved.has(a.id)
+	var p := PanelContainer.new()
+	var sb := Style.box(Color("#fff6e0") if done else Color("#f4eff7"), Style.GOLD if done else Color(0, 0, 0, 0), 14, 2 if done else 0, 0)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 5
+	p.add_theme_stylebox_override("panel", sb)
+	if w > 0:
+		p.custom_minimum_size.x = w
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 8)
+	var ic := Style.label(a.icon, 24 if c else 30, Style.INK)
+	if not done:
+		ic.modulate = Color(1, 1, 1, 0.35)
+	h.add_child(ic)
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tv.add_child(Style.label(TranslationServer.translate("ACH_" + a.id), 15 if c else 18, Style.INK))
+	var d := Style.label(TranslationServer.translate("ACH_" + a.id + "_DESC"), 12 if c else 14, Style.INK_SOFT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	tv.add_child(d)
+	h.add_child(tv)
+	if done:
+		h.add_child(Style.chip("✓", Style.GOLD, 14))
+	elif a.get("once", false):
+		h.add_child(Style.label("🔒", 14 if c else 18, Style.INK_SOFT))
+	else:
+		var cur: float = minf(float(Records.stat(a.stat, 0)), float(a.goal))
+		h.add_child(Hud.bar(Records.progress(a), Style.SKY, 70 if c else 90, 14, ""))
+		h.add_child(Style.label("%d/%d" % [int(cur), a.goal], 12 if c else 14, Style.INK_SOFT))
+	p.add_child(h)
+	return p

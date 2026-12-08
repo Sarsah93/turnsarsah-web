@@ -147,5 +147,14 @@ func _ready() -> void:
 	for p in Game.players:
 		places[p.place] = true
 	eq("places unique 1..8", places.size(), 8)
+	# ── 기록: 판 기록·도감·통계 ──
+	eq("history per round", Game.history.size() > 5, true)
+	var last: Dictionary = Game.history[Game.history.size() - 1]
+	eq("history last place = final", last.place[0], Game.me().place)
+	eq("mvp found", Game.mvp().is_empty(), false)
+	eq("records game counted", int(Records.stat("games")) >= 1, true)
+	eq("records units seen", Records.seen_count("unit") > 5, true)
+	eq("first_game achieved", Records.achieved.has("first_game"), true)
+	eq("records not saved headless", Records.save_enabled, false)
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
 	get_tree().quit(1 if fail else 0)

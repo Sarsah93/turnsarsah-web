@@ -123,3 +123,4 @@ func reset_progress() -> void:
 		if s != "settings":
 			c.erase_section(s)
 	c.save(CFG_PATH)
+	Records.reload()
