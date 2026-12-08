@@ -77,7 +77,7 @@
 | 항목 | 상태 | 필요한 차수 |
 |---|---|---|
 | 세계관 A+B 혼합 | ✅ 확정 → 정본 초안 v1.0 (`tactics/docs/lore/`) 검토 대기 | 3차 |
-| 게임 이름 | Grantables 검토 → 'Piplings: The Grand Table' 추천 (`NAMING.md` v0.2) | 6차 전 |
-| 생물 이름(핍킨→?) | 핍링(Pipling)으로 세계관 문서에 적용 | 3차 |
+| 게임 이름 | Grantables·Piplings 모두 충돌 → 재선정 중 (`NAMING.md` v0.3) | 6차 전 |
+| 생물 이름(핍킨→?) | 핍링(Pipling)도 Waybuloo와 충돌 → 재선정 중 | 3차 |
 | 도감 일러스트 양식 | 타로 판화 유력, 캐릭터 디자인 확정 후 | 3차 |
 | 맥 | 대여 예정 | 7차 |
