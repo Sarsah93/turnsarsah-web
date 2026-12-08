@@ -86,6 +86,8 @@ class Fighter:
 		return p0.lerp(p1, t)
 
 # ── 전투 상태 ──
+const MIMIC_POWER := 0.7 # 조커가 따라 하는 스킬 위력 배율
+
 var time := 0.0
 var fighters: Array[Fighter] = []
 var events: Array = []          # Dictionary {t, type, ...}
@@ -133,6 +135,7 @@ static func create(a: Dictionary, b: Dictionary, seed: int) -> Combat:
 static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 	var placed: Array = setup.get("placed", [])
 	var traits := Synergy.compute_traits(placed)
+	var joker_suit := Synergy.joker_suit(placed)
 	var hand := Synergy.compute_hand(placed, hand_options(setup))
 	var hand_type: String = hand.type
 	var aug: Array = setup.get("augments", [])
@@ -163,7 +166,8 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		var start_mana: float = d.start_mana
 		var regen := 0.0
 		var mana_regen := 0.0
-		match d.suit:
+		var suit: String = joker_suit if d.suit == "W" else d.suit # 조커는 흉내 낸 문양의 시너지 효과도 받는다
+		match suit:
 			"S":
 				ad *= 1.0 + TV.S.ad[lv.call("S")]
 				crit += TV.S.crit[lv.call("S")]
@@ -375,9 +379,28 @@ func _basic_attack(f: Fighter, t: Fighter) -> void:
 	f.mana = minf(f.max_mana, f.mana + 10.0)
 
 # ───────────────────────── 스킬 ─────────────────────────
+## 조커의 '흉내': 살아 있는 아군 중 가장 비싼(같으면 별이 높은) 유닛
+func _mimic_source(f: Fighter) -> Fighter:
+	var best: Fighter = null
+	var bs := -1
+	for a in allies_of(f):
+		if a == f or a.def == Defs.WILD_ID:
+			continue
+		var s: int = Defs.unit(a.def).cost * 10 + a.star
+		if s > bs:
+			bs = s
+			best = a
+	return best
+
 func _cast(f: Fighter) -> void:
 	var d: Dictionary = Defs.unit(f.def)
 	var ab: Dictionary = d.ability
+	if d.id == Defs.WILD_ID:
+		var src := _mimic_source(f)
+		if src:
+			ab = (Defs.unit(src.def).ability as Dictionary).duplicate()
+			ab.power = ab.power * MIMIC_POWER
+			_ev("mimic", {"src": f.id, "of": src.id})
 	var target := by_id(f.target)
 	var sp := _star_pow(f)
 	var power: float = ab.power

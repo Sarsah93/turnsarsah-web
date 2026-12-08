@@ -38,6 +38,18 @@ func _ready() -> void:
 	eq("wild pair→trips", hand(["8S", "8H", "WW"]), "THREE_KIND")
 	eq("wild → royal", hand(["10D", "JD", "QD", "KD", "WW"]), "ROYAL_FLUSH")
 	eq("2 wilds → quads", hand(["6S", "6H", "WW", "WW", "2C"]), "FOUR_KIND")
+	# ── 조커 = 만능 카드: 하나 더하면 단계가 오르는 문양에 +1 ──
+	var pl := func(ids: Array) -> Array:
+		var out: Array = []
+		for i in ids.size():
+			out.append({"unit": {"uid": "j%d" % i, "def": ids[i], "star": 1, "items": []}, "hex": Vector2i(i, 0)})
+		return out
+	var spade_one: Array = Defs.units.filter(func(d): return d.suit == "S").slice(0, 3)
+	var heart_one: Array = Defs.units.filter(func(d): return d.suit == "H").slice(0, 1)
+	var ids: Array = [spade_one[0].id, spade_one[1].id, spade_one[2].id, heart_one[0].id, Defs.WILD_ID]
+	eq("joker picks suit that reaches 4", Synergy.joker_suit(pl.call(ids)), "S")
+	eq("joker trait count", Synergy.compute_traits(pl.call(ids)).filter(func(t): return t.id == "S")[0].count, 4)
+	eq("no joker no suit", Synergy.joker_suit(pl.call(ids.slice(0, 4))), "")
 	eq("merge suits flush", hand(["2H", "7D", "9H", "JD", "KH"], {"merge_suits": true}), "FLUSH")
 	eq("ban hearts", hand(["5H", "5S", "9D"], {"ban_suit": "H"}), "HIGH_CARD")
 	print("poker ms: ", Time.get_ticks_msec() - t0)

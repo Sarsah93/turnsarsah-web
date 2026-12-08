@@ -155,7 +155,7 @@ func _init() -> void:
 		units.append(d)
 	var wild := {
 		"id": WILD_ID, "sector": "joker", "suit": "W", "rank": 0, "cost": 3, "role": "caster",
-		"hp": 560.0, "ad": 40.0, "as": 0.7, "range": 3, "armor": 25, "mr": 25, "mana": 60, "start_mana": 30,
+		"hp": 580.0, "ad": 48.0, "as": 0.7, "range": 3, "armor": 22, "mr": 25, "mana": 60, "start_mana": 30,
 		"ability": {"kind": "heal", "power": 0.25},
 		"model": {"body": "bot", "skin": "#f4f1ff", "accent": "#ff5fa2", "eyes": "glow", "scale": 1.0},
 	}

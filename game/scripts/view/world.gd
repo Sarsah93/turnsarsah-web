@@ -424,8 +424,12 @@ func _update_combat() -> void:
 		ev_idx += 1
 		_play_event(c, ev)
 
+var _mimic_of := {} # 조커 fighter id → 따라 한 아군 id (바로 뒤 cast 이벤트에서 이름 표시)
+
 func _play_event(c: Combat, ev: Dictionary) -> void:
 	match ev.type:
+		"mimic":
+			_mimic_of[ev.src] = ev.of
 		"attack":
 			var a := c.by_id(ev.src)
 			var b := c.by_id(ev.dst)
@@ -457,7 +461,11 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if va: va.cast()
 			var col: String = Defs.SUIT_COLOR[Defs.unit(a.def).suit]
 			fx.ring(_fpos(a, 0.2), 0.9, col)
-			if overlay: overlay.floater(tr("UNIT_" + a.def + "_SKILL"), _fpos(a, 1.7), Color.html(col).lightened(0.35), 22, 1.1)
+			var skill_name := tr("UNIT_" + a.def + "_SKILL")
+			if a.def == Defs.WILD_ID and _mimic_of.has(a.id):
+				var src: Combat.Fighter = c.by_id(_mimic_of[a.id])
+				if src: skill_name += " · " + tr("UNIT_" + src.def + "_SKILL") # 조커: 무엇을 따라 했는지
+			if overlay: overlay.floater(skill_name, _fpos(a, 1.7), Color.html(col).lightened(0.35), 22, 1.1)
 			var b: Combat.Fighter = c.by_id(ev.dst) if ev.dst >= 0 else null
 			if b and ev.radius > 0:
 				fx.ring(_fpos(b, 0.2), 0.6 + ev.radius * 0.95, col)

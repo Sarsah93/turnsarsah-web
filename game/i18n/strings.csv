@@ -160,7 +160,7 @@ AUG_gear_DESC,Your pets take 12% less damage.,모든 아군이 받는 피해 -12
 AUG_dyschromatopsia,Color Blind,색각이상,,,
 AUG_dyschromatopsia_DESC,♦ counts as ♥ and ♣ as ♠ for hands (flushes get easier).,"족보 판정 시 ♦=♥, ♠=♣를 같은 문양으로 취급합니다. (플러시가 쉬워집니다)",,,
 AUG_bottom_deal,Bottom Deal,밑장빼기,,,
-AUG_bottom_deal_DESC,Gain a Wild Bot (Joker); Jokers appear more often.,"와일드 봇(조커) 1개를 즉시 얻고, 이후 상점에 조커가 더 자주 등장합니다.",,,
+AUG_bottom_deal_DESC,Gain a Wild Bot (Joker); Jokers appear more often.,"와일드 봇(조커) 1개를 즉시 얻고, 이후 상점에 조커가 더 자주 등장합니다.",ワイルドボット（ジョーカー）を1体すぐ獲得し、以後ショップにジョーカーが出やすくなる。,立即获得1个百变机器人（王牌），之后商店更常出现王牌。,立即獲得1個百變機器人（王牌），之後商店更常出現王牌。
 AUG_prob_warp,Odds Warp,확률왜곡,,,
 AUG_prob_warp_DESC,Rerolls have a 25% chance to be free.,새로고침 시 25% 확률로 칩을 소모하지 않습니다.,,,
 AUG_phase_shift,Phase Shift,위상전이,,,
@@ -307,9 +307,9 @@ UNIT_kroxigor_SKILL_DESC,Stun nearby enemies for 1.5s and deal 250 damage.,"주�
 UNIT_lizard_king,Lizard King,리자드 킹,,,
 UNIT_lizard_king_SKILL,Royal Strike,왕의 일격,,,
 UNIT_lizard_king_SKILL_DESC,"Deal 450% ATK; on kill, refund 50% mana.","공격력의 450% 피해, 대상 처치 시 마나 50% 회복.",,,
-UNIT_wild_bot,Wild Bot,와일드 봇,,,
-UNIT_wild_bot_SKILL,Assist,연산 지원,,,
-UNIT_wild_bot_SKILL_DESC,Heal the weakest ally for 25% max HP. Counts as any card in hands.,가장 약한 아군을 최대 체력의 25% 회복시킵니다. 족보 판정 시 어떤 카드로든 취급됩니다.,,,
+UNIT_wild_bot,Wild Bot,와일드 봇,ワイルドボット,百变机器人,百變機器人
+UNIT_wild_bot_SKILL,Mimic,흉내,ものまね,模仿,模仿
+UNIT_wild_bot_SKILL_DESC,Copies the skill of your most expensive ally at 70% power (alone: heals the weakest ally). Counts as any card in hands and adds +1 to your best suit synergy.,"가장 비싼 아군의 스킬을 70% 위력으로 따라 합니다(혼자면 가장 약한 아군 회복). 족보에서는 어떤 카드로든 취급되고, 가장 유리한 문양 시너지에 +1이 됩니다.",一番コストの高い味方のスキルを70%の威力でまねる（ひとりなら一番弱い味方を回復）。役ではどのカードにもなり、いちばん得な絵柄シナジーに+1。,以70%威力模仿费用最高的友军技能（独自时治疗最虚弱的友军）。在牌型中可当任意牌，并为最有利的花色羁绊+1。,以70%威力模仿費用最高的友軍技能（獨自時治療最虛弱的友軍）。在牌型中可當任意牌，並為最有利的花色羈絆+1。
 ROLE_tank,Tank,탱커,,,
 ROLE_fighter,Fighter,전사,,,
 ROLE_assassin,Assassin,암살자,,,

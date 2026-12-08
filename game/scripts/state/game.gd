@@ -65,7 +65,7 @@ func _init_pool() -> Dictionary:
 
 func _roll_shop(p: Dictionary) -> Array:
 	var odds: Array = Defs.SHOP_ODDS[p.level]
-	var joker_chance := 0.08 if "bottom_deal" in p.augments else (0.02 if p.level >= 4 else 0.0)
+	var joker_chance := 0.08 if "bottom_deal" in p.augments else (0.03 if p.level >= 4 else 0.0)
 	var out: Array = []
 	for i in 5:
 		if rng.next() < joker_chance and pool[Defs.WILD_ID] > 0:
