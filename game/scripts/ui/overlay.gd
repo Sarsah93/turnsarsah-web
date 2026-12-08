@@ -57,7 +57,15 @@ func _draw() -> void:
 			draw_rect(Rect2(x0 - 2, y - 2, w + 4, h + 4), Style.INK)
 			draw_rect(Rect2(x0, y, w, h), Color("#3a2d4f").lightened(0.25))
 			var hp := clampf(f.hp / f.max_hp, 0.0, 1.0)
-			draw_rect(Rect2(x0, y, w * hp, h), Color("#6fe08a") if ally else Color("#ff6b7a"))
+			var cb := Settings.colorblind()
+			var hp_col := (Color("#56b4e9") if ally else Color("#e69f00")) if cb else (Color("#6fe08a") if ally else Color("#ff6b7a"))
+			draw_rect(Rect2(x0, y, w * hp, h), hp_col)
+			if cb and not ally:
+				# 색약 모드: 적 체력바엔 빗금 → 색이 안 보여도 아군/적 구분
+				var sx := x0 + 3.0
+				while sx < x0 + w * hp:
+					draw_line(Vector2(sx, y + h), Vector2(minf(sx + h * 0.8, x0 + w * hp), y), Color(Style.INK, 0.55), 1.5)
+					sx += 6.0
 			if f.shield > 0.0:
 				draw_rect(Rect2(x0, y, w * clampf(f.shield / f.max_hp, 0.0, 1.0), h * 0.45), Color(1, 1, 1, 0.85))
 			# 체력 눈금(300 단위)

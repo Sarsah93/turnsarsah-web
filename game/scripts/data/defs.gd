@@ -10,8 +10,22 @@ extends Node
 const SUITS := ["S", "H", "D", "C"]
 const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
 const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
-const SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
-const COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
+# 색: 기본 / 색약 모드(오카베-이토 계열, 빨강·초록을 서로 구분되는 주황·청록·파랑으로). apply_palette() 가 아래 var 들을 바꿔 끼운다.
+var SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
+var COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
+const PALETTE := {
+	false: {
+		"suit": {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"},
+		"cost": {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"},
+		"trait": {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "meadow": "#6cc04a", "desert": "#e0a03a", "forest": "#7a9a4a", "cave": "#8a7ae0", "swamp": "#3aa0a0"},
+	},
+	true: {
+		"suit": {"S": "#1f2a44", "H": "#d55e00", "D": "#0072b2", "C": "#009e73", "W": "#7f4fd0"},
+		"cost": {1: "#9aa5b8", 2: "#009e73", 3: "#0072b2", 4: "#cc79a7", 5: "#e69f00"},
+		"trait": {"S": "#1f2a44", "H": "#d55e00", "D": "#0072b2", "C": "#009e73", "meadow": "#e69f00", "desert": "#8c6d1f", "forest": "#cc79a7", "cave": "#56b4e9", "swamp": "#5a5a5a"},
+	},
+}
+var colorblind := false
 const MAX_STAR := 4
 var STAR_MULT := {1: 1.0, 2: 1.65, 3: 2.7, 4: 4.3}
 var SPELL_STAR_MULT := {1: 1.0, 2: 1.5, 3: 2.3, 4: 3.4}
@@ -143,6 +157,22 @@ var unit_map: Dictionary = {}
 func _init() -> void:
 	rebuild_units()
 
+func _ready() -> void:
+	apply_palette(bool(Settings.get_v("colorblind")))
+	Settings.changed.connect(func(): apply_palette(bool(Settings.get_v("colorblind"))))
+
+## 색약 모드 켜고 끄기: 무늬·비용·특성 색을 통째로 바꿔 끼운다 (TRAITS 사전은 제자리에서 고침 → 참조하던 곳도 같이 바뀜)
+func apply_palette(cb: bool) -> void:
+	if cb == colorblind and SUIT_COLOR == PALETTE[cb].suit:
+		return
+	colorblind = cb
+	var pal: Dictionary = PALETTE[cb]
+	SUIT_COLOR = (pal.suit as Dictionary).duplicate()
+	COST_COLOR = (pal.cost as Dictionary).duplicate()
+	for t in TRAITS:
+		t.color = pal.trait[t.id]
+	TexCache.refresh_cards()
+
 ## 유닛 표 다시 만들기(배율을 바꾼 뒤 밸런스 실험에서 호출)
 func rebuild_units() -> void:
 	units = []
@@ -181,7 +211,7 @@ func unit_name(id: String) -> String:
 
 # ───────────────────────── 시너지 ─────────────────────────
 # id, kind, color, icon
-const TRAITS := [
+var TRAITS := [
 	{"id": "S", "kind": "suit", "color": "#3b4a6b", "icon": "♠"},
 	{"id": "H", "kind": "suit", "color": "#e2475f", "icon": "♥"},
 	{"id": "D", "kind": "suit", "color": "#ff8a3d", "icon": "♦"},

@@ -36,6 +36,16 @@ static func card(rank: int, suit: String) -> ImageTexture:
 	inst._pump()
 	return t
 
+## 색 팔레트가 바뀌면(색약 모드) 이미 만든 카드 그림을 같은 텍스처에 다시 그린다 → 쓰던 곳이 저절로 바뀜
+static func refresh_cards() -> void:
+	if inst == null:
+		return
+	for key in inst._cards:
+		var k: String = key
+		var suit := k.right(1)
+		inst._queue.append({"kind": "card", "rank": int(k.left(k.length() - 1)), "suit": suit, "tex": inst._cards[key]})
+	inst._pump()
+
 func _pump() -> void:
 	if _busy or _queue.is_empty():
 		return
