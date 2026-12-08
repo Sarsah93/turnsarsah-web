@@ -7,7 +7,7 @@ const TICK := 0.05
 const MAX_TIME := 32.0
 # 밸런스 실험용 스위치 (게임에서는 기본값)
 static var time_limit := MAX_TIME
-static var tiebreak := "" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
+static var tiebreak := "hp" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
 const MOVE_TIME := 0.45
 
 class Status:
@@ -50,6 +50,7 @@ class Fighter:
 	var lifesteal := 0.0
 	var bleed_chance := 0.0
 	var poison_chance := 0.0
+	var poison_power := 0.01
 	var echo_chance := 0.0
 	var slow_on_hit := 0.0
 	var regen_pct := 0.0
@@ -96,6 +97,7 @@ var fighters: Array[Fighter] = []
 var events: Array = []          # Dictionary {t, type, ...}
 var over := false
 var winner := -1                # 0, 1, -1(무승부)
+var judged := false             # 시간 초과 → 남은 체력으로 판정승
 var rng: Rng
 var revived := [false, false]
 var hands := [{}, {}]
@@ -242,6 +244,7 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.lifesteal = TV.forest.lifesteal[lv.call("forest")] if sector == "forest" else 0.0
 		f.bleed_chance = (TV.meadow.chance[lv.call("meadow")] if sector == "meadow" else 0.0) + (0.1 if "utilization" in aug else 0.0)
 		f.poison_chance = (TV.desert.chance[lv.call("desert")] if sector == "desert" else 0.0) + (0.1 if "utilization" in aug else 0.0)
+		f.poison_power = TV.desert.power[lv.call("desert")] if sector == "desert" else 0.01
 		f.echo_chance = TV.cave.chance[lv.call("cave")] if sector == "cave" else 0.0
 		f.slow_on_hit = TV.swamp.slow[lv.call("swamp")] if sector == "swamp" else 0.0
 		f.regen_pct = regen
@@ -374,7 +377,7 @@ func _find_target(f: Fighter) -> Fighter:
 
 func _on_hit(f: Fighter, t: Fighter) -> void:
 	if f.bleed_chance > 0.0 and rng.next() < f.bleed_chance: add_status(t, "bleed", 3.0, 0.025)
-	if f.poison_chance > 0.0 and rng.next() < f.poison_chance: add_status(t, "poison", 4.0, 0.01)
+	if f.poison_chance > 0.0 and rng.next() < f.poison_chance: add_status(t, "poison", 4.0, f.poison_power)
 	if f.slow_on_hit > 0.0: add_status(t, "slow", 3.0, f.slow_on_hit)
 
 func _basic_attack(f: Fighter, t: Fighter) -> void:
@@ -603,6 +606,7 @@ func step(dt: float = TICK) -> void:
 			var r0 := hp_ratio(0)
 			var r1 := hp_ratio(1)
 			winner = 0 if r0 > r1 else (1 if r1 > r0 else -1)
+			judged = winner != -1
 
 ## 팀의 남은 체력 비율(시작 체력 합 대비)
 func hp_ratio(team: int) -> float:

@@ -787,7 +787,7 @@ func advance(dt: float) -> void:
 			if combat_end_wait < 0.0:
 				combat_end_wait = 2.6
 				var won := combat.winner == 0
-				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
+				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
 			combat_end_wait -= dt
 			if combat_end_wait <= 0.0:
 				end_combat()

@@ -31,7 +31,7 @@ func _ready() -> void:
 		for i in mini(bp.size(), Defs.BOSSES.size()):
 			Defs.BOSSES[i].power = bp[i]
 	Combat.time_limit = float(_arg("limit", str(Combat.MAX_TIME)))
-	Combat.tiebreak = _arg("tiebreak", "")
+	Combat.tiebreak = _arg("tiebreak", "hp")
 	Defs.rebuild_units()
 	match _arg("mode", "curve"):
 		"curve": _curve()
@@ -190,7 +190,7 @@ func _draw() -> void:
 		print("  limit %2ds %-9s draw %5.1f%%   (결정된 판 중 '끝까지 싸웠을 때'와 같은 승자 %5.1f%%)" % [int(v[0]), "hp판정" if v[1] == "hp" else "무승부", 100.0 * draws / pairs.size(), 100.0 * agree / maxi(1, decided)])
 	# 스테이지별 무승부율(현행 규칙)
 	Combat.time_limit = 32.0
-	Combat.tiebreak = ""
+	Combat.tiebreak = "hp"
 	var line := "  현행(32초) 스테이지별 무승부:"
 	var ks := by_stage.keys()
 	ks.sort()

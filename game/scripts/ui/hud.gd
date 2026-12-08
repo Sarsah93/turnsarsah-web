@@ -913,11 +913,26 @@ func _build_draft_hint() -> void:
 		cell.add_child(cv)
 		if by != null:
 			cell.modulate.a = 0.6
+		else:
+			# 패널 칸을 눌러도 바로 데려온다 (3D 유닛이 가려져도 고를 수 있게, 손가락 크기 표적)
+			cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+			_ignore_mouse(cv)
+			var idx := i
+			cell.gui_input.connect(func(e: InputEvent):
+				if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+					cell.accept_event()
+					Game.pick_draft(idx))
 		row.add_child(cell)
 	v.add_child(row)
 	draft_hint.add_child(v)
 	draft_hint.reset_size()
 	draft_hint.position = Vector2((size.x - draft_hint.size.x) / 2, size.y - shop_h - 24 - draft_hint.size.y)
+
+func _ignore_mouse(c: Control) -> void:
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for ch in c.get_children():
+		if ch is Control:
+			_ignore_mouse(ch)
 
 # ───────────────────────── 배너 ─────────────────────────
 func show_banner(b: Dictionary) -> void:

@@ -80,14 +80,14 @@ SECTOR_cave,Echo Hollows,에코 할로우,エコーホロウ,回声洞窟,回聲
 SECTOR_swamp,Murkle Mire,머클 늪,マークル沼,迷雾沼泽,迷霧沼澤
 TRAIT_S,Blade,블레이드,ブレード,利刃,利刃
 TRAIT_S_DESC,Spade pets gain attack damage and crit chance.,스페이드 유닛의 공격력과 치명타 확률이 증가합니다.,,,
-TRAIT_S_L1,"+15% ATK, +10% crit","공격력 +15%, 치명타 +10%",,,
-TRAIT_S_L2,"+30% ATK, +20% crit","공격력 +30%, 치명타 +20%",,,
-TRAIT_S_L3,"+55% ATK, +35% crit","공격력 +55%, 치명타 +35%",,,
+TRAIT_S_L1,"+20% ATK, +10% crit","공격력 +20%, 치명타 +10%",,,
+TRAIT_S_L2,"+38% ATK, +20% crit","공격력 +38%, 치명타 +20%",,,
+TRAIT_S_L3,"+65% ATK, +35% crit","공격력 +65%, 치명타 +35%",,,
 TRAIT_H,Vital,바이탈,バイタル,生机,生機
 TRAIT_H_DESC,Heart pets gain max HP and regenerate every second.,하트 유닛의 최대 체력이 증가하고 초당 체력을 회복합니다.,,,
 TRAIT_H_L1,"+200 HP, 1%/s regen","체력 +200, 초당 1% 회복",,,
-TRAIT_H_L2,"+450 HP, 2%/s regen","체력 +450, 초당 2% 회복",,,
-TRAIT_H_L3,"+800 HP, 3.5%/s regen","체력 +800, 초당 3.5% 회복",,,
+TRAIT_H_L2,"+380 HP, 2%/s regen","체력 +380, 초당 2% 회복",,,
+TRAIT_H_L3,"+650 HP, 3.5%/s regen","체력 +650, 초당 3.5% 회복",,,
 TRAIT_D,Prism,프리즘,プリズム,棱光,稜光
 TRAIT_D_DESC,Diamond pets gain skill power and mana.,다이아 유닛의 스킬 위력과 마나 회복이 증가합니다.,,,
 TRAIT_D_L1,"+20% skill power, +2 mana/s","스킬 위력 +20%, 초당 마나 +2",,,
@@ -95,8 +95,8 @@ TRAIT_D_L2,"+45% skill power, +4 mana/s","스킬 위력 +45%, 초당 마나 +4",
 TRAIT_D_L3,"+80% skill power, +7 mana/s","스킬 위력 +80%, 초당 마나 +7",,,
 TRAIT_C,Iron,아이언,アイアン,铁壁,鐵壁
 TRAIT_C_DESC,Club pets gain armor and magic resist.,클로버 유닛의 방어력과 마법 저항력이 증가합니다.,,,
-TRAIT_C_L1,+25 armor/MR,방어/마저 +25,,,
-TRAIT_C_L2,+55 armor/MR,방어/마저 +55,,,
+TRAIT_C_L1,+35 armor/MR,방어/마저 +35,,,
+TRAIT_C_L2,+65 armor/MR,방어/마저 +65,,,
 TRAIT_C_L3,+95 armor/MR,방어/마저 +95,,,
 TRAIT_meadow,Goblin Band,고블린 무리,ゴブリン団,哥布林帮,哥布林幫
 TRAIT_meadow_DESC,Greenfelt pets' attacks may cause Bleed.,초원 유닛의 공격이 확률적으로 출혈을 일으킵니다.,,,
@@ -107,22 +107,22 @@ TRAIT_desert,Sandstorm,모래바람,砂嵐,沙暴,沙暴
 TRAIT_desert_DESC,Dune pets' attacks may Poison (grows over time).,사막 유닛의 공격이 확률적으로 중독(점점 강해지는 피해)을 일으킵니다.,,,
 TRAIT_desert_L1,25% poison,중독 확률 25%,,,
 TRAIT_desert_L2,45% poison,중독 확률 45%,,,
-TRAIT_desert_L3,75% poison,중독 확률 75%,,,
+TRAIT_desert_L3,"75% poison, stronger poison","중독 확률 75%, 중독 피해 강화",,,
 TRAIT_forest,Drumheart,오크 투지,ドラムハート,鼓心,鼓心
 TRAIT_forest_DESC,Drumwood pets heal for part of the damage they deal.,드럼우드 유닛이 입힌 피해의 일부만큼 체력을 회복합니다.,,,
-TRAIT_forest_L1,15% lifesteal,피해 흡혈 15%,,,
-TRAIT_forest_L2,28% lifesteal,피해 흡혈 28%,,,
-TRAIT_forest_L3,45% lifesteal,피해 흡혈 45%,,,
+TRAIT_forest_L1,22% lifesteal,피해 흡혈 22%,,,
+TRAIT_forest_L2,38% lifesteal,피해 흡혈 38%,,,
+TRAIT_forest_L3,55% lifesteal,피해 흡혈 55%,,,
 TRAIT_cave,Echo,메아리,エコー,回响,回響
 TRAIT_cave_DESC,Hollows pets' attacks may echo for a second hit (70%).,동굴 유닛의 공격이 확률적으로 메아리쳐 한 번 더 적중합니다(70% 위력).,,,
-TRAIT_cave_L1,25% echo,메아리 25%,,,
-TRAIT_cave_L2,40% echo,메아리 40%,,,
-TRAIT_cave_L3,60% echo,메아리 60%,,,
+TRAIT_cave_L1,30% echo,메아리 30%,,,
+TRAIT_cave_L2,50% echo,메아리 50%,,,
+TRAIT_cave_L3,70% echo,메아리 70%,,,
 TRAIT_swamp,Bog-down,잠김,沈み込み,泥陷,泥陷
 TRAIT_swamp_DESC,Mire pets' attacks slow the target's attack speed.,늪 유닛의 공격이 대상의 공격속도를 늦춥니다.,,,
-TRAIT_swamp_L1,12% slow,둔화 12%,,,
-TRAIT_swamp_L2,22% slow,둔화 22%,,,
-TRAIT_swamp_L3,35% slow,둔화 35%,,,
+TRAIT_swamp_L1,18% slow,둔화 18%,,,
+TRAIT_swamp_L2,30% slow,둔화 30%,,,
+TRAIT_swamp_L3,45% slow,둔화 45%,,,
 HAND_HIGH_CARD,High Card,하이 카드,ハイカード,高牌,高牌
 HAND_HIGH_CARD_DESC,Highest card: +10% ATK,가장 높은 카드 1장: 공격력 +10%,,,
 HAND_ONE_PAIR,One Pair,원 페어,ワンペア,一对,一對
@@ -352,7 +352,7 @@ BTN_CLOSE,Close,닫기,閉じる,关闭,關閉
 BTN_TITLE,Title,타이틀,タイトル,标题,標題
 TUT_SPEAKER,Wildy,와일디,ワイルディ,威尔迪,威爾迪
 TUT_WELCOME,"Hi! I'm Wildy. Gather Suitlings, build poker hands with their cards, and be the last one standing!","안녕! 난 와일디야. 슈틀링을 모아 그 카드로 포커 족보를 만들고, 끝까지 살아남으면 승리야!",やあ、ワイルディだよ！スートリングを集めてカードで役を作り、最後まで生き残れば勝ち！,嗨！我是威尔迪。收集花色灵，用它们的牌组成扑克牌型，坚持到最后就赢了！,嗨！我是威爾迪。收集花色靈，用牠們的牌組成撲克牌型，堅持到最後就贏了！
-TUT_DRAFT,The first round is the Shuffle Gate. Tap a Suitling below to take it home.,첫 판은 셔플 게이트야. 아래에서 마음에 드는 슈틀링을 하나 눌러 데려와.,最初はシャッフルゲート。下から好きなスートリングをタップして連れていこう。,第一轮是洗牌之门。点一下下方喜欢的花色灵，把它带走吧。,第一輪是洗牌之門。點一下下方喜歡的花色靈，把牠帶走吧。
+TUT_DRAFT,The first round is the Shuffle Gate. Tap a Suitling in the panel below to take it home — its item comes too.,첫 판은 셔플 게이트야. 아래 칸에서 마음에 드는 슈틀링을 하나 눌러 데려와. 아이템도 같이 와.,最初はシャッフルゲート。下の枠から好きなスートリングをタップして連れていこう。アイテムも一緒だよ。,第一轮是洗牌之门。点一下下方格子里喜欢的花色灵，把它带走吧，道具也一起带走。,第一輪是洗牌之門。點一下下方格子裡喜歡的花色靈，把牠帶走吧，道具也一起帶走。
 TUT_SHOP,This is the shop. Tap a card to spend chips and recruit that Suitling. Try buying one!,여기는 상점이야. 카드를 누르면 칩을 내고 슈틀링을 데려와. 하나 사 볼까?,ここはショップ。カードをタップするとチップを払って仲間にできるよ。1体買ってみよう！,这里是商店。点卡牌花费筹码招募花色灵。买一个试试！,這裡是商店。點卡牌花費籌碼招募花色靈。買一個試試！
 TUT_PLACE,Drag Suitlings from the bench onto the board. Only Suitlings on the board fight!,벤치의 슈틀링을 끌어서 보드 칸에 올려 봐. 보드 위에 선 슈틀링만 싸워!,ベンチのスートリングをボードへドラッグしよう。ボードの上にいる子だけが戦うよ！,把备战席上的花色灵拖到棋盘上。只有在棋盘上的才会战斗！,把備戰席上的花色靈拖到棋盤上。只有在棋盤上的才會戰鬥！
 TUT_HAND,"Each Suitling carries one card. The cards on your board form a poker hand: pair, two pair, three of a kind… the higher, the stronger.","슈틀링마다 카드가 한 장씩 있어. 보드 위 카드로 포커 족보가 만들어져. 원 페어, 투 페어, 트리플… 높을수록 강해져.",スートリングは1枚ずつカードを持ってる。ボード上のカードでポーカーの役ができるよ。ワンペア、ツーペア、スリーカード…高いほど強い！,每个花色灵都带着一张牌。棋盘上的牌会组成扑克牌型：一对、两对、三条……越高越强。,每隻花色靈都帶著一張牌。棋盤上的牌會組成撲克牌型：一對、兩對、三條……越高越強。
@@ -371,3 +371,4 @@ TIP_DRAFT,"Shuffle Gate again! Whoever has the least HP picks first, so falling 
 BTN_NEXT,Next,다음,次へ,下一步,下一步
 BTN_SKIP_TUTORIAL,Skip tutorial,튜토리얼 건너뛰기,チュートリアルをスキップ,跳过教程,跳過教學
 BTN_TUT_START,Let's go!,시작!,始めよう！,开始！,開始！
+MSG_TIEBREAK,Judged by remaining HP,남은 체력으로 판정,残り体力で判定,按剩余生命判定,按剩餘生命判定
