@@ -79,98 +79,98 @@ SECTOR_forest,Drumwood,드럼우드,ドラムウッド,鼓木林,鼓木林
 SECTOR_cave,Echo Hollows,에코 할로우,エコーホロウ,回声洞窟,回聲洞窟
 SECTOR_swamp,Murkle Mire,머클 늪,マークル沼,迷雾沼泽,迷霧沼澤
 TRAIT_S,Blade,블레이드,ブレード,利刃,利刃
-TRAIT_S_DESC,Spade pets gain attack damage and crit chance.,스페이드 유닛의 공격력과 치명타 확률이 증가합니다.,,,
-TRAIT_S_L1,"+20% ATK, +10% crit","공격력 +20%, 치명타 +10%",,,
-TRAIT_S_L2,"+38% ATK, +20% crit","공격력 +38%, 치명타 +20%",,,
-TRAIT_S_L3,"+65% ATK, +35% crit","공격력 +65%, 치명타 +35%",,,
+TRAIT_S_DESC,Spade pets gain attack damage and crit chance.,스페이드 유닛의 공격력과 치명타 확률이 증가합니다.,スペードのペットの攻撃力とクリティカル率がアップ。,黑桃宠物获得攻击力和暴击率加成。,黑桃寵物獲得攻擊力和暴擊率加成。
+TRAIT_S_L1,"+20% ATK, +10% crit","공격력 +20%, 치명타 +10%",攻撃力 +20%、クリティカル +10%,攻击力 +20%，暴击 +10%,攻擊力 +20%，暴擊 +10%
+TRAIT_S_L2,"+38% ATK, +20% crit","공격력 +38%, 치명타 +20%",攻撃力 +38%、クリティカル +20%,攻击力 +38%，暴击 +20%,攻擊力 +38%，暴擊 +20%
+TRAIT_S_L3,"+65% ATK, +35% crit","공격력 +65%, 치명타 +35%",攻撃力 +65%、クリティカル +35%,攻击力 +65%，暴击 +35%,攻擊力 +65%，暴擊 +35%
 TRAIT_H,Vital,바이탈,バイタル,生机,生機
-TRAIT_H_DESC,Heart pets gain max HP and regenerate every second.,하트 유닛의 최대 체력이 증가하고 초당 체력을 회복합니다.,,,
-TRAIT_H_L1,"+200 HP, 1%/s regen","체력 +200, 초당 1% 회복",,,
-TRAIT_H_L2,"+380 HP, 1.5%/s regen","체력 +380, 초당 1.5% 회복",,,
-TRAIT_H_L3,"+650 HP, 2.5%/s regen","체력 +650, 초당 2.5% 회복",,,
+TRAIT_H_DESC,Heart pets gain max HP and regenerate every second.,하트 유닛의 최대 체력이 증가하고 초당 체력을 회복합니다.,ハートのペットの最大HPがアップし、毎秒回復する。,红心宠物最大生命值提升，并每秒回复生命。,紅心寵物最大生命值提升，並每秒回復生命。
+TRAIT_H_L1,"+200 HP, 1%/s regen","체력 +200, 초당 1% 회복",HP +200、毎秒1%回復,生命值 +200，每秒回复1%,生命值 +200，每秒回復1%
+TRAIT_H_L2,"+380 HP, 1.5%/s regen","체력 +380, 초당 1.5% 회복",HP +380、毎秒1.5%回復,生命值 +380，每秒回复1.5%,生命值 +380，每秒回復1.5%
+TRAIT_H_L3,"+650 HP, 2.5%/s regen","체력 +650, 초당 2.5% 회복",HP +650、毎秒2.5%回復,生命值 +650，每秒回复2.5%,生命值 +650，每秒回復2.5%
 TRAIT_D,Prism,프리즘,プリズム,棱光,稜光
-TRAIT_D_DESC,Diamond pets gain skill power and mana.,다이아 유닛의 스킬 위력과 마나 회복이 증가합니다.,,,
-TRAIT_D_L1,"+20% skill power, +2 mana/s","스킬 위력 +20%, 초당 마나 +2",,,
-TRAIT_D_L2,"+45% skill power, +4 mana/s","스킬 위력 +45%, 초당 마나 +4",,,
-TRAIT_D_L3,"+80% skill power, +7 mana/s","스킬 위력 +80%, 초당 마나 +7",,,
+TRAIT_D_DESC,Diamond pets gain skill power and mana.,다이아 유닛의 스킬 위력과 마나 회복이 증가합니다.,ダイヤのペットのスキル威力とマナ回復がアップ。,方块宠物获得技能威力和法力回复加成。,方塊寵物獲得技能威力和法力回復加成。
+TRAIT_D_L1,"+20% skill power, +2 mana/s","스킬 위력 +20%, 초당 마나 +2",スキル威力 +20%、毎秒マナ +2,技能威力 +20%，每秒法力 +2,技能威力 +20%，每秒法力 +2
+TRAIT_D_L2,"+45% skill power, +4 mana/s","스킬 위력 +45%, 초당 마나 +4",スキル威力 +45%、毎秒マナ +4,技能威力 +45%，每秒法力 +4,技能威力 +45%，每秒法力 +4
+TRAIT_D_L3,"+80% skill power, +7 mana/s","스킬 위력 +80%, 초당 마나 +7",スキル威力 +80%、毎秒マナ +7,技能威力 +80%，每秒法力 +7,技能威力 +80%，每秒法力 +7
 TRAIT_C,Iron,아이언,アイアン,铁壁,鐵壁
-TRAIT_C_DESC,Club pets gain armor and magic resist.,클로버 유닛의 방어력과 마법 저항력이 증가합니다.,,,
-TRAIT_C_L1,+35 armor/MR,방어/마저 +35,,,
-TRAIT_C_L2,+65 armor/MR,방어/마저 +65,,,
-TRAIT_C_L3,+95 armor/MR,방어/마저 +95,,,
+TRAIT_C_DESC,Club pets gain armor and magic resist.,클로버 유닛의 방어력과 마법 저항력이 증가합니다.,クラブのペットの防御力と魔法耐性がアップ。,梅花宠物获得护甲和魔抗加成。,梅花寵物獲得護甲和魔抗加成。
+TRAIT_C_L1,+35 armor/MR,방어/마저 +35,防御/魔防 +35,护甲/魔抗 +35,護甲/魔抗 +35
+TRAIT_C_L2,+65 armor/MR,방어/마저 +65,防御/魔防 +65,护甲/魔抗 +65,護甲/魔抗 +65
+TRAIT_C_L3,+95 armor/MR,방어/마저 +95,防御/魔防 +95,护甲/魔抗 +95,護甲/魔抗 +95
 TRAIT_meadow,Goblin Band,고블린 무리,ゴブリン団,哥布林帮,哥布林幫
-TRAIT_meadow_DESC,Greenfelt pets' attacks may cause Bleed.,초원 유닛의 공격이 확률적으로 출혈을 일으킵니다.,,,
-TRAIT_meadow_L1,25% bleed,출혈 확률 25%,,,
-TRAIT_meadow_L2,45% bleed,출혈 확률 45%,,,
-TRAIT_meadow_L3,75% bleed,출혈 확률 75%,,,
+TRAIT_meadow_DESC,Greenfelt pets' attacks may cause Bleed.,초원 유닛의 공격이 확률적으로 출혈을 일으킵니다.,グリーンフェルトのペットの攻撃が確率で出血を与える。,绿毡草原宠物的攻击有几率造成流血。,綠氈草原寵物的攻擊有機率造成流血。
+TRAIT_meadow_L1,25% bleed,출혈 확률 25%,出血 25%,流血 25%,流血 25%
+TRAIT_meadow_L2,45% bleed,출혈 확률 45%,出血 45%,流血 45%,流血 45%
+TRAIT_meadow_L3,75% bleed,출혈 확률 75%,出血 75%,流血 75%,流血 75%
 TRAIT_desert,Sandstorm,모래바람,砂嵐,沙暴,沙暴
-TRAIT_desert_DESC,Dune pets' attacks may Poison (grows over time).,사막 유닛의 공격이 확률적으로 중독(점점 강해지는 피해)을 일으킵니다.,,,
-TRAIT_desert_L1,25% poison,중독 확률 25%,,,
-TRAIT_desert_L2,45% poison,중독 확률 45%,,,
-TRAIT_desert_L3,"75% poison, stronger poison","중독 확률 75%, 중독 피해 강화",,,
+TRAIT_desert_DESC,Dune pets' attacks may Poison (grows over time).,사막 유닛의 공격이 확률적으로 중독(점점 강해지는 피해)을 일으킵니다.,砂丘のペットの攻撃が確率で毒を与える（だんだん強くなる）。,沙丘宠物的攻击有几率造成中毒（伤害逐渐增强）。,沙丘寵物的攻擊有機率造成中毒（傷害逐漸增強）。
+TRAIT_desert_L1,25% poison,중독 확률 25%,毒 25%,中毒 25%,中毒 25%
+TRAIT_desert_L2,45% poison,중독 확률 45%,毒 45%,中毒 45%,中毒 45%
+TRAIT_desert_L3,"75% poison, stronger poison","중독 확률 75%, 중독 피해 강화",毒 75%、毒ダメージ強化,中毒 75%，中毒伤害强化,中毒 75%，中毒傷害強化
 TRAIT_forest,Drumheart,오크 투지,ドラムハート,鼓心,鼓心
-TRAIT_forest_DESC,Drumwood pets heal for part of the damage they deal.,드럼우드 유닛이 입힌 피해의 일부만큼 체력을 회복합니다.,,,
-TRAIT_forest_L1,22% lifesteal,피해 흡혈 22%,,,
-TRAIT_forest_L2,38% lifesteal,피해 흡혈 38%,,,
-TRAIT_forest_L3,55% lifesteal,피해 흡혈 55%,,,
+TRAIT_forest_DESC,Drumwood pets heal for part of the damage they deal.,드럼우드 유닛이 입힌 피해의 일부만큼 체력을 회복합니다.,ドラムウッドのペットが与えたダメージの一部を回復する。,鼓木林宠物按造成伤害的一部分回复生命。,鼓木林寵物按造成傷害的一部分回復生命。
+TRAIT_forest_L1,22% lifesteal,피해 흡혈 22%,吸血 22%,吸血 22%,吸血 22%
+TRAIT_forest_L2,38% lifesteal,피해 흡혈 38%,吸血 38%,吸血 38%,吸血 38%
+TRAIT_forest_L3,55% lifesteal,피해 흡혈 55%,吸血 55%,吸血 55%,吸血 55%
 TRAIT_cave,Echo,메아리,エコー,回响,回響
-TRAIT_cave_DESC,Hollows pets' attacks may echo for a second hit (70%).,동굴 유닛의 공격이 확률적으로 메아리쳐 한 번 더 적중합니다(70% 위력).,,,
-TRAIT_cave_L1,30% echo,메아리 30%,,,
-TRAIT_cave_L2,50% echo,메아리 50%,,,
-TRAIT_cave_L3,70% echo,메아리 70%,,,
+TRAIT_cave_DESC,Hollows pets' attacks may echo for a second hit (70%).,동굴 유닛의 공격이 확률적으로 메아리쳐 한 번 더 적중합니다(70% 위력).,エコーホロウのペットの攻撃が確率でエコーし、もう一度ヒット（威力70%）。,回声洞窟宠物的攻击有几率回响，再次命中（70%威力）。,回聲洞窟寵物的攻擊有機率回響，再次命中（70%威力）。
+TRAIT_cave_L1,30% echo,메아리 30%,エコー 30%,回响 30%,回響 30%
+TRAIT_cave_L2,50% echo,메아리 50%,エコー 50%,回响 50%,回響 50%
+TRAIT_cave_L3,70% echo,메아리 70%,エコー 70%,回响 70%,回響 70%
 TRAIT_swamp,Bog-down,잠김,沈み込み,泥陷,泥陷
-TRAIT_swamp_DESC,Mire pets' attacks slow the target's attack speed.,늪 유닛의 공격이 대상의 공격속도를 늦춥니다.,,,
-TRAIT_swamp_L1,18% slow,둔화 18%,,,
-TRAIT_swamp_L2,30% slow,둔화 30%,,,
-TRAIT_swamp_L3,45% slow,둔화 45%,,,
+TRAIT_swamp_DESC,Mire pets' attacks slow the target's attack speed.,늪 유닛의 공격이 대상의 공격속도를 늦춥니다.,マークル沼のペットの攻撃が対象の攻撃速度を下げる。,迷雾沼泽宠物的攻击会降低目标的攻击速度。,迷霧沼澤寵物的攻擊會降低目標的攻擊速度。
+TRAIT_swamp_L1,18% slow,둔화 18%,スロー 18%,减速 18%,減速 18%
+TRAIT_swamp_L2,30% slow,둔화 30%,スロー 30%,减速 30%,減速 30%
+TRAIT_swamp_L3,45% slow,둔화 45%,スロー 45%,减速 45%,減速 45%
 HAND_HIGH_CARD,High Card,하이 카드,ハイカード,高牌,高牌
-HAND_HIGH_CARD_DESC,Highest card: +10% ATK,가장 높은 카드 1장: 공격력 +10%,,,
+HAND_HIGH_CARD_DESC,Highest card: +10% ATK,가장 높은 카드 1장: 공격력 +10%,一番高いカード1枚：攻撃力 +10%,最大的一张牌：攻击力 +10%,最大的一張牌：攻擊力 +10%
 HAND_ONE_PAIR,One Pair,원 페어,ワンペア,一对,一對
-HAND_ONE_PAIR_DESC,2 pets: +20% attack speed,참여 2유닛: 공격속도 +20%,,,
+HAND_ONE_PAIR_DESC,2 pets: +20% attack speed,참여 2유닛: 공격속도 +20%,参加2体：攻撃速度 +20%,参与2单位：攻击速度 +20%,參與2單位：攻擊速度 +20%
 HAND_TWO_PAIR,Two Pair,투 페어,ツーペア,两对,兩對
-HAND_TWO_PAIR_DESC,"4 pets: +20% AS, +10% ATK","참여 4유닛: 공격속도 +20%, 공격력 +10%",,,
+HAND_TWO_PAIR_DESC,"4 pets: +20% AS, +10% ATK","참여 4유닛: 공격속도 +20%, 공격력 +10%",参加4体：攻速 +20%、攻撃力 +10%,参与4单位：攻速 +20%，攻击力 +10%,參與4單位：攻速 +20%，攻擊力 +10%
 HAND_THREE_KIND,Three of a Kind,트리플,スリーカード,三条,三條
-HAND_THREE_KIND_DESC,"3 pets: +40% ATK, +15% AS","참여 3유닛: 공격력 +40%, 공격속도 +15%",,,
+HAND_THREE_KIND_DESC,"3 pets: +40% ATK, +15% AS","참여 3유닛: 공격력 +40%, 공격속도 +15%",参加3体：攻撃力 +40%、攻速 +15%,参与3单位：攻击力 +40%，攻速 +15%,參與3單位：攻擊力 +40%，攻速 +15%
 HAND_STRAIGHT,Straight,스트레이트,ストレート,顺子,順子
-HAND_STRAIGHT_DESC,"5 pets: +40 starting mana, +20% AS","참여 5유닛: 시작 마나 +40, 공격속도 +20%",,,
+HAND_STRAIGHT_DESC,"5 pets: +40 starting mana, +20% AS","참여 5유닛: 시작 마나 +40, 공격속도 +20%",参加5体：初期マナ +40、攻速 +20%,参与5单位：初始法力 +40，攻速 +20%,參與5單位：初始法力 +40，攻速 +20%
 HAND_FLUSH,Flush,플러시,フラッシュ,同花,同花
-HAND_FLUSH_DESC,"5 pets: +25% HP, +25% ATK","참여 5유닛: 체력 +25%, 공격력 +25%",,,
+HAND_FLUSH_DESC,"5 pets: +25% HP, +25% ATK","참여 5유닛: 체력 +25%, 공격력 +25%",参加5体：HP +25%、攻撃力 +25%,参与5单位：生命值 +25%，攻击力 +25%,參與5單位：生命值 +25%，攻擊力 +25%
 HAND_FULL_HOUSE,Full House,풀 하우스,フルハウス,葫芦,葫蘆
-HAND_FULL_HOUSE_DESC,"5 pets: +35% HP, +30% ATK","참여 5유닛: 체력 +35%, 공격력 +30%",,,
+HAND_FULL_HOUSE_DESC,"5 pets: +35% HP, +30% ATK","참여 5유닛: 체력 +35%, 공격력 +30%",参加5体：HP +35%、攻撃力 +30%,参与5单位：生命值 +35%，攻击力 +30%,參與5單位：生命值 +35%，攻擊力 +30%
 HAND_FOUR_KIND,Four of a Kind,포 카드,フォーカード,四条,鐵支
-HAND_FOUR_KIND_DESC,"4 pets: cast skills twice, +20% HP","참여 4유닛: 스킬 2회 연속 시전, 체력 +20%",,,
+HAND_FOUR_KIND_DESC,"4 pets: cast skills twice, +20% HP","참여 4유닛: 스킬 2회 연속 시전, 체력 +20%",参加4体：スキル2回連続発動、HP +20%,参与4单位：技能连续释放2次，生命值 +20%,參與4單位：技能連續施放2次，生命值 +20%
 HAND_STRAIGHT_FLUSH,Straight Flush,스트레이트 플러시,ストレートフラッシュ,同花顺,同花順
-HAND_STRAIGHT_FLUSH_DESC,"5 pets: +50% all stats, +40 mana","참여 5유닛: 모든 능력치 +50%, 시작 마나 +40",,,
+HAND_STRAIGHT_FLUSH_DESC,"5 pets: +50% all stats, +40 mana","참여 5유닛: 모든 능력치 +50%, 시작 마나 +40",参加5体：全ステータス +50%、マナ +40,参与5单位：全属性 +50%，法力 +40,參與5單位：全屬性 +50%，法力 +40
 HAND_ROYAL_FLUSH,Royal Flush,로열 플러시,ロイヤルフラッシュ,皇家同花顺,皇家同花順
-HAND_ROYAL_FLUSH_DESC,"5 pets: +80% all stats, 3s invulnerable","참여 5유닛: 모든 능력치 +80%, 전투 시작 3초 무적",,,
-AUG_prepper,Prepper,생존주의자,,,
-AUG_prepper_DESC,All your pets gain +150 max HP.,모든 아군 유닛의 최대 체력 +150.,,,
-AUG_sharp_cards,Sharp Cards,날카로운 카드,,,
-AUG_sharp_cards_DESC,All your pets gain +15% ATK.,모든 아군 유닛의 공격력 +15%.,,,
-AUG_chip_invest,Chip Investment,칩 투자,,,
-AUG_chip_invest_DESC,Gain 12 chips now.,즉시 칩 12개를 얻습니다.,,,
-AUG_utilization,Improvise,응용,,,
-AUG_utilization_DESC,Attacks have a 20% chance to Bleed or Poison.,모든 아군의 공격이 20% 확률로 출혈 또는 중독을 겁니다.,,,
-AUG_oneness,Oneness,물아일체,,,
-AUG_oneness_DESC,Your pets dodge 12% of attacks.,모든 아군이 12% 확률로 공격을 회피합니다.,,,
-AUG_biorhythm,Biorhythm,생체 리듬 가속,,,
-AUG_biorhythm_DESC,Your pets regenerate 1.5% max HP per second.,모든 아군이 초당 최대 체력의 1.5%를 회복합니다.,,,
-AUG_gear,Gear Up,보호구 장착,,,
-AUG_gear_DESC,Your pets take 12% less damage.,모든 아군이 받는 피해 -12%.,,,
-AUG_dyschromatopsia,Color Blind,색각이상,,,
-AUG_dyschromatopsia_DESC,♦ counts as ♥ and ♣ as ♠ for hands (flushes get easier).,"족보 판정 시 ♦=♥, ♠=♣를 같은 문양으로 취급합니다. (플러시가 쉬워집니다)",,,
-AUG_bottom_deal,Bottom Deal,밑장빼기,,,
+HAND_ROYAL_FLUSH_DESC,"5 pets: +80% all stats, 3s invulnerable","참여 5유닛: 모든 능력치 +80%, 전투 시작 3초 무적",参加5体：全ステータス +80%、3秒間無敵,参与5单位：全属性 +80%，3秒无敌,參與5單位：全屬性 +80%，3秒無敵
+AUG_prepper,Prepper,생존주의자,そなえ上手,囤货达人,囤貨達人
+AUG_prepper_DESC,All your pets gain +150 max HP.,모든 아군 유닛의 최대 체력 +150.,味方のペット全員の最大HP +150。,所有友方宠物最大生命值 +150。,所有友方寵物最大生命值 +150。
+AUG_sharp_cards,Sharp Cards,날카로운 카드,鋭いカード,锋利卡牌,鋒利卡牌
+AUG_sharp_cards_DESC,All your pets gain +15% ATK.,모든 아군 유닛의 공격력 +15%.,味方のペット全員の攻撃力 +15%。,所有友方宠物攻击力 +15%。,所有友方寵物攻擊力 +15%。
+AUG_chip_invest,Chip Investment,칩 투자,チップ投資,筹码投资,籌碼投資
+AUG_chip_invest_DESC,Gain 12 chips now.,즉시 칩 12개를 얻습니다.,すぐにチップを12枚獲得。,立即获得12枚筹码。,立即獲得12枚籌碼。
+AUG_utilization,Improvise,응용,臨機応変,随机应变,隨機應變
+AUG_utilization_DESC,Attacks have a 20% chance to Bleed or Poison.,모든 아군의 공격이 20% 확률로 출혈 또는 중독을 겁니다.,攻撃が20%の確率で出血か毒を与える。,攻击有20%几率造成流血或中毒。,攻擊有20%機率造成流血或中毒。
+AUG_oneness,Oneness,물아일체,物我一体,物我一体,物我一體
+AUG_oneness_DESC,Your pets dodge 12% of attacks.,모든 아군이 12% 확률로 공격을 회피합니다.,味方のペットが12%の確率で攻撃を回避。,友方宠物有12%几率闪避攻击。,友方寵物有12%機率閃避攻擊。
+AUG_biorhythm,Biorhythm,생체 리듬 가속,バイオリズム,生物节律,生物節律
+AUG_biorhythm_DESC,Your pets regenerate 1.5% max HP per second.,모든 아군이 초당 최대 체력의 1.5%를 회복합니다.,味方のペットが毎秒最大HPの1.5%を回復。,友方宠物每秒回复1.5%最大生命值。,友方寵物每秒回復1.5%最大生命值。
+AUG_gear,Gear Up,보호구 장착,防具装備,装备护具,裝備護具
+AUG_gear_DESC,Your pets take 12% less damage.,모든 아군이 받는 피해 -12%.,味方のペットの被ダメージ -12%。,友方宠物受到的伤害 -12%。,友方寵物受到的傷害 -12%。
+AUG_dyschromatopsia,Color Blind,색각이상,カラーブラインド,色盲,色盲
+AUG_dyschromatopsia_DESC,♦ counts as ♥ and ♣ as ♠ for hands (flushes get easier).,"족보 판정 시 ♦=♥, ♠=♣를 같은 문양으로 취급합니다. (플러시가 쉬워집니다)",役の判定で♦は♥、♣は♠として数える（フラッシュが出やすくなる）。,判定牌型时♦视为♥，♣视为♠（更容易凑成同花）。,判定牌型時♦視為♥，♣視為♠（更容易湊成同花）。
+AUG_bottom_deal,Bottom Deal,밑장빼기,ボトムディール,偷底牌,偷底牌
 AUG_bottom_deal_DESC,Gain a Wild Bot (Joker); Jokers appear more often.,"와일드 봇(조커) 1개를 즉시 얻고, 이후 상점에 조커가 더 자주 등장합니다.",ワイルドボット（ジョーカー）を1体すぐ獲得し、以後ショップにジョーカーが出やすくなる。,立即获得1个百变机器人（王牌），之后商店更常出现王牌。,立即獲得1個百變機器人（王牌），之後商店更常出現王牌。
-AUG_prob_warp,Odds Warp,확률왜곡,,,
-AUG_prob_warp_DESC,Rerolls have a 25% chance to be free.,새로고침 시 25% 확률로 칩을 소모하지 않습니다.,,,
-AUG_phase_shift,Phase Shift,위상전이,,,
-AUG_phase_shift_DESC,The first pet to fall each fight revives at 50% HP.,매 전투에서 처음 쓰러진 아군이 체력 50%로 1회 부활합니다.,,,
-AUG_pattern_jam,Pattern Jam,패턴 교란,,,
-AUG_pattern_jam_DESC,Your hand bonus counts as one rank higher.,완성된 족보의 보너스가 한 단계 높은 족보로 적용됩니다.,,,
-AUG_overload,Overload,과부하,,,
-AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 연속 전투하면 피해 +10%씩 누적 (최대 +30%).,,,
-AUG_unstable_sync,Finisher,불안정 동조,,,
-AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력 50% 이하인 적에게 주는 피해 +20%.,,,
+AUG_prob_warp,Odds Warp,확률왜곡,確率ゆがみ,概率扭曲,機率扭曲
+AUG_prob_warp_DESC,Rerolls have a 25% chance to be free.,새로고침 시 25% 확률로 칩을 소모하지 않습니다.,リロールが25%の確率で無料になる。,刷新有25%几率免费。,刷新有25%機率免費。
+AUG_phase_shift,Phase Shift,위상전이,位相転移,相位转移,相位轉移
+AUG_phase_shift_DESC,The first pet to fall each fight revives at 50% HP.,매 전투에서 처음 쓰러진 아군이 체력 50%로 1회 부활합니다.,各戦闘で最初に倒れた味方がHP50%で復活。,每场战斗中第一个倒下的友方以50%生命复活。,每場戰鬥中第一個倒下的友方以50%生命復活。
+AUG_pattern_jam,Pattern Jam,패턴 교란,パターン撹乱,牌型干扰,牌型干擾
+AUG_pattern_jam_DESC,Your hand bonus counts as one rank higher.,완성된 족보의 보너스가 한 단계 높은 족보로 적용됩니다.,役ボーナスが1ランク上の役として適用される。,牌型加成按高一级的牌型生效。,牌型加成按高一級的牌型生效。
+AUG_overload,Overload,과부하,オーバーロード,过载,過載
+AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 연속 전투하면 피해 +10%씩 누적 (최대 +30%).,同じ役で連続して戦うと、戦闘ごとにダメージ +10%（最大 +30%）。,连续以相同牌型战斗：每场伤害 +10%（最多 +30%）。,連續以相同牌型戰鬥：每場傷害 +10%（最多 +30%）。
+AUG_unstable_sync,Finisher,불안정 동조,フィニッシャー,终结者,終結者
+AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력 50% 이하인 적에게 주는 피해 +20%.,HP50%以下の敵へのダメージ +20%。,对生命低于50%的敌人伤害 +20%。,對生命低於50%的敵人傷害 +20%。
 ITEM_dagger,Goblin Dagger,고블린 단검,ゴブリンの短剣,哥布林短剑,哥布林短劍
 ITEM_dagger_DESC,+%d%% ATK,공격력 +%d%%,攻撃力 +%d%%,攻击力 +%d%%,攻擊力 +%d%%
 ITEM_staff,Hex Staff,주술 지팡이,まじないの杖,咒术法杖,咒術法杖
@@ -190,134 +190,134 @@ ITEM_coin_DESC,+%d%% crit chance,치명타 확률 +%d%%,クリティカル率 +%
 LBL_ITEM_UP_HINT,Two of the same item merge into a stronger one,같은 아이템 두 개가 모이면 더 강해져요,同じアイテムが2つそろうと強くなる,两个相同道具会合成更强的道具,兩個相同道具會合成更強的道具
 LBL_ITEM_FULL,No free item slot,아이템 칸이 꽉 찼어요,アイテム枠がいっぱい,道具栏已满,道具欄已滿
 LBL_ITEM_UP,Item upgraded!,아이템 강화!,アイテム強化！,道具强化！,道具強化！
-UNIT_goblin,Goblin Kid,꼬마 고블린,,,
-UNIT_goblin_SKILL,Toy Sword Swing,장난감 칼 휘두르기,,,
-UNIT_goblin_SKILL_DESC,Deal 180% ATK to the target and apply Bleed.,대상에게 공격력의 180% 피해를 주고 출혈을 부여합니다.,,,
-UNIT_goblin_archer,Goblin Scout,고블린 척후병,,,
-UNIT_goblin_archer_SKILL,Pinecone Triple,세 갈래 솔방울,,,
-UNIT_goblin_archer_SKILL_DESC,Throw pinecones at the 3 nearest enemies for 120 magic damage.,가장 가까운 적 3명에게 솔방울을 던져 120 마법 피해.,,,
-UNIT_wolf_rider,Wolf Rider,늑대 기수,,,
-UNIT_wolf_rider_SKILL,Charge,돌진,,,
-UNIT_wolf_rider_SKILL_DESC,Leap to the farthest enemy: 200 damage and 1.2s stun.,가장 먼 적에게 뛰어들어 200 피해를 주고 1.2초 기절.,,,
-UNIT_hobgoblin,Hobgoblin,홉고블린,,,
-UNIT_hobgoblin_SKILL,Pot-lid Shield,냄비 방패,,,
-UNIT_hobgoblin_SKILL_DESC,Gain a 350 shield for 4s.,4초 동안 350의 보호막을 얻습니다.,,,
-UNIT_goblin_shaman,Goblin Shaman,고블린 주술사,,,
-UNIT_goblin_shaman_SKILL,Mushroom Hex,버섯 저주,,,
-UNIT_goblin_shaman_SKILL_DESC,260 magic damage and Poison to the target and nearby enemies.,대상과 주변에 중독을 걸고 260 마법 피해.,,,
-UNIT_golden_goblin,Golden Goblin,황금 고블린,,,
-UNIT_golden_goblin_SKILL,Shiny Coin,반짝 동전,,,
-UNIT_golden_goblin_SKILL_DESC,Toss a coin for 220 damage; 50% chance to earn 1 chip.,"동전을 던져 220 피해, 50% 확률로 칩 1개 획득.",,,
-UNIT_troll,Squishy Troll,말랑 트롤,,,
-UNIT_troll_SKILL,Power Nap,낮잠 재생,,,
-UNIT_troll_SKILL_DESC,Heal 30% max HP and regenerate for 4s.,최대 체력의 30%를 회복하고 4초간 재생.,,,
-UNIT_goblin_lord,Goblin Lord,고블린 로드,,,
-UNIT_goblin_lord_SKILL,Royal Spin,왕의 회전베기,,,
-UNIT_goblin_lord_SKILL_DESC,Spin for 300% ATK to all nearby enemies and apply Bleed.,주변 적 모두에게 공격력의 300% 피해와 출혈.,,,
-UNIT_mummy,Little Mummy,꼬마 미라,,,
-UNIT_mummy_SKILL,Rewrap,붕대 감기,,,
-UNIT_mummy_SKILL_DESC,Heal 25% of max HP.,최대 체력의 25%만큼 자신을 회복합니다.,,,
-UNIT_sand_snake,Sand Snake,모래뱀,,,
-UNIT_sand_snake_SKILL,Nibble,깨물기,,,
-UNIT_sand_snake_SKILL_DESC,Deal 220% ATK and Poison.,공격력의 220% 피해와 중독.,,,
-UNIT_vulture,Baby Vulture,아기 독수리,,,
-UNIT_vulture_SKILL,Feather Flurry,깃털 폭풍,,,
-UNIT_vulture_SKILL_DESC,Scatter feathers for 180 magic damage around the target.,대상 주변에 깃털을 흩뿌려 180 마법 피해.,,,
-UNIT_scorpion,Dune Scorpion,모래 전갈,,,
-UNIT_scorpion_SKILL,Tail Poke,꼬리 찌르기,,,
-UNIT_scorpion_SKILL_DESC,250 damage and 1.5s stun.,250 피해와 1.5초 기절.,,,
-UNIT_needle_lizard,Spiny Lizard,가시 도마뱀,,,
-UNIT_needle_lizard_SKILL,Spike Roll,가시 구르기,,,
-UNIT_needle_lizard_SKILL_DESC,Roll to the farthest enemy for 300% ATK.,가장 먼 적에게 굴러가 공격력의 300% 피해.,,,
-UNIT_sand_golem,Sand Golem,모래 골렘,,,
-UNIT_sand_golem_SKILL,Sandcastle,모래성,,,
-UNIT_sand_golem_SKILL_DESC,Gain a 500 shield for 5s.,5초 동안 500의 보호막.,,,
-UNIT_sphinx,Sphinx,스핑크스,,,
-UNIT_sphinx_SKILL,Riddle,수수께끼,,,
-UNIT_sphinx_SKILL_DESC,520 magic damage and a 2s stun.,대상에게 520 마법 피해와 2초 기절.,,,
-UNIT_sand_dragon,Sand Dragon,모래 드래곤,,,
-UNIT_sand_dragon_SKILL,Sand Breath,모래 브레스,,,
-UNIT_sand_dragon_SKILL_DESC,420 magic damage and Burn in a 2-hex area.,대상 주변 2칸에 420 마법 피해와 화상.,,,
-UNIT_orc_kid,Orc Kid,아기 오크,,,
-UNIT_orc_kid_SKILL,Headbutt,박치기,,,
-UNIT_orc_kid_SKILL_DESC,200 damage and 1s stun.,200 피해와 1초 기절.,,,
-UNIT_half_orc,Half-Orc,하프 오크,,,
-UNIT_half_orc_SKILL,Hold Fast,버티기,,,
-UNIT_half_orc_SKILL_DESC,Gain a 320 shield for 4s.,4초 동안 320 보호막.,,,
-UNIT_orc_savage,Orc Savage,오크 야만전사,,,
-UNIT_orc_savage_SKILL,Grumpy Axe,분노의 도끼,,,
-UNIT_orc_savage_SKILL_DESC,Deal 250% ATK and Bleed.,공격력의 250% 피해와 출혈.,,,
-UNIT_orc_shaman,Orc Drummer,오크 북잡이,,,
-UNIT_orc_shaman_SKILL,Battle Drums,전투의 북,,,
-UNIT_orc_shaman_SKILL_DESC,Nearby allies gain +35% attack speed for 4s.,주변 아군 공격속도 +35% (4초).,,,
-UNIT_orc_warrior,Orc Warrior,오크 전사,,,
-UNIT_orc_warrior_SKILL,Ground Pound,대지 내려찍기,,,
-UNIT_orc_warrior_SKILL_DESC,200% ATK to nearby enemies.,주변 적에게 공격력의 200% 피해.,,,
-UNIT_orc_assassin,High-Orc Shade,하이오크 그림자,,,
-UNIT_orc_assassin_SKILL,Shadow Hop,그림자 도약,,,
-UNIT_orc_assassin_SKILL_DESC,Hop to the farthest enemy for 280% ATK.,가장 먼 적에게 도약해 공격력의 280% 피해.,,,
-UNIT_orc_chieftain,Orc Chieftain,오크 족장,,,
-UNIT_orc_chieftain_SKILL,Chief's Roar,족장의 함성,,,
-UNIT_orc_chieftain_SKILL_DESC,Gain a 700 shield for 6s.,6초 동안 700 보호막.,,,
-UNIT_orc_lord,High-Orc Lord,하이오크 로드,,,
-UNIT_orc_lord_SKILL,Fire & Frost Combo,불꽃 얼음 연격,,,
-UNIT_orc_lord_SKILL_DESC,320% ATK and Burn to enemies within 2 hexes.,주변 2칸 적에게 공격력의 320% 피해와 화상.,,,
-UNIT_slime,Squishy Slime,말랑 슬라임,,,
-UNIT_slime_SKILL,Boing,말랑 튕기기,,,
-UNIT_slime_SKILL_DESC,Heal 20% of max HP.,최대 체력의 20%를 회복합니다.,,,
-UNIT_bat,Tiny Bat,꼬마 박쥐,,,
-UNIT_bat_SKILL,Smooch,쪼옥,,,
-UNIT_bat_SKILL_DESC,Deal 200% ATK and heal for half the damage.,"공격력의 200% 피해, 피해의 50% 회복.",,,
-UNIT_spider,Venom Spider,독거미,,,
-UNIT_spider_SKILL,Web Shot,거미줄,,,
-UNIT_spider_SKILL_DESC,Poison and a 1.2s stun.,대상에게 중독과 1.2초 기절.,,,
-UNIT_wraith,Little Ghost,꼬마 유령,,,
-UNIT_wraith_SKILL,Spooky Echo,오싹 메아리,,,
-UNIT_wraith_SKILL_DESC,300 magic damage that echoes to nearby enemies.,"대상에게 300 마법 피해, 주변으로 메아리.",,,
-UNIT_cave_bear,Cave Bear,동굴곰,,,
-UNIT_cave_bear_SKILL,Bear Hug,곰 포옹,,,
-UNIT_cave_bear_SKILL_DESC,200 damage and a 2s stun.,200 피해와 2초 기절.,,,
-UNIT_crystal_golem,Crystal Golem,크리스탈 골렘,,,
-UNIT_crystal_golem_SKILL,Crystal Armor,수정 갑옷,,,
-UNIT_crystal_golem_SKILL_DESC,Gain a 600 shield for 5s.,5초 동안 600 보호막.,,,
-UNIT_basilisk,Basilisk,바실리스크,,,
-UNIT_basilisk_SKILL,Stony Stare,석화의 눈,,,
-UNIT_basilisk_SKILL_DESC,Petrify nearby enemies for 2s and deal 300 damage.,주변 적을 2초 석화시키고 300 피해.,,,
-UNIT_hydra,Baby Hydra,아기 히드라,,,
-UNIT_hydra_SKILL,Triple Breath,세 머리 브레스,,,
-UNIT_hydra_SKILL_DESC,480 magic damage and Poison to 3 enemies.,적 3명에게 480 마법 피해와 중독.,,,
-UNIT_skink,Skink,리자드 스킨크,,,
-UNIT_skink_SKILL,Javelin,투창,,,
-UNIT_skink_SKILL_DESC,160 magic damage and Slow.,대상에게 160 마법 피해와 둔화.,,,
-UNIT_turtle,Snapping Turtle,늑대거북,,,
-UNIT_turtle_SKILL,Shell Up,등껍질 숨기,,,
-UNIT_turtle_SKILL_DESC,Gain a 380 shield for 4s.,4초 동안 380 보호막.,,,
-UNIT_lizardman,Lizardman,리자드맨,,,
-UNIT_lizardman_SKILL,Spear Jab,창 찌르기,,,
-UNIT_lizardman_SKILL_DESC,Deal 220% ATK and Slow.,공격력의 220% 피해와 둔화.,,,
-UNIT_crocodile,Baby Croc,아기 악어,,,
-UNIT_crocodile_SKILL,Chomp,앙 물기,,,
-UNIT_crocodile_SKILL_DESC,"180 damage, then heal 15% max HP.",180 피해 후 최대 체력의 15% 회복.,,,
-UNIT_slann,Slann Sage,리자드 슬란,,,
-UNIT_slann_SKILL,Meditation Wave,명상 파동,,,
-UNIT_slann_SKILL_DESC,340 magic damage within 2 hexes of the target.,대상 주변 2칸에 340 마법 피해.,,,
-UNIT_saurus,Saurus,리자드 사우루스,,,
-UNIT_saurus_SKILL,Tail Sweep,꼬리 휩쓸기,,,
-UNIT_saurus_SKILL_DESC,220% ATK to nearby enemies.,주변 적에게 공격력의 220% 피해.,,,
-UNIT_kroxigor,Kroxigor,크록시고르,,,
-UNIT_kroxigor_SKILL,Bog Slam,늪 내려찍기,,,
-UNIT_kroxigor_SKILL_DESC,Stun nearby enemies for 1.5s and deal 250 damage.,"주변 적 1.5초 기절, 250 피해.",,,
-UNIT_lizard_king,Lizard King,리자드 킹,,,
-UNIT_lizard_king_SKILL,Royal Strike,왕의 일격,,,
-UNIT_lizard_king_SKILL_DESC,"Deal 450% ATK; on kill, refund 50% mana.","공격력의 450% 피해, 대상 처치 시 마나 50% 회복.",,,
+UNIT_goblin,Goblin Kid,꼬마 고블린,ちびゴブリン,小哥布林,小哥布林
+UNIT_goblin_SKILL,Toy Sword Swing,장난감 칼 휘두르기,おもちゃの剣,挥舞玩具剑,揮舞玩具劍
+UNIT_goblin_SKILL_DESC,Deal 180% ATK to the target and apply Bleed.,대상에게 공격력의 180% 피해를 주고 출혈을 부여합니다.,対象に攻撃力の180%のダメージを与え、出血させる。,对目标造成180%攻击力的伤害并施加流血。,對目標造成180%攻擊力的傷害並施加流血。
+UNIT_goblin_archer,Goblin Scout,고블린 척후병,ゴブリン斥候,哥布林斥候,哥布林斥候
+UNIT_goblin_archer_SKILL,Pinecone Triple,세 갈래 솔방울,松ぼっくり三連,三连松果,三連松果
+UNIT_goblin_archer_SKILL_DESC,Throw pinecones at the 3 nearest enemies for 120 magic damage.,가장 가까운 적 3명에게 솔방울을 던져 120 마법 피해.,最も近い敵3体に松ぼっくりを投げ、120の魔法ダメージ。,向最近的3名敌人投掷松果，造成120点魔法伤害。,向最近的3名敵人投擲松果，造成120點魔法傷害。
+UNIT_wolf_rider,Wolf Rider,늑대 기수,ウルフライダー,狼骑兵,狼騎兵
+UNIT_wolf_rider_SKILL,Charge,돌진,突進,冲锋,衝鋒
+UNIT_wolf_rider_SKILL_DESC,Leap to the farthest enemy: 200 damage and 1.2s stun.,가장 먼 적에게 뛰어들어 200 피해를 주고 1.2초 기절.,最も遠い敵に飛びかかり、200ダメージと1.2秒スタン。,跃向最远的敌人，造成200点伤害并眩晕1.2秒。,躍向最遠的敵人，造成200點傷害並暈眩1.2秒。
+UNIT_hobgoblin,Hobgoblin,홉고블린,ホブゴブリン,大哥布林,大哥布林
+UNIT_hobgoblin_SKILL,Pot-lid Shield,냄비 방패,鍋ぶたシールド,锅盖盾,鍋蓋盾
+UNIT_hobgoblin_SKILL_DESC,Gain a 350 shield for 4s.,4초 동안 350의 보호막을 얻습니다.,4秒間、350のシールドを得る。,获得350点护盾，持续4秒。,獲得350點護盾，持續4秒。
+UNIT_goblin_shaman,Goblin Shaman,고블린 주술사,ゴブリン呪術師,哥布林巫师,哥布林巫師
+UNIT_goblin_shaman_SKILL,Mushroom Hex,버섯 저주,キノコの呪い,蘑菇诅咒,蘑菇詛咒
+UNIT_goblin_shaman_SKILL_DESC,260 magic damage and Poison to the target and nearby enemies.,대상과 주변에 중독을 걸고 260 마법 피해.,対象と周囲の敵に260の魔法ダメージと毒。,对目标及周围敌人造成260点魔法伤害并施加中毒。,對目標及周圍敵人造成260點魔法傷害並施加中毒。
+UNIT_golden_goblin,Golden Goblin,황금 고블린,黄金ゴブリン,黄金哥布林,黃金哥布林
+UNIT_golden_goblin_SKILL,Shiny Coin,반짝 동전,キラキラコイン,闪亮硬币,閃亮硬幣
+UNIT_golden_goblin_SKILL_DESC,Toss a coin for 220 damage; 50% chance to earn 1 chip.,"동전을 던져 220 피해, 50% 확률로 칩 1개 획득.",コインを投げて220ダメージ。50%の確率でチップ1枚獲得。,抛出硬币造成220点伤害，50%几率获得1枚筹码。,拋出硬幣造成220點傷害，50%機率獲得1枚籌碼。
+UNIT_troll,Squishy Troll,말랑 트롤,ぷにトロール,软软巨魔,軟軟巨魔
+UNIT_troll_SKILL,Power Nap,낮잠 재생,お昼寝回復,午睡恢复,午睡恢復
+UNIT_troll_SKILL_DESC,Heal 30% max HP and regenerate for 4s.,최대 체력의 30%를 회복하고 4초간 재생.,最大HPの30%を回復し、4秒間再生する。,回复30%最大生命值，并在4秒内持续再生。,回復30%最大生命值，並在4秒內持續再生。
+UNIT_goblin_lord,Goblin Lord,고블린 로드,ゴブリンロード,哥布林领主,哥布林領主
+UNIT_goblin_lord_SKILL,Royal Spin,왕의 회전베기,王の回転斬り,王之回旋斩,王之迴旋斬
+UNIT_goblin_lord_SKILL_DESC,Spin for 300% ATK to all nearby enemies and apply Bleed.,주변 적 모두에게 공격력의 300% 피해와 출혈.,回転して周囲の敵全員に攻撃力の300%のダメージと出血。,旋转攻击，对周围所有敌人造成300%攻击力的伤害并施加流血。,旋轉攻擊，對周圍所有敵人造成300%攻擊力的傷害並施加流血。
+UNIT_mummy,Little Mummy,꼬마 미라,ちびミイラ,小木乃伊,小木乃伊
+UNIT_mummy_SKILL,Rewrap,붕대 감기,包帯まきまき,重缠绷带,重纏繃帶
+UNIT_mummy_SKILL_DESC,Heal 25% of max HP.,최대 체력의 25%만큼 자신을 회복합니다.,最大HPの25%を回復する。,回复25%最大生命值。,回復25%最大生命值。
+UNIT_sand_snake,Sand Snake,모래뱀,スナヘビ,沙蛇,沙蛇
+UNIT_sand_snake_SKILL,Nibble,깨물기,かぷっ,轻咬,輕咬
+UNIT_sand_snake_SKILL_DESC,Deal 220% ATK and Poison.,공격력의 220% 피해와 중독.,攻撃力の220%のダメージと毒。,造成220%攻击力的伤害并施加中毒。,造成220%攻擊力的傷害並施加中毒。
+UNIT_vulture,Baby Vulture,아기 독수리,こどもハゲワシ,小秃鹫,小禿鷲
+UNIT_vulture_SKILL,Feather Flurry,깃털 폭풍,羽根吹雪,羽毛风暴,羽毛風暴
+UNIT_vulture_SKILL_DESC,Scatter feathers for 180 magic damage around the target.,대상 주변에 깃털을 흩뿌려 180 마법 피해.,羽根をまき散らし、対象の周囲に180の魔法ダメージ。,散落羽毛，对目标周围造成180点魔法伤害。,散落羽毛，對目標周圍造成180點魔法傷害。
+UNIT_scorpion,Dune Scorpion,모래 전갈,スナサソリ,沙丘蝎,沙丘蠍
+UNIT_scorpion_SKILL,Tail Poke,꼬리 찌르기,しっぽツン,尾巴戳,尾巴戳
+UNIT_scorpion_SKILL_DESC,250 damage and 1.5s stun.,250 피해와 1.5초 기절.,250ダメージと1.5秒スタン。,造成250点伤害并眩晕1.5秒。,造成250點傷害並暈眩1.5秒。
+UNIT_needle_lizard,Spiny Lizard,가시 도마뱀,トゲトカゲ,刺蜥蜴,刺蜥蜴
+UNIT_needle_lizard_SKILL,Spike Roll,가시 구르기,トゲころがり,尖刺翻滚,尖刺翻滾
+UNIT_needle_lizard_SKILL_DESC,Roll to the farthest enemy for 300% ATK.,가장 먼 적에게 굴러가 공격력의 300% 피해.,最も遠い敵へ転がり、攻撃力の300%のダメージ。,滚向最远的敌人，造成300%攻击力的伤害。,滾向最遠的敵人，造成300%攻擊力的傷害。
+UNIT_sand_golem,Sand Golem,모래 골렘,サンドゴーレム,沙石魔像,沙石魔像
+UNIT_sand_golem_SKILL,Sandcastle,모래성,砂の城,沙堡,沙堡
+UNIT_sand_golem_SKILL_DESC,Gain a 500 shield for 5s.,5초 동안 500의 보호막.,5秒間、500のシールドを得る。,获得500点护盾，持续5秒。,獲得500點護盾，持續5秒。
+UNIT_sphinx,Sphinx,스핑크스,スフィンクス,斯芬克斯,斯芬克斯
+UNIT_sphinx_SKILL,Riddle,수수께끼,なぞなぞ,谜语,謎語
+UNIT_sphinx_SKILL_DESC,520 magic damage and a 2s stun.,대상에게 520 마법 피해와 2초 기절.,520の魔法ダメージと2秒スタン。,造成520点魔法伤害并眩晕2秒。,造成520點魔法傷害並暈眩2秒。
+UNIT_sand_dragon,Sand Dragon,모래 드래곤,サンドドラゴン,沙漠龙,沙漠龍
+UNIT_sand_dragon_SKILL,Sand Breath,모래 브레스,砂のブレス,沙之吐息,沙之吐息
+UNIT_sand_dragon_SKILL_DESC,420 magic damage and Burn in a 2-hex area.,대상 주변 2칸에 420 마법 피해와 화상.,2マス範囲に420の魔法ダメージと火傷。,在2格范围内造成420点魔法伤害并施加灼烧。,在2格範圍內造成420點魔法傷害並施加灼燒。
+UNIT_orc_kid,Orc Kid,아기 오크,ちびオーク,小兽人,小獸人
+UNIT_orc_kid_SKILL,Headbutt,박치기,ずつき,头槌,頭槌
+UNIT_orc_kid_SKILL_DESC,200 damage and 1s stun.,200 피해와 1초 기절.,200ダメージと1秒スタン。,造成200点伤害并眩晕1秒。,造成200點傷害並暈眩1秒。
+UNIT_half_orc,Half-Orc,하프 오크,ハーフオーク,半兽人,半獸人
+UNIT_half_orc_SKILL,Hold Fast,버티기,ふんばり,坚守,堅守
+UNIT_half_orc_SKILL_DESC,Gain a 320 shield for 4s.,4초 동안 320 보호막.,4秒間、320のシールドを得る。,获得320点护盾，持续4秒。,獲得320點護盾，持續4秒。
+UNIT_orc_savage,Orc Savage,오크 야만전사,オーク蛮戦士,兽人蛮兵,獸人蠻兵
+UNIT_orc_savage_SKILL,Grumpy Axe,분노의 도끼,ぷんぷんアックス,暴躁斧,暴躁斧
+UNIT_orc_savage_SKILL_DESC,Deal 250% ATK and Bleed.,공격력의 250% 피해와 출혈.,攻撃力の250%のダメージと出血。,造成250%攻击力的伤害并施加流血。,造成250%攻擊力的傷害並施加流血。
+UNIT_orc_shaman,Orc Drummer,오크 북잡이,オークドラマー,兽人鼓手,獸人鼓手
+UNIT_orc_shaman_SKILL,Battle Drums,전투의 북,戦いの太鼓,战鼓,戰鼓
+UNIT_orc_shaman_SKILL_DESC,Nearby allies gain +35% attack speed for 4s.,주변 아군 공격속도 +35% (4초).,周囲の味方の攻撃速度 +35%（4秒）。,周围友军攻击速度 +35%，持续4秒。,周圍友軍攻擊速度 +35%，持續4秒。
+UNIT_orc_warrior,Orc Warrior,오크 전사,オーク戦士,兽人战士,獸人戰士
+UNIT_orc_warrior_SKILL,Ground Pound,대지 내려찍기,大地割り,大地重击,大地重擊
+UNIT_orc_warrior_SKILL_DESC,200% ATK to nearby enemies.,주변 적에게 공격력의 200% 피해.,周囲の敵に攻撃力の200%のダメージ。,对周围敌人造成200%攻击力的伤害。,對周圍敵人造成200%攻擊力的傷害。
+UNIT_orc_assassin,High-Orc Shade,하이오크 그림자,ハイオークの影,高阶兽人影,高階獸人影
+UNIT_orc_assassin_SKILL,Shadow Hop,그림자 도약,影跳び,暗影跃,暗影躍
+UNIT_orc_assassin_SKILL_DESC,Hop to the farthest enemy for 280% ATK.,가장 먼 적에게 도약해 공격력의 280% 피해.,最も遠い敵へ跳び、攻撃力の280%のダメージ。,跃向最远的敌人，造成280%攻击力的伤害。,躍向最遠的敵人，造成280%攻擊力的傷害。
+UNIT_orc_chieftain,Orc Chieftain,오크 족장,オーク族長,兽人酋长,獸人酋長
+UNIT_orc_chieftain_SKILL,Chief's Roar,족장의 함성,族長の雄たけび,酋长怒吼,酋長怒吼
+UNIT_orc_chieftain_SKILL_DESC,Gain a 700 shield for 6s.,6초 동안 700 보호막.,6秒間、700のシールドを得る。,获得700点护盾，持续6秒。,獲得700點護盾，持續6秒。
+UNIT_orc_lord,High-Orc Lord,하이오크 로드,ハイオーク王,高阶兽人王,高階獸人王
+UNIT_orc_lord_SKILL,Fire & Frost Combo,불꽃 얼음 연격,炎氷連撃,冰火连击,冰火連擊
+UNIT_orc_lord_SKILL_DESC,320% ATK and Burn to enemies within 2 hexes.,주변 2칸 적에게 공격력의 320% 피해와 화상.,2マス以内の敵に攻撃力の320%のダメージと火傷。,对2格内的敌人造成320%攻击力的伤害并施加灼烧。,對2格內的敵人造成320%攻擊力的傷害並施加灼燒。
+UNIT_slime,Squishy Slime,말랑 슬라임,ぷにスライム,软软史莱姆,軟軟史萊姆
+UNIT_slime_SKILL,Boing,말랑 튕기기,ぼよよん,弹弹跳,彈彈跳
+UNIT_slime_SKILL_DESC,Heal 20% of max HP.,최대 체력의 20%를 회복합니다.,最大HPの20%を回復する。,回复20%最大生命值。,回復20%最大生命值。
+UNIT_bat,Tiny Bat,꼬마 박쥐,ちびコウモリ,小蝙蝠,小蝙蝠
+UNIT_bat_SKILL,Smooch,쪼옥,チュッ,啾一口,啾一口
+UNIT_bat_SKILL_DESC,Deal 200% ATK and heal for half the damage.,"공격력의 200% 피해, 피해의 50% 회복.",攻撃力の200%のダメージを与え、その半分を回復。,造成200%攻击力的伤害，并回复伤害值一半的生命。,造成200%攻擊力的傷害，並回復傷害值一半的生命。
+UNIT_spider,Venom Spider,독거미,ドクグモ,毒蜘蛛,毒蜘蛛
+UNIT_spider_SKILL,Web Shot,거미줄,クモの糸,蛛网射击,蛛網射擊
+UNIT_spider_SKILL_DESC,Poison and a 1.2s stun.,대상에게 중독과 1.2초 기절.,毒と1.2秒スタンを与える。,施加中毒并眩晕1.2秒。,施加中毒並暈眩1.2秒。
+UNIT_wraith,Little Ghost,꼬마 유령,ちびオバケ,小幽灵,小幽靈
+UNIT_wraith_SKILL,Spooky Echo,오싹 메아리,ぞくぞくエコー,幽幽回响,幽幽回響
+UNIT_wraith_SKILL_DESC,300 magic damage that echoes to nearby enemies.,"대상에게 300 마법 피해, 주변으로 메아리.",300の魔法ダメージ。周囲の敵にもエコーする。,造成300点魔法伤害，并回响至周围敌人。,造成300點魔法傷害，並回響至周圍敵人。
+UNIT_cave_bear,Cave Bear,동굴곰,ホラアナグマ,洞穴熊,洞穴熊
+UNIT_cave_bear_SKILL,Bear Hug,곰 포옹,クマのハグ,熊抱,熊抱
+UNIT_cave_bear_SKILL_DESC,200 damage and a 2s stun.,200 피해와 2초 기절.,200ダメージと2秒スタン。,造成200点伤害并眩晕2秒。,造成200點傷害並暈眩2秒。
+UNIT_crystal_golem,Crystal Golem,크리스탈 골렘,水晶ゴーレム,水晶魔像,水晶魔像
+UNIT_crystal_golem_SKILL,Crystal Armor,수정 갑옷,水晶の鎧,水晶铠甲,水晶鎧甲
+UNIT_crystal_golem_SKILL_DESC,Gain a 600 shield for 5s.,5초 동안 600 보호막.,5秒間、600のシールドを得る。,获得600点护盾，持续5秒。,獲得600點護盾，持續5秒。
+UNIT_basilisk,Basilisk,바실리스크,バジリスク,蛇怪,蛇怪
+UNIT_basilisk_SKILL,Stony Stare,석화의 눈,石化の眼,石化凝视,石化凝視
+UNIT_basilisk_SKILL_DESC,Petrify nearby enemies for 2s and deal 300 damage.,주변 적을 2초 석화시키고 300 피해.,周囲の敵を2秒間石化させ、300ダメージ。,使周围敌人石化2秒，并造成300点伤害。,使周圍敵人石化2秒，並造成300點傷害。
+UNIT_hydra,Baby Hydra,아기 히드라,ちびヒドラ,小九头蛇,小九頭蛇
+UNIT_hydra_SKILL,Triple Breath,세 머리 브레스,三つ首ブレス,三头吐息,三頭吐息
+UNIT_hydra_SKILL_DESC,480 magic damage and Poison to 3 enemies.,적 3명에게 480 마법 피해와 중독.,敵3体に480の魔法ダメージと毒。,对3名敌人造成480点魔法伤害并施加中毒。,對3名敵人造成480點魔法傷害並施加中毒。
+UNIT_skink,Skink,리자드 스킨크,スキンク,石龙子,石龍子
+UNIT_skink_SKILL,Javelin,투창,投げ槍,投枪,投槍
+UNIT_skink_SKILL_DESC,160 magic damage and Slow.,대상에게 160 마법 피해와 둔화.,160の魔法ダメージとスロー。,造成160点魔法伤害并施加减速。,造成160點魔法傷害並施加減速。
+UNIT_turtle,Snapping Turtle,늑대거북,カミツキガメ,鳄龟,鱷龜
+UNIT_turtle_SKILL,Shell Up,등껍질 숨기,こうらガード,缩进龟壳,縮進龜殼
+UNIT_turtle_SKILL_DESC,Gain a 380 shield for 4s.,4초 동안 380 보호막.,4秒間、380のシールドを得る。,获得380点护盾，持续4秒。,獲得380點護盾，持續4秒。
+UNIT_lizardman,Lizardman,리자드맨,リザードマン,蜥蜴人,蜥蜴人
+UNIT_lizardman_SKILL,Spear Jab,창 찌르기,槍突き,长枪突刺,長槍突刺
+UNIT_lizardman_SKILL_DESC,Deal 220% ATK and Slow.,공격력의 220% 피해와 둔화.,攻撃力の220%のダメージとスロー。,造成220%攻击力的伤害并施加减速。,造成220%攻擊力的傷害並施加減速。
+UNIT_crocodile,Baby Croc,아기 악어,ちびワニ,小鳄鱼,小鱷魚
+UNIT_crocodile_SKILL,Chomp,앙 물기,がぶっ,啊呜一口,啊嗚一口
+UNIT_crocodile_SKILL_DESC,"180 damage, then heal 15% max HP.",180 피해 후 최대 체력의 15% 회복.,180ダメージを与え、最大HPの15%を回復。,造成180点伤害，然后回复15%最大生命值。,造成180點傷害，然後回復15%最大生命值。
+UNIT_slann,Slann Sage,리자드 슬란,スラン賢者,史兰贤者,史蘭賢者
+UNIT_slann_SKILL,Meditation Wave,명상 파동,瞑想の波動,冥想波动,冥想波動
+UNIT_slann_SKILL_DESC,340 magic damage within 2 hexes of the target.,대상 주변 2칸에 340 마법 피해.,対象の周囲2マスに340の魔法ダメージ。,对目标周围2格造成340点魔法伤害。,對目標周圍2格造成340點魔法傷害。
+UNIT_saurus,Saurus,리자드 사우루스,サウルス,蜥人战士,蜥人戰士
+UNIT_saurus_SKILL,Tail Sweep,꼬리 휩쓸기,しっぽなぎ払い,甩尾横扫,甩尾橫掃
+UNIT_saurus_SKILL_DESC,220% ATK to nearby enemies.,주변 적에게 공격력의 220% 피해.,周囲の敵に攻撃力の220%のダメージ。,对周围敌人造成220%攻击力的伤害。,對周圍敵人造成220%攻擊力的傷害。
+UNIT_kroxigor,Kroxigor,크록시고르,クロキシゴール,克洛西格,克洛西格
+UNIT_kroxigor_SKILL,Bog Slam,늪 내려찍기,沼たたきつけ,泥沼重击,泥沼重擊
+UNIT_kroxigor_SKILL_DESC,Stun nearby enemies for 1.5s and deal 250 damage.,"주변 적 1.5초 기절, 250 피해.",周囲の敵を1.5秒スタンさせ、250ダメージ。,使周围敌人眩晕1.5秒，并造成250点伤害。,使周圍敵人暈眩1.5秒，並造成250點傷害。
+UNIT_lizard_king,Lizard King,리자드 킹,リザードキング,蜥蜴王,蜥蜴王
+UNIT_lizard_king_SKILL,Royal Strike,왕의 일격,王の一撃,王之一击,王之一擊
+UNIT_lizard_king_SKILL_DESC,"Deal 450% ATK; on kill, refund 50% mana.","공격력의 450% 피해, 대상 처치 시 마나 50% 회복.",攻撃力の450%のダメージ。倒すとマナを50%回復。,造成450%攻击力的伤害；击杀目标时返还50%法力。,造成450%攻擊力的傷害；擊殺目標時返還50%法力。
 UNIT_wild_bot,Wild Bot,와일드 봇,ワイルドボット,百变机器人,百變機器人
 UNIT_wild_bot_SKILL,Mimic,흉내,ものまね,模仿,模仿
 UNIT_wild_bot_SKILL_DESC,Copies the skill of your most expensive ally at 70% power (alone: heals the weakest ally). Counts as any card in hands and adds +1 to your best suit synergy.,"가장 비싼 아군의 스킬을 70% 위력으로 따라 합니다(혼자면 가장 약한 아군 회복). 족보에서는 어떤 카드로든 취급되고, 가장 유리한 문양 시너지에 +1이 됩니다.",一番コストの高い味方のスキルを70%の威力でまねる（ひとりなら一番弱い味方を回復）。役ではどのカードにもなり、いちばん得な絵柄シナジーに+1。,以70%威力模仿费用最高的友军技能（独自时治疗最虚弱的友军）。在牌型中可当任意牌，并为最有利的花色羁绊+1。,以70%威力模仿費用最高的友軍技能（獨自時治療最虛弱的友軍）。在牌型中可當任意牌，並為最有利的花色羈絆+1。
-ROLE_tank,Tank,탱커,,,
-ROLE_fighter,Fighter,전사,,,
-ROLE_assassin,Assassin,암살자,,,
-ROLE_ranged,Ranged,원거리,,,
-ROLE_caster,Caster,마법사,,,
+ROLE_tank,Tank,탱커,タンク,坦克,坦克
+ROLE_fighter,Fighter,전사,ファイター,战士,戰士
+ROLE_assassin,Assassin,암살자,アサシン,刺客,刺客
+ROLE_ranged,Ranged,원거리,遠距離,远程,遠程
+ROLE_caster,Caster,마법사,魔法使い,法师,法師
 SECTOR_joker,Joker,조커,ジョーカー,小丑,小丑
 FX_MISS,Dodge!,회피!,回避!,闪避!,閃避!
 FX_REVIVE,Phase shift!,위상전이!,位相転移!,相位转移!,相位轉移!
