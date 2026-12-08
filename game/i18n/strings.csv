@@ -86,8 +86,8 @@ TRAIT_S_L3,"+65% ATK, +35% crit","공격력 +65%, 치명타 +35%",,,
 TRAIT_H,Vital,바이탈,バイタル,生机,生機
 TRAIT_H_DESC,Heart pets gain max HP and regenerate every second.,하트 유닛의 최대 체력이 증가하고 초당 체력을 회복합니다.,,,
 TRAIT_H_L1,"+200 HP, 1%/s regen","체력 +200, 초당 1% 회복",,,
-TRAIT_H_L2,"+380 HP, 2%/s regen","체력 +380, 초당 2% 회복",,,
-TRAIT_H_L3,"+650 HP, 3.5%/s regen","체력 +650, 초당 3.5% 회복",,,
+TRAIT_H_L2,"+380 HP, 1.5%/s regen","체력 +380, 초당 1.5% 회복",,,
+TRAIT_H_L3,"+650 HP, 2.5%/s regen","체력 +650, 초당 2.5% 회복",,,
 TRAIT_D,Prism,프리즘,プリズム,棱光,稜光
 TRAIT_D_DESC,Diamond pets gain skill power and mana.,다이아 유닛의 스킬 위력과 마나 회복이 증가합니다.,,,
 TRAIT_D_L1,"+20% skill power, +2 mana/s","스킬 위력 +20%, 초당 마나 +2",,,
@@ -352,7 +352,7 @@ BTN_CLOSE,Close,닫기,閉じる,关闭,關閉
 BTN_TITLE,Title,타이틀,タイトル,标题,標題
 TUT_SPEAKER,Wildy,와일디,ワイルディ,威尔迪,威爾迪
 TUT_WELCOME,"Hi! I'm Wildy. Gather Suitlings, build poker hands with their cards, and be the last one standing!","안녕! 난 와일디야. 슈틀링을 모아 그 카드로 포커 족보를 만들고, 끝까지 살아남으면 승리야!",やあ、ワイルディだよ！スートリングを集めてカードで役を作り、最後まで生き残れば勝ち！,嗨！我是威尔迪。收集花色灵，用它们的牌组成扑克牌型，坚持到最后就赢了！,嗨！我是威爾迪。收集花色靈，用牠們的牌組成撲克牌型，堅持到最後就贏了！
-TUT_DRAFT,The first round is the Shuffle Gate. Tap a Suitling in the panel below to take it home — its item comes too.,첫 판은 셔플 게이트야. 아래 칸에서 마음에 드는 슈틀링을 하나 눌러 데려와. 아이템도 같이 와.,最初はシャッフルゲート。下の枠から好きなスートリングをタップして連れていこう。アイテムも一緒だよ。,第一轮是洗牌之门。点一下下方格子里喜欢的花色灵，把它带走吧，道具也一起带走。,第一輪是洗牌之門。點一下下方格子裡喜歡的花色靈，把牠帶走吧，道具也一起帶走。
+TUT_DRAFT,The first round is the Shuffle Gate. Tap a Suitling on the field to take it home — the item next to its tag comes too.,첫 판은 셔플 게이트야. 가운데 모인 슈틀링 중 하나를 눌러 데려와. 이름표 옆 아이템도 같이 와.,最初はシャッフルゲート。真ん中のスートリングをタップして連れていこう。札の横のアイテムも一緒だよ。,第一轮是洗牌之门。点一下中间的花色灵把它带走吧，牌签旁的道具也一起带走。,第一輪是洗牌之門。點一下中間的花色靈把牠帶走吧，牌籤旁的道具也一起帶走。
 TUT_SHOP,This is the shop. Tap a card to spend chips and recruit that Suitling. Try buying one!,여기는 상점이야. 카드를 누르면 칩을 내고 슈틀링을 데려와. 하나 사 볼까?,ここはショップ。カードをタップするとチップを払って仲間にできるよ。1体買ってみよう！,这里是商店。点卡牌花费筹码招募花色灵。买一个试试！,這裡是商店。點卡牌花費籌碼招募花色靈。買一個試試！
 TUT_PLACE,Drag Suitlings from the bench onto the board. Only Suitlings on the board fight!,벤치의 슈틀링을 끌어서 보드 칸에 올려 봐. 보드 위에 선 슈틀링만 싸워!,ベンチのスートリングをボードへドラッグしよう。ボードの上にいる子だけが戦うよ！,把备战席上的花色灵拖到棋盘上。只有在棋盘上的才会战斗！,把備戰席上的花色靈拖到棋盤上。只有在棋盤上的才會戰鬥！
 TUT_HAND,"Each Suitling carries one card. The cards on your board form a poker hand: pair, two pair, three of a kind… the higher, the stronger.","슈틀링마다 카드가 한 장씩 있어. 보드 위 카드로 포커 족보가 만들어져. 원 페어, 투 페어, 트리플… 높을수록 강해져.",スートリングは1枚ずつカードを持ってる。ボード上のカードでポーカーの役ができるよ。ワンペア、ツーペア、スリーカード…高いほど強い！,每个花色灵都带着一张牌。棋盘上的牌会组成扑克牌型：一对、两对、三条……越高越强。,每隻花色靈都帶著一張牌。棋盤上的牌會組成撲克牌型：一對、兩對、三條……越高越強。

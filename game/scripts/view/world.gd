@@ -332,8 +332,8 @@ func _sync_draft() -> void:
 		for i in n:
 			var d: Dictionary = Game.draft[i]
 			var a := i / float(n) * TAU
-			# 아래쪽 고르기 패널에 앞줄이 가리지 않도록 고리를 납작하게, 살짝 뒤로
-			var pos := Vector3(cos(a) * 3.1, UNIT_Y, sin(a) * 1.75 - 0.75)
+			# 앞줄이 아래 상점에 가리지 않도록 고리를 납작하게, 살짝 뒤로
+			var pos := Vector3(cos(a) * 3.4, UNIT_Y, sin(a) * 2.0 - 0.55)
 			var v := _new_view("draft%d" % i, d.def, 1)
 			v.position = pos
 			v.target = pos

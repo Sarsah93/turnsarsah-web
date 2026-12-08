@@ -28,7 +28,6 @@ var inventory: HBoxContainer
 var unit_info: PanelContainer
 var combat_bar: HBoxContainer
 var modal: Control
-var draft_hint: PanelContainer
 # 튜토리얼이 가리킬 상점 하위 영역(상점을 다시 그릴 때마다 갱신)
 var shop_left: Control
 var shop_cards: Control
@@ -116,11 +115,6 @@ func _build_static() -> void:
 	unit_info.custom_minimum_size.x = 330
 	add_child(unit_info)
 
-	draft_hint = Style.panel(Color("#fff3c4"), 18)
-	draft_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	draft_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	draft_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	add_child(draft_hint)
 
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -249,7 +243,6 @@ func refresh() -> void:
 	_build_inventory()
 	_build_unit_info()
 	_build_modal()
-	_build_draft_hint()
 
 func _process(dt: float) -> void:
 	if Game.screen != "game" or Game.players.is_empty():
@@ -971,84 +964,6 @@ func _build_modal() -> void:
 		b.add_child(cv)
 		row.add_child(b)
 	v.add_child(row)
-
-func _build_draft_hint() -> void:
-	clear(draft_hint)
-	draft_hint.visible = Game.phase == "draft"
-	if not draft_hint.visible:
-		return
-	var me := Game.me()
-	var v := VBoxContainer.new()
-	var t := Style.label("🎁 " + tr("ROUND_DRAFT") + " — " + tr("LBL_DRAFT_HINT"), 17 if compact else 22, Style.INK)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_theme_constant_override("separation", 9 if compact else 11) # 빛 번짐이 옆 칸과 겹치지 않게
-	for i in Game.draft.size():
-		var d: Dictionary = Game.draft[i]
-		var by = d.taken_by
-		var cell := PanelContainer.new()
-		var ud: Dictionary = Defs.unit(d.def)
-		var bc := Color.html(Defs.COST_COLOR[ud.cost])
-		# 테두리: 기본 = 코스트색, 합성 = 금색, 바로 시너지 단계가 켜짐 = 특성색(굵게)
-		var glow: Array = _pick_glow(me, d.def) if by == null else []
-		var csb := Style.box(Color.WHITE if by == null else Color("#e8e0ee"), glow[0] if not glow.is_empty() else bc, 12, 5 if not glow.is_empty() else 3, 0)
-		if not glow.is_empty():
-			csb.set_content_margin_all(3)
-			csb.shadow_color = Color(glow[0], 0.75) # 바깥으로 번지는 빛 → 코스트 테두리와 구분
-			csb.shadow_size = 7
-			csb.shadow_offset = Vector2.ZERO
-		cell.add_theme_stylebox_override("panel", csb)
-		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 0)
-		# 윗줄: 숫자·문양 + 섹터 아이콘 (시너지가 맞으면 특성색 바탕)
-		var hits: Array = _synergy_hits(me, d.def) if by == null else []
-		var tr_row := HBoxContainer.new()
-		tr_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		tr_row.add_theme_constant_override("separation", 1)
-		var fs := 12 if compact else 14
-		var rank_txt: String = ("JK" if ud.suit == "W" else Defs.rank_label(ud.rank)) + Defs.SUIT_GLYPH[ud.suit]
-		tr_row.add_child(_tag_piece(rank_txt, Color.html(Defs.SUIT_COLOR[ud.suit]), ud.suit in hits, fs))
-		var sd: Dictionary = Defs.trait_def(ud.sector)
-		tr_row.add_child(_tag_piece(sd.icon, Color.html(sd.color), ud.sector in hits, fs))
-		cv.add_child(tr_row)
-		cv.add_child(thumb(d.def, 42 if compact else 54))
-		var ir := HBoxContainer.new()
-		ir.alignment = BoxContainer.ALIGNMENT_CENTER
-		ir.add_theme_constant_override("separation", 2)
-		ir.add_child(ItemIcon.make(d.item, 22 if compact else 28))
-		var cc := Style.chip("%d" % ud.cost, bc, 11 if compact else 13)
-		(cc.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_left = 5
-		(cc.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_right = 5
-		cc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		ir.add_child(cc)
-		if by != null:
-			ir.add_child(Style.label(Game.players[by].icon, 13 if compact else 15, Style.INK))
-		cv.add_child(ir)
-		cell.add_child(cv)
-		if by != null:
-			cell.modulate.a = 0.6
-		else:
-			# 패널 칸을 눌러도 바로 데려온다 (3D 유닛이 가려져도 고를 수 있게, 손가락 크기 표적)
-			cell.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-			_ignore_mouse(cv)
-			var idx := i
-			cell.gui_input.connect(func(e: InputEvent):
-				if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
-					cell.accept_event()
-					Game.pick_draft(idx))
-		row.add_child(cell)
-	v.add_child(row)
-	draft_hint.add_child(v)
-	draft_hint.reset_size()
-	draft_hint.position = Vector2((size.x - draft_hint.size.x) / 2, size.y - shop_h - 24 - draft_hint.size.y)
-
-func _ignore_mouse(c: Control) -> void:
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for ch in c.get_children():
-		if ch is Control:
-			_ignore_mouse(ch)
 
 # ───────────────────────── 배너 ─────────────────────────
 func show_banner(b: Dictionary) -> void:

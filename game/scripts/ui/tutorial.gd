@@ -102,7 +102,7 @@ func _units() -> int:
 func _main_steps() -> Array:
 	return [
 		{"key": "TUT_WELCOME", "phase": "draft", "target": Callable()},
-		{"key": "TUT_DRAFT", "phase": "draft", "target": func(): return _rect_of(hud.draft_hint),
+		{"key": "TUT_DRAFT", "phase": "draft", "target": _draft_rect,
 			"done": func(): return Game.draft.any(func(d): return d.taken_by == 0)},
 		{"key": "TUT_SHOP", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards),
 			"done": func(): return _units() > _mark or not _can_buy()},
@@ -129,7 +129,7 @@ func _tips() -> Array:
 		{"id": "loot", "key": "TIP_LOOT", "when": func(): return Game.phase == "planning" and not Game.me().items.is_empty(),
 			"target": func(): return _rect_of(hud.inventory)},
 		{"id": "draft", "key": "TIP_DRAFT", "when": func(): return Game.phase == "draft" and Game.stage >= 2,
-			"target": func(): return _rect_of(hud.draft_hint)},
+			"target": _draft_rect},
 	]
 
 func _enter_step() -> void:
@@ -336,6 +336,24 @@ func _rect_of(c: Control) -> Rect2:
 	return r
 
 ## 내 진영(보드 아래 4줄 + 대기석)을 화면에 투영한 사각형
+## 셔플 게이트: 아직 남은 3D 유닛들을 감싸는 영역
+func _draft_rect() -> Rect2:
+	if world == null or world.cam == null:
+		return Rect2()
+	var r := Rect2()
+	var first := true
+	for v in world.draft_views:
+		if not v.visible:
+			continue
+		for off in [Vector3.ZERO, Vector3(0, v.top_y(), 0)]:
+			var q: Vector2 = world.cam.unproject_position(v.global_position + off)
+			if first:
+				r = Rect2(q, Vector2.ZERO)
+				first = false
+			else:
+				r = r.expand(q)
+	return Rect2() if first else r.grow(24)
+
 func _board_rect() -> Rect2:
 	if world == null or world.cam == null:
 		return Rect2()
