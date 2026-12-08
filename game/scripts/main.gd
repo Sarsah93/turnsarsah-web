@@ -6,6 +6,7 @@ var ui_root: Control
 var overlay: Overlay
 var hud: Hud
 var screens: Screens
+var tutorial: Tutorial
 var tex: TexCache
 
 func _ready() -> void:
@@ -34,6 +35,10 @@ func _ready() -> void:
 	hud.world = world
 	world.hud = hud
 	ui_root.add_child(hud)
+	tutorial = Tutorial.new()
+	tutorial.hud = hud
+	tutorial.world = world
+	ui_root.add_child(tutorial)
 	screens = Screens.new()
 	screens.locale_requested.connect(set_locale)
 	ui_root.add_child(screens)
@@ -46,6 +51,8 @@ func _ready() -> void:
 		await Shots.apply(shot, self)
 	else:
 		_on_screen(Game.screen)
+	if OS.get_environment("TUT_SHOTS") != "":
+		add_child(load("res://scripts/dev/tut_run.gd").new())
 	if OS.get_environment("SNAP_OUT") != "":
 		add_child(load("res://scripts/dev/snap.gd").new())
 

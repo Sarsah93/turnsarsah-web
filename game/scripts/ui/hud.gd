@@ -22,6 +22,10 @@ var unit_info: PanelContainer
 var combat_bar: HBoxContainer
 var modal: Control
 var draft_hint: PanelContainer
+# 튜토리얼이 가리킬 상점 하위 영역(상점을 다시 그릴 때마다 갱신)
+var shop_left: Control
+var shop_cards: Control
+var shop_right: Control
 var banner_box: PanelContainer
 var tooltip: PanelContainer
 var _banner_t := 0.0
@@ -483,6 +487,7 @@ func _build_shop() -> void:
 	rb.tooltip_text = "D"
 	left.add_child(rb)
 	h.add_child(left)
+	shop_left = left
 	# 가운데: 카드 5장
 	var cards := HBoxContainer.new()
 	cards.add_theme_constant_override("separation", 10)
@@ -491,6 +496,7 @@ func _build_shop() -> void:
 	for i in me.shop.size():
 		cards.add_child(_shop_card(me, i))
 	h.add_child(cards)
+	shop_cards = cards
 	# 오른쪽: 골드·잠금·연승
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 150
@@ -508,6 +514,7 @@ func _build_shop() -> void:
 	elif st < -1:
 		right.add_child(Style.label("💧 " + tr("LBL_STREAK_LOSS") % -st, 15, Style.SKY))
 	h.add_child(right)
+	shop_right = right
 
 func _shop_card(me: Dictionary, i: int) -> Control:
 	var id = me.shop[i]

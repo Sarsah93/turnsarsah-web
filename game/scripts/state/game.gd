@@ -292,6 +292,9 @@ static func boss_board(b: Dictionary) -> Array:
 		out.append({"unit": make_unit(b.minions[i], 2 if b.stage >= 4 else 1, [], "m"), "hex": spots[i % spots.size()]})
 	return out
 
+## 시작 칩: 1-1 셔플 게이트에는 전투(수입)가 없어서 0이면 1-2에서 아무것도 못 산다
+const START_GOLD := 3
+
 func _make_player(idx: int) -> Dictionary:
 	var prof: Dictionary
 	if idx == 0:
@@ -302,7 +305,7 @@ func _make_player(idx: int) -> Dictionary:
 	bench.resize(Defs.BENCH_SIZE)
 	return {
 		"idx": idx, "name_key": prof.key, "icon": prof.icon, "color": prof.color, "human": idx == 0,
-		"hp": 100, "gold": 0, "level": 1, "xp": 0, "bench": bench, "board": [], "items": [], "augments": [],
+		"hp": 100, "gold": START_GOLD, "level": 1, "xp": 0, "bench": bench, "board": [], "items": [], "augments": [],
 		"streak": 0, "alive": true, "place": 0, "shop": [], "locked": false,
 		"favor_suit": Defs.SUITS[rng.randi_below(4)], "favor_sector": Defs.SECTORS[rng.randi_below(5)],
 		"last_hand": "", "overload": 0, "last_result": "",

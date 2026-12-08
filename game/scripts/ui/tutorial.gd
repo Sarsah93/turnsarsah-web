@@ -1,0 +1,353 @@
+# 첫 판 튜토리얼 + 상황별 한 번짜리 팁.
+# 실제 게임 진행을 따라가며 와일디가 말풍선으로 해당 UI를 짚어 준다.
+#  - "해 보기" 단계: 행동하면 저절로 다음으로(상점에서 사기, 보드에 올리기…)
+#  - "설명" 단계: [다음] 버튼
+# 화면을 막지 않는다(어두운 막은 그림일 뿐, 입력은 그대로 통과). 언제든 [건너뛰기].
+# 설명이 떠 있는 동안 준비 시간 타이머는 멈춘다.
+class_name Tutorial
+extends Control
+
+const CFG_PATH := "user://gapday.cfg"
+const HOLD_TIMER := 12.0
+
+var hud: Hud
+var world: World
+
+var active := false
+var _steps: Array = []
+var _i := 0
+var _tip := ""              # 지금 떠 있는 상황별 팁 id ("" = 없음)
+var _mark := 0              # 단계 시작 시점의 유닛 수 등
+var _t := 0.0
+var _bubble: PanelContainer
+var _text: Label
+var _who: Label
+var _next: Button
+var _skip: Button
+var _hole := Rect2()        # 강조 영역(없으면 size 0)
+var _dim := false
+var _shown_key := ""
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_bubble()
+	_steps = _main_steps()
+	Game.screen_changed.connect(_on_screen)
+
+# ───────────────────────── 저장 ─────────────────────────
+static func _cfg() -> ConfigFile:
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	return c
+
+static func seen(key: String) -> bool:
+	return bool(_cfg().get_value("tutorial", key, false))
+
+static func mark_seen(key: String) -> void:
+	var c := _cfg()
+	c.set_value("tutorial", key, true)
+	c.save(CFG_PATH)
+
+static func reset_all() -> void:
+	var c := _cfg()
+	if c.has_section("tutorial"):
+		c.erase_section("tutorial")
+	c.save(CFG_PATH)
+
+## 목업 촬영(SNAP_OUT) 중에는 기본으로 끔. --tutorial=1 이면 강제로 켬, 0 이면 끔.
+func _enabled() -> bool:
+	for a in OS.get_cmdline_user_args():
+		if a == "--tutorial=1":
+			return true
+		if a == "--tutorial=0":
+			return false
+	return OS.get_environment("SNAP_OUT") == ""
+
+func _forced() -> bool:
+	return "--tutorial=1" in OS.get_cmdline_user_args()
+
+# ───────────────────────── 시작 ─────────────────────────
+func _on_screen(s: String) -> void:
+	if s != "game":
+		_hide()
+		active = false
+		return
+	# 새 판의 첫 라운드(1-1 셔플 게이트)에서만 본 튜토리얼 시작
+	if Game.stage == 1 and Game.round == 1 and _enabled() and (_forced() or not seen("main")):
+		start()
+
+func start() -> void:
+	active = true
+	_i = 0
+	_tip = ""
+	_enter_step()
+
+func _can_buy() -> bool:
+	var me := Game.me()
+	for id in me.shop:
+		if id != null and Defs.unit(id).cost <= me.gold:
+			return true
+	return false
+
+func _units() -> int:
+	var me := Game.me()
+	var n: int = me.board.size()
+	for u in me.bench:
+		if u != null:
+			n += 1
+	return n
+
+# 단계 정의: phase = 보일 단계, target = 강조할 영역을 돌려주는 함수, done = 끝났는지(없으면 [다음] 버튼)
+func _main_steps() -> Array:
+	return [
+		{"key": "TUT_WELCOME", "phase": "draft", "target": Callable()},
+		{"key": "TUT_DRAFT", "phase": "draft", "target": func(): return _rect_of(hud.draft_hint),
+			"done": func(): return Game.draft.any(func(d): return d.taken_by == 0)},
+		{"key": "TUT_SHOP", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards),
+			"done": func(): return _units() > _mark or not _can_buy()},
+		{"key": "TUT_PLACE", "phase": "planning", "hold": true, "target": _board_rect,
+			"done": func(): return Game.me().board.size() >= mini(2, Game.me().level) and Game.me().board.size() > 0},
+		{"key": "TUT_HAND", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.hand_panel)},
+		{"key": "TUT_TRAITS", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.traits_panel)},
+		{"key": "TUT_FIGHT", "phase": "planning", "target": func(): return _rect_of(hud.tracker),
+			"done": func(): return Game.phase == "combat", "done_any_phase": true},
+		{"key": "TUT_COMBAT", "phase": "combat", "light": true, "target": Callable(),
+			"done": func(): return Game.phase != "combat", "done_any_phase": true},
+		{"key": "TUT_GOLD", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_right)},
+		{"key": "TUT_LEVEL", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_left)},
+		{"key": "TUT_STARS", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards)},
+		{"key": "TUT_PLAYERS", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.players_panel)},
+		{"key": "TUT_DONE", "phase": "planning", "hold": true, "target": Callable(), "last": true},
+	]
+
+# 상황별 팁: 본 튜토리얼이 끝난 뒤(또는 건너뛴 뒤) 처음 마주칠 때 한 번씩
+func _tips() -> Array:
+	return [
+		{"id": "augment", "key": "TIP_AUGMENT", "when": func(): return Game.phase == "augment"},
+		{"id": "boss", "key": "TIP_BOSS", "when": func(): return Game.phase == "planning" and Game.info.kind == "boss"},
+		{"id": "loot", "key": "TIP_LOOT", "when": func(): return Game.phase == "planning" and not Game.me().items.is_empty(),
+			"target": func(): return _rect_of(hud.inventory)},
+		{"id": "draft", "key": "TIP_DRAFT", "when": func(): return Game.phase == "draft" and Game.stage >= 2,
+			"target": func(): return _rect_of(hud.draft_hint)},
+	]
+
+func _enter_step() -> void:
+	_mark = _units()
+	_t = 0.0
+
+func _advance() -> void:
+	var st: Dictionary = _steps[_i]
+	if st.get("last", false):
+		_finish()
+		return
+	_i += 1
+	_enter_step()
+
+func _finish() -> void:
+	active = false
+	mark_seen("main")
+	_hide()
+
+func _skip_all() -> void:
+	# 본 튜토리얼과 팁 모두 그만
+	mark_seen("main")
+	for t in _tips():
+		mark_seen("tip_" + t.id)
+	active = false
+	_tip = ""
+	_hide()
+
+# ───────────────────────── 매 프레임 ─────────────────────────
+func _process(dt: float) -> void:
+	_t += dt
+	if Game.screen != "game" or not _enabled():
+		_hide()
+		return
+	if active:
+		_run_main()
+	else:
+		_run_tips()
+	queue_redraw()
+
+func _run_main() -> void:
+	var st: Dictionary = _steps[_i]
+	var done: Callable = st.get("done", Callable())
+	# 아직 그 단계(phase)가 아니면 기다림(기다리는 동안 기준 유닛 수를 계속 갱신: 셔플 게이트 유닛이 늦게 도착함).
+	# 단, '전투 시작'처럼 다른 단계로 넘어가는 것 자체가 끝인 단계는 여기서 끝 처리.
+	if Game.phase != st.phase:
+		if st.get("done_any_phase", false) and done.call():
+			_advance()
+			return
+		_mark = _units()
+		_hide()
+		return
+	if done.is_valid() and done.call():
+		_advance()
+		return
+	if st.get("hold", false):
+		Game.timer = maxf(Game.timer, HOLD_TIMER)
+	var tgt: Callable = st.target
+	_show(st.key, tgt.call() if tgt.is_valid() else Rect2(), not done.is_valid(), not st.get("light", false), st.get("last", false))
+
+func _run_tips() -> void:
+	if not _enabled():
+		return
+	if _tip != "":
+		var cur: Dictionary = {}
+		for t in _tips():
+			if t.id == _tip:
+				cur = t
+		if cur.is_empty() or not cur.when.call():
+			_tip = ""
+			_hide()
+			return
+		if Game.phase == "planning":
+			Game.timer = maxf(Game.timer, HOLD_TIMER)
+		var tg: Callable = cur.get("target", Callable())
+		_show(cur.key, tg.call() if tg.is_valid() else Rect2(), true, tg.is_valid(), false)
+		return
+	if not seen("main"):
+		return   # 본 튜토리얼을 아직 안 봤으면(이어하기 등) 팁은 보류
+	for t in _tips():
+		if not seen("tip_" + t.id) and t.when.call():
+			_tip = t.id
+			mark_seen("tip_" + t.id)
+			return
+
+# ───────────────────────── 말풍선 ─────────────────────────
+func _build_bubble() -> void:
+	_bubble = Style.panel(Style.PAPER, 20)
+	_bubble.mouse_filter = Control.MOUSE_FILTER_STOP
+	_bubble.custom_minimum_size.x = 440
+	_bubble.visible = false
+	add_child(_bubble)
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	_bubble.add_child(h)
+	var av := Style.chip("🤖", Color("#ffd6e8"), 30, Style.INK)
+	av.custom_minimum_size = Vector2(62, 62)
+	av.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	h.add_child(av)
+	var v := VBoxContainer.new()
+	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	v.add_theme_constant_override("separation", 6)
+	h.add_child(v)
+	_who = Style.label("", 16, Style.PINK)
+	v.add_child(_who)
+	_text = Style.label("", 19, Style.INK)
+	_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_text.custom_minimum_size.x = 340
+	v.add_child(_text)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_END
+	row.add_theme_constant_override("separation", 10)
+	_skip = Button.new()
+	_skip.flat = true
+	_skip.focus_mode = Control.FOCUS_NONE
+	_skip.add_theme_font_size_override("font_size", 15)
+	_skip.add_theme_color_override("font_color", Style.INK_SOFT)
+	_skip.add_theme_color_override("font_hover_color", Style.INK)
+	_skip.pressed.connect(_skip_all)
+	row.add_child(_skip)
+	_next = Style.button("", Style.PINK, 17, _on_next)
+	_next.custom_minimum_size = Vector2(110, 44)
+	row.add_child(_next)
+	v.add_child(row)
+
+func _on_next() -> void:
+	if active:
+		_advance()
+	else:
+		_tip = ""
+		_hide()
+
+func _show(key: String, hole: Rect2, with_next: bool, dim: bool, last: bool) -> void:
+	_hole = hole
+	_dim = dim
+	if _shown_key != key:
+		_shown_key = key
+		_text.text = tr(key)
+		_who.text = tr("TUT_SPEAKER")
+		_next.text = tr("BTN_TUT_START") if last else tr("BTN_NEXT")
+		_skip.text = tr("BTN_SKIP_TUTORIAL")
+		_bubble.reset_size()
+	_next.visible = with_next
+	_skip.visible = active or _tip != ""
+	_bubble.visible = true
+	_place_bubble()
+
+func _hide() -> void:
+	_bubble.visible = false
+	_hole = Rect2()
+	_dim = false
+	_shown_key = ""
+
+## 강조 영역을 가리지 않게: 아래 공간이 넓으면 아래, 아니면 위. 영역이 없으면 화면 위쪽 가운데.
+func _place_bubble() -> void:
+	_bubble.reset_size()
+	var bs := _bubble.size
+	var vs := size
+	var p := Vector2((vs.x - bs.x) / 2, vs.y * 0.16)
+	if not _dim and _hole.size.x == 0:
+		# 막 없이 띄우는 말(전투 중 등): 화면 가운데 위 배너를 가리지 않게 왼쪽 아래, 상점 위
+		p = Vector2(16, vs.y - Hud.SHOP_H - bs.y - 40)
+	elif _hole.size.x > 0:
+		var cx := clampf(_hole.get_center().x - bs.x / 2, 16, vs.x - bs.x - 16)
+		if _hole.position.y > bs.y + 40:
+			p = Vector2(cx, _hole.position.y - bs.y - 22)
+		elif vs.y - _hole.end.y > bs.y + 40:
+			p = Vector2(cx, _hole.end.y + 22)
+		else:
+			# 위아래 모두 좁으면 옆으로
+			var right_x := _hole.end.x + 22
+			p = Vector2(right_x if right_x + bs.x < vs.x else maxf(16, _hole.position.x - bs.x - 22), clampf(_hole.get_center().y - bs.y / 2, 16, vs.y - bs.y - 16))
+	_bubble.position = p.round()
+
+func _draw() -> void:
+	if not _bubble.visible:
+		return
+	var dim_col := Color(Style.INK, 0.42)
+	var vs := size
+	if _dim:
+		if _hole.size.x > 0:
+			var r := _hole.grow(8)
+			draw_rect(Rect2(0, 0, vs.x, r.position.y), dim_col)
+			draw_rect(Rect2(0, r.end.y, vs.x, vs.y - r.end.y), dim_col)
+			draw_rect(Rect2(0, r.position.y, r.position.x, r.size.y), dim_col)
+			draw_rect(Rect2(r.end.x, r.position.y, vs.x - r.end.x, r.size.y), dim_col)
+		else:
+			draw_rect(Rect2(Vector2.ZERO, vs), Color(Style.INK, 0.28))
+	if _hole.size.x > 0:
+		var pulse := 0.5 + 0.5 * sin(_t * 4.0)
+		var sb := StyleBoxFlat.new()
+		sb.draw_center = false
+		sb.border_color = Color(Style.GOLD, 0.75 + 0.25 * pulse)
+		sb.set_border_width_all(4)
+		sb.set_corner_radius_all(18)
+		draw_style_box(sb, _hole.grow(8 + pulse * 3))
+
+# ───────────────────────── 영역 ─────────────────────────
+func _rect_of(c: Control) -> Rect2:
+	if c == null or not is_instance_valid(c) or not c.is_visible_in_tree():
+		return Rect2()
+	var r := c.get_global_rect()
+	r.position -= get_global_rect().position
+	return r
+
+## 내 진영(보드 아래 4줄 + 대기석)을 화면에 투영한 사각형
+func _board_rect() -> Rect2:
+	if world == null or world.cam == null:
+		return Rect2()
+	var pts: Array[Vector2] = []
+	for r in [4, 7]:
+		for c in [0, 6]:
+			var w := Hex.cell_to_world(Vector2i(c, r))
+			pts.append(world.cam.unproject_position(Vector3(w.x, 0.1, w.y)))
+	for i in [0, Defs.BENCH_SIZE - 1]:
+		var b := Hex.bench_to_world(i)
+		pts.append(world.cam.unproject_position(Vector3(b.x, 0.3, b.y)))
+	var r := Rect2(pts[0], Vector2.ZERO)
+	for q in pts:
+		r = r.expand(q)
+	return r.grow(30)
