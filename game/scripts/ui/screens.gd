@@ -10,6 +10,10 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
+## 이 화면이 쓸 수 있는 크기(안전 영역 안쪽)
+func _area() -> Vector2:
+	return size if size.x > 0 and size.y > 0 else get_viewport_rect().size
+
 func show_screen(s: String) -> void:
 	Hud.clear(self)
 	visible = s != "game"
@@ -20,7 +24,7 @@ func show_screen(s: String) -> void:
 
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
-	var vp := get_viewport_rect().size
+	var vp := _area()
 	var logo := GapdayLogo.new(112)
 	add_child(logo)
 	logo.reset_size()
@@ -39,8 +43,9 @@ func _title() -> void:
 	shade.texture = gt
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.position = Vector2(0, vp.y * 0.6)
-	shade.size = Vector2(vp.x, vp.y * 0.4)
+	# 그늘은 안전 영역 밖(노치 쪽)까지 화면 끝에서 끝으로
+	shade.position = Vector2(-offset_left, vp.y * 0.6)
+	shade.size = Vector2(get_viewport_rect().size.x, vp.y * 0.4 - offset_bottom)
 	add_child(shade)
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 2)
@@ -163,12 +168,12 @@ func _map() -> void:
 		row.add_child(b)
 	add_child(row)
 	row.reset_size()
-	var vs := get_viewport_rect().size
+	var vs := _area()
 	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - 34)
 
 func _result() -> void:
 	var me := Game.me()
-	var vs := get_viewport_rect().size
+	var vs := _area()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	var first: bool = me.place == 1

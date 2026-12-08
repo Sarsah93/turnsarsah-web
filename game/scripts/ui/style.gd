@@ -21,14 +21,17 @@ static func font() -> Font:
 		return _font
 	var jua: FontFile = load("res://assets/fonts/Jua-Regular.ttf")
 	var fredoka: FontFile = load("res://assets/fonts/Fredoka.ttf")
+	# 기호(→ ✕ ♠ 등)와 이모지는 웹/일부 기기에 시스템 글꼴이 없으므로 게임에 쓰는 글자만 담은 작은 글꼴을 함께 넣는다.
+	var sym: FontFile = load("res://assets/fonts/Symbols-DejaVuSubset.ttf")
+	var emoji: FontFile = load("res://assets/fonts/NotoColorEmoji-Subset.ttf")
 	var f := FontVariation.new()
 	if loc.begins_with("en"):
 		f.base_font = fredoka
-		f.variation_opentype = {"wght": 600}
-		f.fallbacks = [jua]
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600} # 문자열 키는 무시됨 → 태그 정수로
+		f.fallbacks = [jua, sym, emoji]
 	else:
 		f.base_font = jua
-		f.fallbacks = [fredoka]
+		f.fallbacks = [fredoka, sym, emoji]
 	_font = f
 	_font_locale = loc
 	return f

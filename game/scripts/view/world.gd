@@ -327,6 +327,7 @@ func _sync_draft() -> void:
 			draft_views.append(v)
 			var orb := Label3D.new()
 			orb.text = Defs.item_def(d.item).icon
+			orb.font = Style.font()
 			orb.font_size = 72
 			orb.pixel_size = 0.006
 			orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED

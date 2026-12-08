@@ -36,6 +36,8 @@ func _ready() -> void:
 	screens.locale_requested.connect(set_locale)
 	ui_root.add_child(screens)
 	Game.screen_changed.connect(_on_screen)
+	get_viewport().size_changed.connect(_on_resized)
+	_apply_safe_area()
 	var shot := _arg("shot")
 	if shot != "":
 		await get_tree().process_frame
@@ -69,6 +71,48 @@ func set_locale(loc: String) -> void:
 	ui_root.theme = Style.make_theme()
 	_on_screen(Game.screen)
 	Game.changed.emit()
+
+# ───── 화면 꽉 채우기 ─────
+# 캔버스는 stretch=canvas_items + aspect=expand: 1600x900을 최소로 두고 긴 쪽으로 늘어남(검은 띠 없음).
+# 노치/펀치홀/홈바가 있는 기기는 safe area 만큼 UI(HUD·화면)만 안쪽으로 들이고, 3D 배경은 끝까지 그린다.
+var _resize_pending := false
+
+func _on_resized() -> void:
+	if _resize_pending:
+		return
+	_resize_pending = true
+	await get_tree().process_frame
+	_resize_pending = false
+	_apply_safe_area()
+	if Game.screen != "game":
+		screens.show_screen(Game.screen) # 타이틀/지도/결과는 크기에 맞춰 다시 배치
+
+## 안전 영역 여백(캔버스 단위): 왼·위·오른·아래. 테스트용으로 --safe=l,t,r,b (캔버스 px) 지정 가능.
+func safe_insets() -> Array[float]:
+	var forced := _arg("safe")
+	if forced != "":
+		var parts := forced.split(",")
+		if parts.size() == 4:
+			return [parts[0].to_float(), parts[1].to_float(), parts[2].to_float(), parts[3].to_float()]
+	var none: Array[float] = [0.0, 0.0, 0.0, 0.0]
+	if not OS.has_feature("mobile"):
+		return none
+	var win := Vector2(DisplayServer.window_get_size())
+	var safe := Rect2(DisplayServer.get_display_safe_area())
+	var canvas := ui_root.get_viewport_rect().size
+	if win.x <= 0 or win.y <= 0 or safe.size.x <= 0 or safe.size.y <= 0:
+		return none
+	var k := canvas / win
+	return [maxf(0, safe.position.x * k.x), maxf(0, safe.position.y * k.y),
+		maxf(0, (win.x - safe.end.x) * k.x), maxf(0, (win.y - safe.end.y) * k.y)]
+
+func _apply_safe_area() -> void:
+	var ins := safe_insets()
+	for c: Control in [hud, screens]:
+		c.offset_left = ins[0]
+		c.offset_top = ins[1]
+		c.offset_right = -ins[2]
+		c.offset_bottom = -ins[3]
 
 func _on_screen(s: String) -> void:
 	world.set_mode(s)

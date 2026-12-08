@@ -372,7 +372,7 @@ func pin_trait_tip(id: String) -> void:
 	_show_trait_tip(id, lv)
 	_tip_pinned = true
 	await get_tree().process_frame
-	tooltip.position = Vector2(left_col.position.x + SIDE_W + 26, traits_panel.global_position.y + 40)
+	tooltip.position = Vector2(left_col.position.x + SIDE_W + 26, traits_panel.global_position.y - global_position.y + 40)
 
 func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 	var v := VBoxContainer.new()

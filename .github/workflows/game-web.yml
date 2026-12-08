@@ -1,0 +1,61 @@
+# Godot 게임: 웹 빌드 → GitHub Pages (폰 브라우저/PC의 F12 기기 모드로 바로 테스트)
+# 최초 1회 저장소 설정 필요:
+#   1) Settings → Pages → Build and deployment → Source: "GitHub Actions"
+#   2) Settings → Environments → github-pages → Deployment branches 에 이 작업 브랜치 추가(또는 No restriction)
+# 설정 전이라도 build 작업은 돌고, Actions 실행 결과 → Artifacts 에서 웹 빌드 zip을 받을 수 있습니다.
+name: game-web
+on:
+  push:
+    paths: ['game/**', '.github/workflows/game-web.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: game-web-pages
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      GODOT_VERSION: 4.7.2
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/cache@v4
+        with:
+          path: build/.tools
+          key: godot-${{ env.GODOT_VERSION }}-linux-v1
+      - name: Godot 설치
+        run: |
+          mkdir -p build/.tools
+          if [ ! -x build/.tools/godot ]; then
+            curl -fL --retry 3 -o /tmp/g.zip "https://github.com/godotengine/godot/releases/download/${GODOT_VERSION}-stable/Godot_v${GODOT_VERSION}-stable_linux.x86_64.zip"
+            unzip -q /tmp/g.zip -d build/.tools
+            mv build/.tools/Godot_v*_linux.x86_64 build/.tools/godot
+          fi
+          echo "GODOT=$PWD/build/.tools/godot" >> "$GITHUB_ENV"
+      - name: 에셋 import
+        run: timeout 300 "$GODOT" --headless --path game --import || true
+      - name: 로직 테스트
+        run: |
+          timeout 300 "$GODOT" --headless --path game res://tests/test_main.tscn | tee test.log
+          grep -q "ALL PASS" test.log
+      - name: 웹 내보내기
+        run: game/tools/export_web.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gapday-web
+          path: build/web
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: build/web
+  deploy:
+    needs: build
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

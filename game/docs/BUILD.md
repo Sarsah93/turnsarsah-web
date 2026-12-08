@@ -1,4 +1,4 @@
-# 빌드 가이드 — 안드로이드 · iOS
+# 빌드 가이드 — 웹 · 안드로이드 · iOS
 
 > 이 컨테이너에서 실제로 확인한 것: **안드로이드 디버그 APK 생성·서명 성공**(arm64, 약 33MB), **리눅스에서 iOS용 Xcode 프로젝트 생성 성공**.
 > 아직 못 한 것: 실제 폰에서 실행(기기 없음), 맥에서 Xcode 빌드(맥 없음 → GitHub Actions 맥 서버로 자동 확인하도록 설정해 둠).
@@ -69,6 +69,15 @@ game/tools/ios/mac_setup.sh <팀ID 10자리>
 GitHub Actions의 `gapday-ios-xcode-project.zip`을 받아 풀고 `ios/gapday.xcodeproj`를 열어도 됩니다(위 1~3 동일).
 
 ---
+
+## W. 웹(브라우저) — 폰 화면 테스트용
+- 내 PC: `game/tools/export_web.sh serve` → http://localhost:8060 (크롬 F12 → 기기 모드 → 가로로 회전)
+- 자동 배포: `.github/workflows/game-web.yml` 이 GitHub Pages로 올립니다. 최초 1회 설정:
+  1. 저장소 Settings → Pages → Source: **GitHub Actions**
+  2. Settings → Environments → **github-pages** → Deployment branches에 작업 브랜치 추가
+  3. Actions → game-web → Run workflow (또는 다음 push) → 주소: `https://sarsah93.github.io/turnsarsah-web/`
+- 스레드 없는 템플릿(`web_nothreads`)이라 특별한 서버 헤더 없이 어디서나 실행됩니다. 세로로 들면 "가로로 돌려 주세요" 안내가 뜹니다.
+- 용량: 약 45MB(대부분 엔진 wasm). Pages가 gzip으로 보내 실제 전송은 약 15MB.
 
 ## 3. 버전·식별자 (출시 전 확정 필요)
 | 항목 | 현재 값 | 비고 |
