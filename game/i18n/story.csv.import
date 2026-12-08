@@ -6,10 +6,10 @@ uid="uid://gtpc8tpotdcx"
 
 [deps]
 
-files=["res://i18n/story.en.translation", "res://i18n/story.ko.translation"]
+files=["res://i18n/story.en.translation", "res://i18n/story.ko.translation", "res://i18n/story.ja.translation", "res://i18n/story.zh_CN.translation", "res://i18n/story.zh_TW.translation"]
 
 source_file="res://i18n/story.csv"
-dest_files=["res://i18n/story.en.translation", "res://i18n/story.ko.translation"]
+dest_files=["res://i18n/story.en.translation", "res://i18n/story.ko.translation", "res://i18n/story.ja.translation", "res://i18n/story.zh_CN.translation", "res://i18n/story.zh_TW.translation"]
 
 [params]
 

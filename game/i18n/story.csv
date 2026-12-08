@@ -1,246 +1,246 @@
-keys,en,ko
-LBL_STORY,Expedition,원정
-NAME_WILDY,Wildy,와일디
-LBL_LIVES,Lives,목숨
-LBL_PUZZLE_SLOTS,Team %d / %d,출전 %d / %d
-GOAL_CLEAR,Clear the stage,스테이지 클리어
-GOAL_TRAIT,Win with %s (%d) active,%s %d 시너지 켜고 이기기
-GOAL_HAND,Win with %s or better,%s 이상 족보로 이기기
-GOAL_SURVIVE,Win with %d+ pets standing,%d명 이상 살아남아 이기기
-GOAL_FAST,Win within %d seconds,%d초 안에 이기기
-GOAL_SUIT,Win with %s ×%d or more on board,%s 유닛 %d명 이상 출전해 이기기
-GOAL_USE,Win with %s on the board,%s 출전시켜 이기기
-GOAL_NO_LOSS,Don't lose a single round,한 판도 지지 않기
-GOAL_LIVES,Lose %d round or fewer,%d판 이하로 지기
-MSG_NO_SELL_PUZZLE,Puzzles use a fixed team: no selling,퍼즐에서는 친구를 팔 수 없어요
-STORY_ROUND,Round %d / %d,%d / %d 판
-STORY_KIND_puzzle,Puzzle,퍼즐
-STORY_KIND_event,Event,이벤트
-STORY_KIND_run,Short run · 5 rounds,짧은 런 · 5판
-STORY_KIND_boss,Boss battle,보스전
-STORY_KIND_final,Final table,최종전
-BTN_SKIP,Skip,건너뛰기
-BTN_STORY_START,Start,시작
-BTN_CONTINUE,Continue,이어하기
-BTN_RESTART,Start over,처음부터
-BTN_NEXT_STAGE,Next stage,다음 스테이지
-BTN_RETRY,Try again,다시 하기
-BTN_STORY_MAP,Expedition map,원정 지도
-MSG_STAGE_CLEAR,Stage clear!,스테이지 클리어!
-MSG_STAGE_FAIL,So close…,아쉬워요…
-MSG_STAGE_FAIL_SUB,Try a different team or layout!,조합이나 배치를 바꿔 다시 도전해 봐요!
-LBL_NEW_FRIENDS,New friends joined!,새 친구 합류!
-LBL_NEW_RECORD,New best!,새 기록!
-LBL_STAGE_LOCKED,Clear the previous stage to open,앞 스테이지를 깨면 열려요
-LBL_CHAPTER_LOCKED,Beat the previous chapter's boss to open,앞 장의 보스를 이기면 열려요
-LBL_REWARD,Reward,보상
-LBL_CHAPTER,Chapter %d,%d장
-LBL_FINAL_CHAPTER,Final chapter,마지막 장
-LBL_STORY_UNITS,Story pets %d / %d,스토리 친구 %d / %d
-LBL_STORY_GOALS,Star goals,별 목표
-LBL_SAVED_RUN,Saved at round %d,%d판에서 저장됨
-STORY_ENDING,The next thirteen years will be dealt by your hand.,다음 13년의 패는 당신의 손으로 정해집니다.
-STORY_THE_END,Thanks for playing the Expedition!,원정을 끝까지 함께해 줘서 고마워요!
-CH_1_TITLE,The Heart Ban,하트 금지령
-CH_1_DESC,The Goblin Lord has banned ♥ pets from the Shuffle. Find the hidden hearts and bring them home.,고블린 로드가 ♥ 슈틀링의 셔플 참가를 금지했어요. 숨어 버린 하트 친구들을 찾아 데려와요.
-CH_2_TITLE,The Veiled Hand,가려진 패
-CH_2_DESC,The Sphinx has drawn a veil over the desert. Hands only show half their power here.,스핑크스가 사막에 암막을 쳤어요. 여기서는 족보가 반쯤만 보여요.
-CH_3_TITLE,The Silent Drum,멈춘 북
-CH_3_DESC,"The great drum has stopped, and the High-Orc Lord is rampaging to wake the forest alone.","숲의 큰북이 멈추자, 하이오크 로드가 혼자서 숲을 깨우겠다며 날뛰고 있어요."
-CH_4_TITLE,The Echo Child,메아리에 갇힌 아이
-CH_4_DESC,"Every sound in the cave echoes twice. Somewhere deep inside, a baby is hiding.",동굴의 모든 소리가 두 번씩 울려요. 저 깊은 곳 어딘가에 아기가 숨어 있어요.
-CH_5_TITLE,The Hardened Mire,굳어 버린 늪
-CH_5_DESC,The Lizard King has set the swamp into mud so no one can reach the Table.,리자드 킹이 늪을 진흙으로 굳혀 아무도 테이블에 가지 못하게 막았어요.
-CH_6_TITLE,The Joker's Seat,조커의 자리
-CH_6_NAME,The Grand Table,커다란 테이블
-CH_6_DESC,All five lands are gathered. One card is still missing from the deck.,다섯 땅이 모두 모였어요. 덱에는 아직 한 장이 비어 있어요.
-STG_c1s1,Toy Sword Ruckus,장난감 칼 소동
-STG_c1s1_DESC,Goblin kids are waving toy swords at everyone. Calm them down!,꼬마 고블린들이 장난감 칼을 휘두르며 소란을 피워요. 진정시켜 줘요!
-STG_c1s1_HINT,Only 4 can go out. Pets of the same suit power each other up: try two ♦.,4명만 나갈 수 있어요. 같은 문양 둘이 모이면 시너지가 켜져요. ♦ 두 명을 써 봐요.
-STG_c1s2,The Hidden Hearts,숨은 하트들
-STG_c1s2_DESC,Hobgoblin and Troll are hiding from the patrol. Protect them!,홉고블린과 트롤이 순찰대를 피해 숨어 있어요. 지켜 줘요!
-STG_c1s2_HINT,"Tanks in front, ranged pets behind. Two ♥ together heal over time.","튼튼한 친구는 앞줄, 원거리 친구는 뒷줄. ♥ 둘이 모이면 체력이 차올라요."
-STG_c1s3,Goblin Festival Shuffle,고블린 축제 셔플
-STG_c1s3_DESC,"Five rounds of festival Shuffle. Buy, merge, and build your team!","다섯 판짜리 축제 셔플이에요. 사고, 합성하고, 팀을 키워요!"
-STG_c1s3_HINT,Two copies of the same pet merge into a stronger one.,같은 친구 두 장이 모이면 별이 올라 더 강해져요.
-STG_c1s4,Goblin Lord,고블린 로드
-STG_c1s4_DESC,The Goblin Lord bans ♥ from your hand. Show him what kindness can do.,고블린 로드는 ♥를 족보에서 빼 버려요. 다정함의 힘을 보여 줘요.
-STG_c1s4_HINT,"♥ pets don't count toward your hand here, but they still fight!","여기서 ♥는 족보에 안 들어가지만, 싸움은 똑같이 해요!"
-STG_c2s1,Mirage Road,신기루 길
-STG_c2s1_DESC,The road shifts with every step. Only a straight line will get you through.,"걸을 때마다 길이 바뀌어요. 곧은 길, 스트레이트만이 길을 열어요."
-STG_c2s1_HINT,Pick 5 pets whose numbers run in a row (like 2-3-4-5-6) for a Straight.,숫자가 이어지는 5명(예: 2·3·4·5·6)을 고르면 스트레이트예요.
-STG_c2s2,Sandcastle Watch,모래성 지키기
-STG_c2s2_DESC,Sneaky assassins are diving for the Sand Golem's castle. Hold the line!,날쌘 자객들이 모래 골렘의 성으로 뛰어들어요. 버텨 줘요!
-STG_c2s2_HINT,Assassins leap to your back row. Keep the fragile pets surrounded.,자객은 뒷줄로 뛰어들어요. 약한 친구는 튼튼한 친구로 둘러싸요.
-STG_c2s3,Sunset Shuffle,해 질 녘 셔플
-STG_c2s3_DESC,"As the sundial's shadow grows long, the desert Shuffle begins.","해시계 그림자가 길어지면, 사막의 셔플이 시작돼요."
-STG_c2s3_HINT,Desert pets poison on hit. Pairs of the same number make a Pair!,사막 친구는 공격에 독을 묻혀요. 같은 숫자 둘이면 원 페어!
-STG_c2s4,The Sphinx,스핑크스
-STG_c2s4_DESC,The Sphinx veils every hand: bonuses are halved. Answer her riddle.,스핑크스의 암막 아래에선 족보 보너스가 절반이에요. 수수께끼에 답해요.
-STG_c2s4_HINT,"Hands only give half their bonus here, so raw strength matters more.","족보 보너스가 반이라, 별과 아이템이 더 중요해요."
-STG_c3s1,Headbutt Practice,박치기 수련
-STG_c3s1_DESC,Baby Orc wants to train with you. Show it what teamwork looks like!,아기 오크가 같이 수련하재요. 팀워크가 뭔지 보여 줘요!
-STG_c3s1_HINT,Two pairs of matching numbers make a Two Pair. Look at the 2s and 3s.,같은 숫자 두 쌍이면 투 페어. 2와 3을 살펴봐요.
-STG_c3s2,Rescue the Drummer,북잡이 구출
-STG_c3s2_DESC,The Orc Drummer is surrounded by assassins. Strike fast!,오크 북잡이가 자객들에게 둘러싸였어요. 빨리 구해요!
-STG_c3s2_HINT,Forest pets heal from the damage they deal. Four of them together hit hard.,숲 친구는 준 피해만큼 체력을 회복해요. 넷이 모이면 더 세져요.
-STG_c3s3,Drumbeat Festival,북소리 축제
-STG_c3s3_DESC,Every beat of the drum brings a new challenger.,북이 울릴 때마다 새 도전자가 나타나요.
-STG_c3s3_HINT,Lock the shop to keep cards you want for next round.,다음 판에 사고 싶은 카드는 상점을 잠가 두세요.
-STG_c3s4,High-Orc Lord,하이오크 로드
-STG_c3s4_DESC,"Below half health, the High-Orc Lord goes berserk. Bring the Drummer!",체력이 반 아래로 떨어지면 하이오크 로드가 폭주해요. 북잡이와 함께 가요!
-STG_c3s4_HINT,The Drummer's rally speeds up nearby friends.,북잡이의 응원은 주변 친구들을 빠르게 해요.
-STG_c4s1,Bat Guide,박쥐 길잡이
-STG_c4s1_DESC,It's pitch dark. You can't see the enemy until the fight begins.,칠흑같이 어두워요. 싸움이 시작되기 전엔 상대가 보이지 않아요.
-STG_c4s1_HINT,Cave pets may echo their attacks. Four of them echo more often.,동굴 친구는 공격이 메아리로 한 번 더 울려요. 넷이 모이면 더 자주요.
-STG_c4s2,Crystal Gate,수정 문
-STG_c4s2_DESC,The Crystal Golem only opens the gate for a Three of a Kind.,크리스탈 골렘은 트리플을 보여 줘야 문을 열어 준대요.
-STG_c4s2_HINT,Three pets with the same number make Three of a Kind. Look for the 2s!,같은 숫자 셋이면 트리플. 2를 찾아봐요!
-STG_c4s3,Crystal Shuffle,수정 셔플
-STG_c4s3_DESC,Crystals glitter as the cave Shuffle begins.,수정이 반짝이며 동굴의 셔플이 시작돼요.
-STG_c4s3_HINT,Spend gold on levels to field more pets.,골드로 레벨을 올리면 더 많은 친구를 내보낼 수 있어요.
-STG_c4s4,Baby Hydra,아기 히드라
-STG_c4s4_DESC,"Every enemy hit may echo. Three heads, three opinions, one lonely baby.","적의 공격이 메아리로 다시 울려요. 머리 셋, 생각 셋, 외로운 아기 하나."
-STG_c4s4_HINT,Echoed hits add up. Bring tough front-liners.,메아리 공격이 쌓여요. 튼튼한 앞줄을 세워요.
-STG_c5s1,Snapping Bridge,늑대거북 다리
-STG_c5s1_DESC,The Snapping Turtle will only carry a team that matches perfectly.,늑대거북은 완벽하게 맞춘 팀만 등에 태워 준대요.
-STG_c5s1_HINT,"Five of the same suit make a Flush. In a row, too? Straight Flush!",같은 문양 다섯이면 플러시. 숫자까지 이어지면 스트레이트 플러시!
-STG_c5s2,Slann's Meditation,슬란의 명상
-STG_c5s2_DESC,Slann has seen a vision of the last era. Keep its meditation safe.,리자드 슬란이 지난 시대의 환상을 보았대요. 명상을 지켜 줘요.
-STG_c5s2_HINT,Swamp pets slow enemies they hit.,늪 친구는 때린 적을 느리게 해요.
-STG_c5s3,Misty Shuffle,안개 셔플
-STG_c5s3_DESC,"Through the mist, the swamp Shuffle begins.",안개 속에서 늪의 셔플이 시작돼요.
-STG_c5s3_HINT,Items from wins can be dragged onto pets.,이기면 받는 아이템은 친구에게 끌어다 끼워요.
-STG_c5s4,Lizard King,리자드 킹
-STG_c5s4_DESC,The mud binds two of your pets for 3 seconds. Face the last witness.,진흙이 친구 둘을 3초 동안 묶어요. 마지막 목격자와 마주해요.
-STG_c5s4_HINT,Two random pets start stuck. Spread your strength!,무작위 두 명이 묶인 채 시작해요. 힘을 고루 나눠요!
-STG_c6s1,Hand of Memories,기억의 패
-STG_c6s1_DESC,All the hands of the last era rise from the Table. Deal the next one.,지난 시대의 패들이 테이블에서 일어났어요. 다음 패를 나눠 줘요.
-STG_c6s1_HINT,The Joker can become any card. Aces and Kings…,조커는 어떤 카드든 될 수 있어요. 에이스와 킹이 있다면…
-ST_prologue_1,"Every thirteen years, a day slips in that no calendar remembers: the Gapday.","13년마다, 어느 달력에도 적혀 있지 않은 하루가 끼어들어요. 갭데이, 틈새의 날이에요."
-ST_prologue_2,"On that day the Grand Table opens in the sky, and the hands for the next era are dealt… But this time, the Table never opened.","그날 하늘에는 커다란 테이블이 펼쳐지고, 다음 시대의 패가 나눠져요. 그런데 이번엔… 테이블이 열리지 않았어요."
-ST_prologue_3,"Hi! I'm Wildy, the Table's helper bot! You're the new apprentice dealer, right?","안녕! 나는 테이블의 조수 로봇, 와일디야! 네가 새로 온 견습 딜러지?"
-ST_prologue_4,The last hand of the old era was a Misdeal. The cards scattered across the five lands!,지난 시대의 마지막 패가 '잘못 돌려진 패'였어. 카드가 다섯 땅으로 흩어져 버렸지!
-ST_prologue_5,"If we don't gather them before the Gapday ends, nobody gets a hand for the next thirteen years! Let's go!","갭데이가 끝나기 전에 다시 모으지 않으면, 다음 13년 동안 아무도 패를 못 받아! 가자!"
-ST_c1s1_pre_1,"First stop, Greenfelt! …Huh? Why are the goblin kids so worked up?",첫 번째는 그린펠트 초원! …어? 꼬마 고블린들이 왜 저렇게 흥분했지?
-ST_c1s1_pre_2,Lord says hearts are banned! No ♥ allowed! Hyaa!,로드님이 하트는 금지래! ♥는 안 돼! 이얏!
-ST_c1s1_pre_3,"Toy swords or not, let's calm them down. Pick four friends!",장난감 칼이라도 일단 진정시키자. 친구 넷을 골라 줘!
-ST_c1s1_post_1,Hic… We just wanted to play Shuffle too…,히잉… 우리도 셔플하고 싶었을 뿐인데…
-ST_c1s1_post_2,"A ban on hearts, huh? Let's go find out why.",하트 금지령이라… 무슨 사연인지 알아보자.
-ST_c1s2_pre_1,"Psst! Over there, behind the haystack!","쉿! 저기, 건초 더미 뒤에!"
-ST_c1s2_pre_2,…Are you here to drive us out? We're just hiding.,…우리를 쫓아내러 왔어? 우린 그냥 숨어 있을 뿐이야.
-ST_c1s2_pre_3,Hob holds the pot-lid shield better than anyone. I just… heal everyone.,홉은 냄비 방패를 누구보다 잘 들어. 난… 그냥 다들 낫게 해 줄 뿐이고.
-ST_c1s2_pre_4,The patrol's coming! Let's fight together. Your hearts are exactly what we need!,순찰대가 온다! 같이 싸우자. 너희 하트가 꼭 필요해!
-ST_c1s2_post_1,We… won? Even with hearts?,우리가… 이겼어? 하트인데도?
-ST_c1s2_post_2,Because of hearts. Let's go tell the Lord.,하트라서 이긴 거야. 로드님한테 말하러 가자.
-ST_c1s2_post_3,Hobgoblin and Troll joined us! Now you can buy them in the shop.,홉고블린과 트롤이 합류했어! 이제 상점에서도 만날 수 있어.
-ST_c1s3_pre_1,"The goblin village throws a festival Shuffle every Gapday. Five rounds, three lives.","고블린 마을은 갭데이마다 축제 셔플을 열어요. 다섯 판, 목숨은 셋."
-ST_c1s3_pre_2,"This time you'll have a shop! Buy friends, merge two of a kind, and build up!","이번엔 상점이 있어! 친구를 사고, 같은 친구 둘을 합쳐서 키워 보자!"
-ST_c1s3_post_1,Festival champion! The Lord's tent is just ahead.,축제 우승이다! 로드님 천막이 바로 앞이야.
-ST_c1s3_post_2,Lord… looked sad when he banned the hearts. Please talk to him.,로드님… 하트를 금지할 때 슬퍼 보였어. 꼭 얘기해 줘.
-ST_c1s4_pre_1,"So you're the one bringing the hearts back. Kindness is a weakness, dealer.","하트를 다시 데려온 게 너구나. 다정함은 약점이야, 딜러."
-ST_c1s4_pre_2,Why do you think that?,왜 그렇게 생각해?
-ST_c1s4_pre_3,"Last era, my band lost because we stopped to protect a hurt friend. Never again!","지난 시대, 우리 무리는 다친 친구를 감싸다 졌어. 다시는 그런 일 없어!"
-ST_c1s4_pre_4,"…But Lord, it was our hearts that kept the band together after that.","…하지만 로드님, 그 뒤로 무리를 지켜 온 건 우리 하트였어요."
-ST_c1s4_post_1,…Hmph. The pot-lid shield is best held by Hob anyway.,…흥. 냄비 방패는 홉이 제일 잘 들지.
-ST_c1s4_post_2,"Welcome back, Lord.","다녀오셨어요, 로드님."
-ST_c1s4_post_3,"The heart ban is lifted. Take the Greenfelt card, dealer. And… thank you.","하트 금지령은 풀겠다. 그린펠트의 카드를 가져가라, 딜러. 그리고… 고맙다."
-ST_c1s4_post_4,One land down! Next is the Sundial Dunes!,한 땅 완료! 다음은 선다이얼 사막이야!
-ST_c2s1_pre_1,"In the Sundial Dunes, the sun-shadows measure time. But today the shadows aren't moving.",선다이얼 사막에선 해시계 그림자가 시간을 재요. 그런데 오늘은 그림자가 움직이지 않아요.
-ST_c2s1_pre_2,The road keeps changing! Where's the way out?,길이 자꾸 바뀌어! 어디로 가야 하지?
-ST_c2s1_pre_3,Sss… Only a ssstraight line leadsss through the mirage.,"스스… 신기루를 지나는 건 곧은 길, 스트레이트뿐이야."
-ST_c2s1_post_1,"You found the line. The Sssphinx is waiting, sss.","길을 찾았군. 스핑크스님이 기다리고 계셔, 스스."
-ST_c2s1_post_2,"Desert friends joined us! Mummy, Snake, Vulture, Scorpion and Lizard!","사막 친구들이 합류했어! 미라, 모래뱀, 독수리, 전갈, 도마뱀!"
-ST_c2s2_pre_1,…Castle. Must. Protect.,…성. 지킨다. 꼭.
-ST_c2s2_pre_2,Who's attacking? Assassins? Coming from the sides!,누가 공격하는데? 자객이다! 옆에서 온다!
-ST_c2s2_pre_3,Mummy… sleeps inside. Do not wake.,꼬마 미라… 안에서 잔다. 깨우면 안 돼.
-ST_c2s2_post_1,…Thank you. Castle. Safe.,…고마워. 성. 무사해.
-ST_c2s2_post_2,Mmh… Big Golem? Is the sun moving again?,으음… 골렘 아저씨? 해가 다시 움직여?
-ST_c2s3_pre_1,"At sunset, the desert holds its own Shuffle. Five rounds under a long shadow.","해 질 녘, 사막도 셔플을 열어요. 긴 그림자 아래 다섯 판."
-ST_c2s3_pre_2,Desert friends poison what they hit. Stack them up!,사막 친구들은 때리면 독을 묻혀. 많이 모아 보자!
-ST_c2s3_post_1,"If the Gapday ends, the sundial turns again… and I'll sleep alone again.",갭데이가 끝나면 해시계가 다시 돌고… 난 또 혼자 잠들어야 해.
-ST_c2s3_post_2,…So that's why the Sphinx stopped time.,…그래서 스핑크스가 시간을 멈춘 거구나.
-ST_c2s4_pre_1,"Dealer. Answer my riddle, or stay in this still moment forever.",딜러여. 수수께끼에 답하라. 아니면 이 멈춘 순간에 영원히 머물러라.
-ST_c2s4_pre_2,We can't stay! The next era needs its hands!,멈춰 있을 순 없어! 다음 시대엔 패가 필요하다고!
-ST_c2s4_pre_3,"What remains, even when time stands still? …Show me your answer in battle.",시간이 멈춰도 남는 것은 무엇인가? …싸움으로 답을 보여라.
-ST_c2s4_pre_4,Sphinx… I don't want you to be sad because of me.,스핑크스 언니… 나 때문에 슬퍼하지 마.
-ST_c2s4_post_1,…The answer is memory. The Table remembers every hand ever played.,…답은 '기억'. 테이블은 지금까지 나온 모든 패를 기억하지.
-ST_c2s4_post_2,"So even if you sleep, the memory of today stays!",잠들어도 오늘의 기억은 남는 거야!
-ST_c2s4_post_3,Then I'll lift the veil. Let the sundial turn.,"그렇다면 암막을 걷겠다. 해시계여, 다시 돌아라."
-ST_c2s4_post_4,"Take the desert's card, dealer. And the Sand Dragon. She's been wanting to fly.","사막의 카드를 가져가라, 딜러. 모래 드래곤도. 날고 싶어 했거든."
-ST_c3s1_pre_1,"In Drumwood, the trees thrum like drums. But today, the forest is silent.","드럼우드에선 나무들이 북처럼 울려요. 그런데 오늘, 숲이 조용해요."
-ST_c3s1_pre_2,You strong? Headbutt practice! Me and my friends! Bam!,너 세? 박치기 수련! 나랑 친구들! 쾅!
-ST_c3s1_pre_3,Look for matching numbers. Two pairs make Two Pair!,같은 숫자를 찾아봐. 두 쌍이면 투 페어야!
-ST_c3s1_post_1,Heh! Fun! Big brother Lord never plays anymore…,헤헤! 재밌다! 로드 형은 이제 안 놀아 줘…
-ST_c3s1_post_2,Orc friends joined us! Let's find out what happened to the drum.,오크 친구들이 합류했어! 북에 무슨 일이 있었는지 알아보자.
-ST_c3s2_pre_1,Help! They're after my drumsticks!,살려 줘! 내 북채를 노리고 있어!
-ST_c3s2_pre_2,The Orc Drummer! We'll get you out!,오크 북잡이다! 우리가 구해 줄게!
-ST_c3s2_pre_3,"Hurry! Without a beat, the forest forgets how to wake up!",서둘러! 박자가 없으면 숲은 깨어나는 법을 잊어!
-ST_c3s2_post_1,Whew… The old chief beat the great drum for years. Then his arms got tired.,휴… 늙은 족장님이 오랫동안 큰북을 쳤어. 그러다 팔이 지치셨지.
-ST_c3s2_post_2,And now big brother tries to do it all by himself.,그래서 이제 로드 형이 혼자 다 하려고 해.
-ST_c3s3_pre_1,"The Drumbeat Festival: each round, a stronger challenger steps up.",북소리 축제: 판마다 더 센 도전자가 나와요.
-ST_c3s3_pre_2,Forest friends heal by hitting. Let's go!,숲 친구들은 때리면서 회복해. 가자!
-ST_c3s3_post_1,Your rhythm is good. The Lord is at the great drum. Take me with you.,박자가 좋군. 로드는 큰북 앞에 있어. 나도 데려가 줘.
-ST_c3s3_post_2,A forest wakes up to everyone's beat. Not just one!,숲은 모두의 박자로 깨어나는 거야. 한 명이 아니라!
-ST_c3s4_pre_1,RAAAH! I'll wake the forest myself! I don't need anyone!,크아아! 숲은 내가 깨운다! 아무도 필요 없어!
-ST_c3s4_pre_2,You're going to hurt yourself!,그러다 네가 다쳐!
-ST_c3s4_pre_3,Father dropped the drumsticks. So I have to be strong enough for everyone!,아버지가 북채를 놓으셨어. 그러니 내가 모두의 몫만큼 강해져야 해!
-ST_c3s4_pre_4,Brother! We'll drum with you!,형! 우리가 같이 칠게!
-ST_c3s4_post_1,Son. A drum is louder with many hands.,아들아. 북은 여러 손이 칠 때 더 크게 울린단다.
-ST_c3s4_post_2,…Father. Little one. …Let's drum together.,…아버지. 꼬맹이. …같이 치자.
-ST_c3s4_post_3,BOOM! BOOM! The forest is awake!,둥! 둥! 숲이 깨어났다!
-ST_c3s4_post_4,"Three lands down! Next, the Echo Hollow. Something's crying in there…",세 땅 완료! 다음은 에코 할로우. 안에서 누가 우는 소리가…
-ST_c4s1_pre_1,"Echo Hollow. Crystals glitter in the dark, and every sound comes back twice.","에코 할로우. 어둠 속에서 수정이 반짝이고, 모든 소리가 두 번씩 돌아와요."
-ST_c4s1_pre_2,Squeak! It's too dark for you. Follow my sound!,찍! 너희한텐 너무 어둡지? 내 소리를 따라와!
-ST_c4s1_pre_3,We can't see the enemy until the fight starts. Pick a team that can handle anything!,싸움이 시작될 때까지 상대가 안 보여. 뭐든 버틸 팀을 골라 줘!
-ST_c4s1_post_1,Squeak! You're brave. The crying comes from the deepest cave.,찍! 용감하네. 우는 소리는 제일 깊은 동굴에서 나.
-ST_c4s1_post_2,"Cave friends joined us! Slime, Bat, Spider, Ghost and Bear!","동굴 친구들이 합류했어! 슬라임, 박쥐, 거미, 유령, 곰!"
-ST_c4s2_pre_1,Gate. Opens. For three of a kind.,문. 열린다. 트리플에게.
-ST_c4s2_pre_2,Three of the same number? Let's see… the 2s!,같은 숫자 셋? 어디 보자… 2가 있어!
-ST_c4s2_pre_3,Show me.,보여라.
-ST_c4s2_post_1,…Correct. Gate. Open.,…정답. 문. 열린다.
-ST_c4s2_post_2,Hee hee… Little ones get lonely down there. Be gentle.,히히… 아래쪽 꼬마는 외로움을 많이 타. 살살 해 줘.
-ST_c4s3_pre_1,Crystal Shuffle. Five rounds where echoes ring out.,수정 셔플. 메아리가 울리는 다섯 판.
-ST_c4s3_pre_2,Level up to field more friends. Gold is power!,레벨을 올리면 더 많은 친구를 내보낼 수 있어. 골드가 힘이야!
-ST_c4s3_post_1,"Those three heads always argue. So the baby hid, and only the echoes answer it now.","그 세 머리는 늘 싸워. 그래서 아기는 숨었고, 이젠 메아리만 대답해 줘."
-ST_c4s3_post_2,Then let's be the ones who answer.,그럼 우리가 대답해 주자.
-ST_c4s4_pre_1,Go away!,저리 가!
-ST_c4s4_pre_2,"No, stay!","아니, 있어!"
-ST_c4s4_pre_3,…I don't know!,…몰라!
-ST_c4s4_pre_4,"Three heads, three answers. No wonder it's confusing.",머리 셋에 대답 셋. 헷갈릴 만도 하네.
-ST_c4s4_pre_5,Squeak! We'll each take one head. Three friends for three heads!,찍! 우리가 하나씩 맡으면 되잖아! 머리 셋에 친구 셋!
-ST_c4s4_post_1,Boo! I'll play with the left head.,부우! 난 왼쪽 머리랑 놀래.
-ST_c4s4_post_2,Squeak! Middle one's mine!,찍! 가운데는 내 거!
-ST_c4s4_post_3,…Friends? All three of us… have friends?,…친구? 우리 셋 다… 친구가 생긴 거야?
-ST_c4s4_post_4,Four lands down! Last one: the Murkle Mire.,네 땅 완료! 마지막은 머클 늪이야.
-ST_c5s1_pre_1,"Murkle Mire. Mist hangs over the water, and the air is strangely heavy.","머클 늪. 물 위에 안개가 깔리고, 공기가 이상하게 무거워요."
-ST_c5s1_pre_2,Snap. I carry only teams that match perfectly. Same suit. Five.,딱. 완벽하게 맞는 팀만 태운다. 같은 문양. 다섯.
-ST_c5s1_pre_3,"Five ♣ friends… and if the numbers run in a row too, that's a Straight Flush!",♣ 친구 다섯… 숫자까지 이어지면 스트레이트 플러시야!
-ST_c5s1_post_1,Snap. Good match. Hop on.,딱. 잘 맞췄군. 타라.
-ST_c5s1_post_2,"Swamp friends joined us! Skink, Turtle, Lizardman, Croc and Saurus!","늪 친구들이 합류했어! 스킨크, 거북, 리자드맨, 악어, 사우루스!"
-ST_c5s2_pre_1,I have seen it… the last hand of the old era… An empty seat at the Table…,보았노라… 지난 시대의 마지막 패를… 테이블의 빈자리를…
-ST_c5s2_pre_2,An empty seat? What do you mean?,빈자리? 무슨 뜻이야?
-ST_c5s2_pre_3,Keep the mist-beasts away while I look deeper…,내가 더 깊이 들여다보는 동안 안개 짐승들을 막아 다오…
-ST_c5s2_post_1,The King saw it with his own eyes. Ask him… if your heart is ready.,왕께서 직접 보셨지. 그에게 물어라… 마음의 준비가 되었다면.
-ST_c5s2_post_2,…My heart? Why mine?,…내 마음? 왜 나야?
-ST_c5s3_pre_1,"Misty Shuffle. Five rounds in the fog, the last before the King.",안개 셔플. 왕 앞에 서기 전 마지막 다섯 판.
-ST_c5s3_pre_2,Swamp friends slow down what they hit. Steady wins!,"늪 친구들은 때린 적을 느리게 해. 천천히, 꾸준히!"
-ST_c5s3_post_1,The King hardened the mire so nobody could reach the Table. He's scared.,왕은 아무도 테이블에 못 가게 늪을 굳혔어. 무서운 거야.
-ST_c5s3_post_2,Scared of… the same thing happening again?,같은 일이… 또 일어날까 봐?
-ST_c5s4_pre_1,"Turn back, dealer. I saw the Misdeal. The swamp flooded. I will not let it happen again.","돌아가라, 딜러. 나는 잘못 돌려진 패를 보았다. 늪이 넘쳤지. 다시는 그런 일 없게 하겠다."
-ST_c5s4_pre_2,"But if no one goes, there won't be any hands at all!",하지만 아무도 안 가면 패가 아예 없어져!
-ST_c5s4_pre_3,Then prove your hand can hold. Step into the mud.,그렇다면 네 패가 버틸 수 있음을 증명해라. 진흙 속으로 들어와라.
-ST_c5s4_post_1,…You are strong. Strong enough to hear this.,…강하구나. 이 말을 들을 만큼.
-ST_c5s4_post_2,Hear what?,무슨 말?
-ST_c5s4_post_3,"That day, one card was missing from the deck. The missing card… had no suit.","그날, 덱에 한 장이 비어 있었다. 빠진 그 한 장은… 문양이 없는 카드였다."
-ST_c5s4_post_4,…No suit. That's… me.,…문양이 없는 카드. 그건… 나야.
-ST_c6s1_pre_1,"The mud melts, the mist clears, and the Grand Table opens in the sky at last.","진흙이 녹고 안개가 걷히자, 마침내 하늘에 커다란 테이블이 열려요."
-ST_c6s1_pre_2,"I ran away from the deck. I was scared that if I was played, I'd disappear.","나, 덱에서 도망쳤어. 패에 쓰이면 사라질까 봐 무서웠거든."
-ST_c6s1_pre_3,"But a Joker can be any card. So I can be anyone's friend, right? …I'm going in.","근데 조커는 어떤 카드든 될 수 있잖아. 그럼 누구의 친구든 될 수 있는 거지? …나, 들어갈게."
-ST_c6s1_pre_4,"We'll fight beside you this time, dealer. All five lands.","이번엔 우리가 곁에서 싸우마, 딜러. 다섯 땅 모두."
-ST_c6s1_pre_5,The Hand of Memories rises. Every hand of the last era… Show them a new one.,기억의 패가 일어난다. 지난 시대의 모든 패… 새로운 패를 보여 줘라.
-ST_c6s1_pre_6,"Let's go, partner! Deal us in!","가자, 파트너! 우리를 패에 넣어 줘!"
-ST_c6s1_post_1,"The Grand Table glows, and a new hand settles onto the cloth.","커다란 테이블이 빛나고, 새로운 패가 천 위에 내려앉아요."
-ST_c6s1_post_2,See? I didn't disappear! Jokers always come back to the deck after they're played.,봐! 나 안 사라졌어! 조커는 패에 쓰여도 늘 덱으로 돌아오니까.
-ST_c6s1_post_3,"Next Gapday, let's Shuffle together again!",다음 갭데이에도 같이 셔플하자!
-ST_c6s1_post_4,The next thirteen years will be dealt by your hand.,다음 13년의 패는 당신의 손으로 정해집니다.
+keys,en,ko,ja,zh_CN,zh_TW
+LBL_STORY,Expedition,원정,遠征,远征,遠征
+NAME_WILDY,Wildy,와일디,ワイルディ,威尔迪,威爾迪
+LBL_LIVES,Lives,목숨,ライフ,机会,機會
+LBL_PUZZLE_SLOTS,Team %d / %d,출전 %d / %d,出撃 %d / %d,出战 %d / %d,出戰 %d / %d
+GOAL_CLEAR,Clear the stage,스테이지 클리어,ステージをクリア,通过关卡,通過關卡
+GOAL_TRAIT,Win with %s (%d) active,%s %d 시너지 켜고 이기기,%s（%d）を発動して勝つ,激活%s（%d）并获胜,發動%s（%d）並獲勝
+GOAL_HAND,Win with %s or better,%s 이상 족보로 이기기,%s以上の役で勝つ,以%s或更高牌型获胜,以%s或更高牌型獲勝
+GOAL_SURVIVE,Win with %d+ pets standing,%d명 이상 살아남아 이기기,%d体以上生き残って勝つ,%d名以上存活并获胜,%d名以上存活並獲勝
+GOAL_FAST,Win within %d seconds,%d초 안에 이기기,%d秒以内に勝つ,%d秒内获胜,%d秒內獲勝
+GOAL_SUIT,Win with %s ×%d or more on board,%s 유닛 %d명 이상 출전해 이기기,%s ×%d以上を出して勝つ,让%s ×%d以上上场并获胜,讓%s ×%d以上上場並獲勝
+GOAL_USE,Win with %s on the board,%s 출전시켜 이기기,%sを出して勝つ,让%s上场并获胜,讓%s上場並獲勝
+GOAL_NO_LOSS,Don't lose a single round,한 판도 지지 않기,1ラウンドも負けない,一回合都不输,一回合都不輸
+GOAL_LIVES,Lose %d round or fewer,%d판 이하로 지기,負けを%dラウンド以内にする,最多输%d回合,最多輸%d回合
+MSG_NO_SELL_PUZZLE,Puzzles use a fixed team: no selling,퍼즐에서는 친구를 팔 수 없어요,パズルでは仲間を売れないよ,谜题关卡不能出售伙伴,謎題關卡不能出售夥伴
+STORY_ROUND,Round %d / %d,%d / %d 판,ラウンド %d / %d,回合 %d / %d,回合 %d / %d
+STORY_KIND_puzzle,Puzzle,퍼즐,パズル,谜题,謎題
+STORY_KIND_event,Event,이벤트,イベント,事件,事件
+STORY_KIND_run,Short run · 5 rounds,짧은 런 · 5판,ショートラン · 5ラウンド,短局 · 5回合,短局 · 5回合
+STORY_KIND_boss,Boss battle,보스전,ボス戦,首领战,首領戰
+STORY_KIND_final,Final table,최종전,最終戦,最终决战,最終決戰
+BTN_SKIP,Skip,건너뛰기,スキップ,跳过,跳過
+BTN_STORY_START,Start,시작,スタート,开始,開始
+BTN_CONTINUE,Continue,이어하기,つづきから,继续,繼續
+BTN_RESTART,Start over,처음부터,最初から,从头开始,從頭開始
+BTN_NEXT_STAGE,Next stage,다음 스테이지,次のステージ,下一关,下一關
+BTN_RETRY,Try again,다시 하기,もう一度,再试一次,再試一次
+BTN_STORY_MAP,Expedition map,원정 지도,遠征マップ,远征地图,遠征地圖
+MSG_STAGE_CLEAR,Stage clear!,스테이지 클리어!,ステージクリア！,过关！,過關！
+MSG_STAGE_FAIL,So close…,아쉬워요…,惜しい…,好可惜…,好可惜…
+MSG_STAGE_FAIL_SUB,Try a different team or layout!,조합이나 배치를 바꿔 다시 도전해 봐요!,編成や配置を変えて、もう一度挑戦しよう！,换个阵容或站位，再挑战一次吧！,換個陣容或站位，再挑戰一次吧！
+LBL_NEW_FRIENDS,New friends joined!,새 친구 합류!,新しい仲間が加わった！,新伙伴加入！,新夥伴加入！
+LBL_NEW_RECORD,New best!,새 기록!,新記録！,新纪录！,新紀錄！
+LBL_STAGE_LOCKED,Clear the previous stage to open,앞 스테이지를 깨면 열려요,前のステージをクリアすると開くよ,通过上一关即可解锁,通過上一關即可解鎖
+LBL_CHAPTER_LOCKED,Beat the previous chapter's boss to open,앞 장의 보스를 이기면 열려요,前の章のボスを倒すと開くよ,击败上一章的首领即可解锁,擊敗上一章的首領即可解鎖
+LBL_REWARD,Reward,보상,報酬,奖励,獎勵
+LBL_CHAPTER,Chapter %d,%d장,第%d章,第%d章,第%d章
+LBL_FINAL_CHAPTER,Final chapter,마지막 장,最終章,最终章,最終章
+LBL_STORY_UNITS,Story pets %d / %d,스토리 친구 %d / %d,ストーリーの仲間 %d / %d,剧情伙伴 %d / %d,劇情夥伴 %d / %d
+LBL_STORY_GOALS,Star goals,별 목표,星の目標,星级目标,星級目標
+LBL_SAVED_RUN,Saved at round %d,%d판에서 저장됨,ラウンド%dで保存済み,已保存于第%d回合,已儲存於第%d回合
+STORY_ENDING,The next thirteen years will be dealt by your hand.,다음 13년의 패는 당신의 손으로 정해집니다.,次の13年の手札は、あなたの手で配られます。,接下来十三年的牌，将由你亲手发出。,接下來十三年的牌，將由你親手發出。
+STORY_THE_END,Thanks for playing the Expedition!,원정을 끝까지 함께해 줘서 고마워요!,遠征に最後まで付き合ってくれてありがとう！,感谢你陪伴远征直到最后！,謝謝你陪伴遠征直到最後！
+CH_1_TITLE,The Heart Ban,하트 금지령,ハート禁止令,红心禁令,紅心禁令
+CH_1_DESC,The Goblin Lord has banned ♥ pets from the Shuffle. Find the hidden hearts and bring them home.,고블린 로드가 ♥ 슈틀링의 셔플 참가를 금지했어요. 숨어 버린 하트 친구들을 찾아 데려와요.,ゴブリンロードが♥のスートリングのシャッフル参加を禁じました。隠れたハートの仲間を見つけて連れ帰りましょう。,哥布林领主禁止♥花色灵参加洗牌赛。找到躲起来的红心伙伴，带他们回家吧。,哥布林領主禁止♥花色靈參加洗牌賽。找到躲起來的紅心夥伴，帶牠們回家吧。
+CH_2_TITLE,The Veiled Hand,가려진 패,ヴェールの手札,被遮蔽的牌,被遮蔽的牌
+CH_2_DESC,The Sphinx has drawn a veil over the desert. Hands only show half their power here.,스핑크스가 사막에 암막을 쳤어요. 여기서는 족보가 반쯤만 보여요.,スフィンクスが砂漠にヴェールをかけました。ここでは役の力が半分しか見えません。,斯芬克斯给沙漠拉上了帷幕。在这里，牌型只能发挥一半的力量。,斯芬克斯替沙漠拉上了帷幕。在這裡，牌型只能發揮一半的力量。
+CH_3_TITLE,The Silent Drum,멈춘 북,止まった太鼓,沉寂之鼓,沉寂之鼓
+CH_3_DESC,"The great drum has stopped, and the High-Orc Lord is rampaging to wake the forest alone.","숲의 큰북이 멈추자, 하이오크 로드가 혼자서 숲을 깨우겠다며 날뛰고 있어요.",森の大太鼓が止まり、ハイオーク王がひとりで森を起こそうと暴れています。,森林的大鼓停了，高阶兽人王嚷着要独自唤醒森林，正横冲直撞。,森林的大鼓停了，高階獸人王嚷著要獨自喚醒森林，正橫衝直撞。
+CH_4_TITLE,The Echo Child,메아리에 갇힌 아이,こだまに閉じこめられた子,困在回声里的孩子,困在回聲裡的孩子
+CH_4_DESC,"Every sound in the cave echoes twice. Somewhere deep inside, a baby is hiding.",동굴의 모든 소리가 두 번씩 울려요. 저 깊은 곳 어딘가에 아기가 숨어 있어요.,洞窟の音はすべて二度ずつ響きます。その奥のどこかに、赤ちゃんが隠れています。,洞窟里所有声音都会响两次。在深处的某个地方，躲着一个宝宝。,洞窟裡所有聲音都會響兩次。在深處的某個地方，躲著一個寶寶。
+CH_5_TITLE,The Hardened Mire,굳어 버린 늪,固まった沼,凝固的沼泽,凝固的沼澤
+CH_5_DESC,The Lizard King has set the swamp into mud so no one can reach the Table.,리자드 킹이 늪을 진흙으로 굳혀 아무도 테이블에 가지 못하게 막았어요.,リザードキングが沼を泥で固めて、誰もテーブルへ行けないようにしてしまいました。,蜥蜴王把沼泽凝固成泥，让谁都到不了牌桌。,蜥蜴王把沼澤凝固成泥，讓誰都到不了牌桌。
+CH_6_TITLE,The Joker's Seat,조커의 자리,ジョーカーの席,小丑的座位,小丑的座位
+CH_6_NAME,The Grand Table,커다란 테이블,グランドテーブル,大牌桌,大牌桌
+CH_6_DESC,All five lands are gathered. One card is still missing from the deck.,다섯 땅이 모두 모였어요. 덱에는 아직 한 장이 비어 있어요.,五つの地がすべてそろいました。デッキにはまだ一枚、空きがあります。,五片大地都聚齐了。牌组里却还空着一张。,五片大地都聚齊了。牌組裡卻還空著一張。
+STG_c1s1,Toy Sword Ruckus,장난감 칼 소동,おもちゃの剣さわぎ,玩具剑风波,玩具劍風波
+STG_c1s1_DESC,Goblin kids are waving toy swords at everyone. Calm them down!,꼬마 고블린들이 장난감 칼을 휘두르며 소란을 피워요. 진정시켜 줘요!,ちびゴブリンたちがおもちゃの剣を振り回して大騒ぎ。落ち着かせてあげて！,小哥布林们挥着玩具剑大吵大闹。快让他们冷静下来！,小哥布林們揮著玩具劍大吵大鬧。快讓他們冷靜下來！
+STG_c1s1_HINT,Only 4 can go out. Pets of the same suit power each other up: try two ♦.,4명만 나갈 수 있어요. 같은 문양 둘이 모이면 시너지가 켜져요. ♦ 두 명을 써 봐요.,出せるのは4体だけ。同じスートが2体そろうとシナジー発動。♦を2体使ってみよう。,只能上场4名。相同花色凑齐两个就能激活羁绊，试试用两个♦。,只能上場4名。相同花色湊齊兩個就能發動羈絆，試試用兩個♦。
+STG_c1s2,The Hidden Hearts,숨은 하트들,隠れたハートたち,躲起来的红心,躲起來的紅心
+STG_c1s2_DESC,Hobgoblin and Troll are hiding from the patrol. Protect them!,홉고블린과 트롤이 순찰대를 피해 숨어 있어요. 지켜 줘요!,ホブゴブリンとトロールが見回り隊から隠れているよ。守ってあげて！,大哥布林和巨魔正在躲避巡逻队。保护他们！,大哥布林和巨魔正在躲避巡邏隊。保護他們！
+STG_c1s2_HINT,"Tanks in front, ranged pets behind. Two ♥ together heal over time.","튼튼한 친구는 앞줄, 원거리 친구는 뒷줄. ♥ 둘이 모이면 체력이 차올라요.",タフな仲間は前列、遠距離の仲間は後列。♥が2体そろうとHPがじわじわ回復。,皮厚的伙伴站前排，远程伙伴站后排。两个♥凑齐会持续回血。,皮厚的夥伴站前排，遠程夥伴站後排。兩個♥湊齊會持續回血。
+STG_c1s3,Goblin Festival Shuffle,고블린 축제 셔플,ゴブリン祭りのシャッフル,哥布林庆典洗牌赛,哥布林慶典洗牌賽
+STG_c1s3_DESC,"Five rounds of festival Shuffle. Buy, merge, and build your team!","다섯 판짜리 축제 셔플이에요. 사고, 합성하고, 팀을 키워요!",5ラウンドのお祭りシャッフル。買って、合成して、チームを育てよう！,五回合的庆典洗牌赛。购买、合成，培养你的队伍！,五回合的慶典洗牌賽。購買、合成，培養你的隊伍！
+STG_c1s3_HINT,Two copies of the same pet merge into a stronger one.,같은 친구 두 장이 모이면 별이 올라 더 강해져요.,同じ仲間が2体そろうと星が上がって強くなるよ。,两个相同的伙伴凑在一起会升星变强。,兩個相同的夥伴湊在一起會升星變強。
+STG_c1s4,Goblin Lord,고블린 로드,ゴブリンロード,哥布林领主,哥布林領主
+STG_c1s4_DESC,The Goblin Lord bans ♥ from your hand. Show him what kindness can do.,고블린 로드는 ♥를 족보에서 빼 버려요. 다정함의 힘을 보여 줘요.,ゴブリンロードは♥を役から外してしまう。やさしさの力を見せてあげよう。,哥布林领主把♥排除在牌型之外。让他见识温柔的力量吧。,哥布林領主把♥排除在牌型之外。讓他見識溫柔的力量吧。
+STG_c1s4_HINT,"♥ pets don't count toward your hand here, but they still fight!","여기서 ♥는 족보에 안 들어가지만, 싸움은 똑같이 해요!",ここでは♥は役に数えられないけど、戦いはちゃんとできるよ！,这里的♥不计入牌型，但照样能战斗！,這裡的♥不計入牌型，但照樣能戰鬥！
+STG_c2s1,Mirage Road,신기루 길,蜃気楼の道,海市蜃楼之路,海市蜃樓之路
+STG_c2s1_DESC,The road shifts with every step. Only a straight line will get you through.,"걸을 때마다 길이 바뀌어요. 곧은 길, 스트레이트만이 길을 열어요.",歩くたびに道が変わる。まっすぐな道、ストレートだけが道を開くよ。,每走一步，路都会变。只有笔直的路——顺子，才能开出道路。,每走一步，路都會變。只有筆直的路——順子，才能開出道路。
+STG_c2s1_HINT,Pick 5 pets whose numbers run in a row (like 2-3-4-5-6) for a Straight.,숫자가 이어지는 5명(예: 2·3·4·5·6)을 고르면 스트레이트예요.,数字が続く5体（例：2・3・4・5・6）を選べばストレート。,选5个数字相连的伙伴（如2·3·4·5·6）就是顺子。,選5個數字相連的夥伴（如2·3·4·5·6）就是順子。
+STG_c2s2,Sandcastle Watch,모래성 지키기,砂の城を守れ,守护沙堡,守護沙堡
+STG_c2s2_DESC,Sneaky assassins are diving for the Sand Golem's castle. Hold the line!,날쌘 자객들이 모래 골렘의 성으로 뛰어들어요. 버텨 줘요!,すばやいアサシンたちがサンドゴーレムの城に飛びこんでくる。持ちこたえて！,敏捷的刺客们正冲向沙石魔像的城堡。撑住！,敏捷的刺客們正衝向沙石魔像的城堡。撐住！
+STG_c2s2_HINT,Assassins leap to your back row. Keep the fragile pets surrounded.,자객은 뒷줄로 뛰어들어요. 약한 친구는 튼튼한 친구로 둘러싸요.,アサシンは後列に飛びこむよ。弱い仲間はタフな仲間で囲もう。,刺客会跳到后排。用皮厚的伙伴把脆弱的伙伴围起来。,刺客會跳到後排。用皮厚的夥伴把脆弱的夥伴圍起來。
+STG_c2s3,Sunset Shuffle,해 질 녘 셔플,夕暮れのシャッフル,日落洗牌赛,日落洗牌賽
+STG_c2s3_DESC,"As the sundial's shadow grows long, the desert Shuffle begins.","해시계 그림자가 길어지면, 사막의 셔플이 시작돼요.",日時計の影が長くなると、砂漠のシャッフルが始まるよ。,日晷的影子拉长时，沙漠的洗牌赛就开始了。,日晷的影子拉長時，沙漠的洗牌賽就開始了。
+STG_c2s3_HINT,Desert pets poison on hit. Pairs of the same number make a Pair!,사막 친구는 공격에 독을 묻혀요. 같은 숫자 둘이면 원 페어!,砂漠の仲間は攻撃に毒をのせる。同じ数字が2つでワンペア！,沙漠伙伴的攻击会附带毒。两个相同数字就是一对！,沙漠夥伴的攻擊會附帶毒。兩個相同數字就是一對！
+STG_c2s4,The Sphinx,스핑크스,スフィンクス,斯芬克斯,斯芬克斯
+STG_c2s4_DESC,The Sphinx veils every hand: bonuses are halved. Answer her riddle.,스핑크스의 암막 아래에선 족보 보너스가 절반이에요. 수수께끼에 답해요.,スフィンクスのヴェールの下では役ボーナスが半分。なぞなぞに答えよう。,在斯芬克斯的帷幕下，牌型加成减半。回答她的谜语吧。,在斯芬克斯的帷幕下，牌型加成減半。回答她的謎語吧。
+STG_c2s4_HINT,"Hands only give half their bonus here, so raw strength matters more.","족보 보너스가 반이라, 별과 아이템이 더 중요해요.",役ボーナスが半分だから、星とアイテムがもっと大事になるよ。,牌型加成只有一半，星级和道具更重要。,牌型加成只有一半，星級和道具更重要。
+STG_c3s1,Headbutt Practice,박치기 수련,ずつき修行,头槌修行,頭槌修行
+STG_c3s1_DESC,Baby Orc wants to train with you. Show it what teamwork looks like!,아기 오크가 같이 수련하재요. 팀워크가 뭔지 보여 줘요!,ちびオークが一緒に修行したいって。チームワークを見せてあげよう！,小兽人想和你一起修行。让他见识什么是团队合作！,小獸人想和你一起修行。讓他見識什麼是團隊合作！
+STG_c3s1_HINT,Two pairs of matching numbers make a Two Pair. Look at the 2s and 3s.,같은 숫자 두 쌍이면 투 페어. 2와 3을 살펴봐요.,同じ数字が2組でツーペア。2と3をよく見て。,两组相同数字就是两对。看看2和3。,兩組相同數字就是兩對。看看2和3。
+STG_c3s2,Rescue the Drummer,북잡이 구출,ドラマー救出,营救鼓手,營救鼓手
+STG_c3s2_DESC,The Orc Drummer is surrounded by assassins. Strike fast!,오크 북잡이가 자객들에게 둘러싸였어요. 빨리 구해요!,オークドラマーがアサシンに囲まれちゃった。急いで助けて！,兽人鼓手被刺客包围了。快去救他！,獸人鼓手被刺客包圍了。快去救他！
+STG_c3s2_HINT,Forest pets heal from the damage they deal. Four of them together hit hard.,숲 친구는 준 피해만큼 체력을 회복해요. 넷이 모이면 더 세져요.,森の仲間は与えたダメージぶん回復する。4体そろうともっと強くなるよ。,森林伙伴能按造成的伤害回血。凑齐四个会更强。,森林夥伴能按造成的傷害回血。湊齊四個會更強。
+STG_c3s3,Drumbeat Festival,북소리 축제,太鼓祭り,鼓声庆典,鼓聲慶典
+STG_c3s3_DESC,Every beat of the drum brings a new challenger.,북이 울릴 때마다 새 도전자가 나타나요.,太鼓が鳴るたびに、新しい挑戦者が現れるよ。,每当鼓声响起，就会出现新的挑战者。,每當鼓聲響起，就會出現新的挑戰者。
+STG_c3s3_HINT,Lock the shop to keep cards you want for next round.,다음 판에 사고 싶은 카드는 상점을 잠가 두세요.,次のラウンドに買いたいカードがあれば、ショップをロックしておこう。,下回合还想买的牌，就先锁定商店。,下回合還想買的牌，就先鎖定商店。
+STG_c3s4,High-Orc Lord,하이오크 로드,ハイオーク王,高阶兽人王,高階獸人王
+STG_c3s4_DESC,"Below half health, the High-Orc Lord goes berserk. Bring the Drummer!",체력이 반 아래로 떨어지면 하이오크 로드가 폭주해요. 북잡이와 함께 가요!,HPが半分を切ると、ハイオーク王が暴走する。ドラマーと一緒に行こう！,生命低于一半时，高阶兽人王会狂暴。带上鼓手一起去！,生命低於一半時，高階獸人王會狂暴。帶上鼓手一起去！
+STG_c3s4_HINT,The Drummer's rally speeds up nearby friends.,북잡이의 응원은 주변 친구들을 빠르게 해요.,ドラマーの応援は、まわりの仲間を速くするよ。,鼓手的助威能让周围的伙伴变快。,鼓手的助威能讓周圍的夥伴變快。
+STG_c4s1,Bat Guide,박쥐 길잡이,コウモリの道案内,蝙蝠向导,蝙蝠嚮導
+STG_c4s1_DESC,It's pitch dark. You can't see the enemy until the fight begins.,칠흑같이 어두워요. 싸움이 시작되기 전엔 상대가 보이지 않아요.,真っ暗で、戦いが始まるまで相手が見えないよ。,一片漆黑，战斗开始前看不见对手。,一片漆黑，戰鬥開始前看不見對手。
+STG_c4s1_HINT,Cave pets may echo their attacks. Four of them echo more often.,동굴 친구는 공격이 메아리로 한 번 더 울려요. 넷이 모이면 더 자주요.,洞窟の仲間は攻撃がエコーでもう一度響く。4体そろうともっと頻繁に。,洞窟伙伴的攻击会回响再打一次。凑齐四个会更频繁。,洞窟夥伴的攻擊會回響再打一次。湊齊四個會更頻繁。
+STG_c4s2,Crystal Gate,수정 문,水晶の門,水晶之门,水晶之門
+STG_c4s2_DESC,The Crystal Golem only opens the gate for a Three of a Kind.,크리스탈 골렘은 트리플을 보여 줘야 문을 열어 준대요.,水晶ゴーレムは、スリーカードを見せないと門を開けてくれないんだって。,水晶魔像说，只有亮出三条才肯开门。,水晶魔像說，只有亮出三條才肯開門。
+STG_c4s2_HINT,Three pets with the same number make Three of a Kind. Look for the 2s!,같은 숫자 셋이면 트리플. 2를 찾아봐요!,同じ数字が3つでスリーカード。2を探してみて！,三个相同数字就是三条。找找2！,三個相同數字就是三條。找找2！
+STG_c4s3,Crystal Shuffle,수정 셔플,水晶のシャッフル,水晶洗牌赛,水晶洗牌賽
+STG_c4s3_DESC,Crystals glitter as the cave Shuffle begins.,수정이 반짝이며 동굴의 셔플이 시작돼요.,水晶がきらめいて、洞窟のシャッフルが始まるよ。,水晶闪烁，洞窟的洗牌赛开始了。,水晶閃爍，洞窟的洗牌賽開始了。
+STG_c4s3_HINT,Spend chips on levels to field more pets.,칩으로 레벨을 올리면 더 많은 친구를 내보낼 수 있어요.,チップでレベルを上げると、もっと多くの仲間を出せるよ。,用筹码升级，就能派出更多伙伴。,用籌碼升級，就能派出更多夥伴。
+STG_c4s4,Baby Hydra,아기 히드라,ちびヒドラ,小九头蛇,小九頭蛇
+STG_c4s4_DESC,"Every enemy hit may echo. Three heads, three opinions, one lonely baby.","적의 공격이 메아리로 다시 울려요. 머리 셋, 생각 셋, 외로운 아기 하나.",敵の攻撃がこだまでもう一度響く。頭が三つ、考えも三つ、さみしい赤ちゃんがひとり。,敌人的攻击会回响再来一次。三个脑袋，三种想法，一个孤单的宝宝。,敵人的攻擊會回響再來一次。三個腦袋，三種想法，一個孤單的寶寶。
+STG_c4s4_HINT,Echoed hits add up. Bring tough front-liners.,메아리 공격이 쌓여요. 튼튼한 앞줄을 세워요.,エコー攻撃が積み重なるよ。タフな前列を並べよう。,回响攻击会叠加。排出耐打的前排。,回響攻擊會疊加。排出耐打的前排。
+STG_c5s1,Snapping Bridge,늑대거북 다리,カミツキガメの橋,鳄龟之桥,鱷龜之橋
+STG_c5s1_DESC,The Snapping Turtle will only carry a team that matches perfectly.,늑대거북은 완벽하게 맞춘 팀만 등에 태워 준대요.,カミツキガメは、ぴったりそろったチームしか背中に乗せてくれないんだって。,鳄龟只让完美搭配的队伍坐上它的背。,鱷龜只讓完美搭配的隊伍坐上牠的背。
+STG_c5s1_HINT,"Five of the same suit make a Flush. In a row, too? Straight Flush!",같은 문양 다섯이면 플러시. 숫자까지 이어지면 스트레이트 플러시!,同じスートが5体でフラッシュ。数字も続けばストレートフラッシュ！,五个相同花色就是同花。数字再连起来就是同花顺！,五個相同花色就是同花。數字再連起來就是同花順！
+STG_c5s2,Slann's Meditation,슬란의 명상,スランの瞑想,史兰的冥想,史蘭的冥想
+STG_c5s2_DESC,Slann has seen a vision of the last era. Keep its meditation safe.,리자드 슬란이 지난 시대의 환상을 보았대요. 명상을 지켜 줘요.,スランが前の時代の幻を見たんだって。瞑想を守ってあげて。,史兰看见了上个时代的幻象。守护他的冥想吧。,史蘭看見了上個時代的幻象。守護他的冥想吧。
+STG_c5s2_HINT,Swamp pets slow enemies they hit.,늪 친구는 때린 적을 느리게 해요.,沼の仲間は、攻撃した敵を遅くするよ。,沼泽伙伴会让被打中的敌人变慢。,沼澤夥伴會讓被打中的敵人變慢。
+STG_c5s3,Misty Shuffle,안개 셔플,霧のシャッフル,迷雾洗牌赛,迷霧洗牌賽
+STG_c5s3_DESC,"Through the mist, the swamp Shuffle begins.",안개 속에서 늪의 셔플이 시작돼요.,霧の中で、沼のシャッフルが始まるよ。,雾中，沼泽的洗牌赛开始了。,霧中，沼澤的洗牌賽開始了。
+STG_c5s3_HINT,Items from wins can be dragged onto pets.,이기면 받는 아이템은 친구에게 끌어다 끼워요.,勝つともらえるアイテムは、仲間にドラッグして装備しよう。,获胜得到的道具，拖到伙伴身上装备。,獲勝得到的道具，拖到夥伴身上裝備。
+STG_c5s4,Lizard King,리자드 킹,リザードキング,蜥蜴王,蜥蜴王
+STG_c5s4_DESC,The mud binds two of your pets for 3 seconds. Face the last witness.,진흙이 친구 둘을 3초 동안 묶어요. 마지막 목격자와 마주해요.,泥が仲間2体を3秒間しばりつける。最後の目撃者と向き合おう。,泥浆会把两名伙伴困住3秒。去面对最后的目击者吧。,泥漿會把兩名夥伴困住3秒。去面對最後的目擊者吧。
+STG_c5s4_HINT,Two random pets start stuck. Spread your strength!,무작위 두 명이 묶인 채 시작해요. 힘을 고루 나눠요!,ランダムな2体が動けない状態で始まる。戦力をバランスよく分けよう！,随机两名伙伴开局被困。把战力分散开！,隨機兩名夥伴開局被困。把戰力分散開！
+STG_c6s1,Hand of Memories,기억의 패,記憶の手札,记忆之牌,記憶之牌
+STG_c6s1_DESC,All the hands of the last era rise from the Table. Deal the next one.,지난 시대의 패들이 테이블에서 일어났어요. 다음 패를 나눠 줘요.,前の時代の手札たちがテーブルから立ち上がった。次の手札を配ろう。,上个时代的牌从牌桌上站了起来。发出下一手牌吧。,上個時代的牌從牌桌上站了起來。發出下一手牌吧。
+STG_c6s1_HINT,The Joker can become any card. Aces and Kings…,조커는 어떤 카드든 될 수 있어요. 에이스와 킹이 있다면…,ジョーカーはどんなカードにもなれる。エースとキングがあれば…,小丑牌能变成任何牌。如果有A和K的话…,小丑牌能變成任何牌。如果有A和K的話…
+ST_prologue_1,"Every thirteen years, a day slips in that no calendar remembers: the Gapday.","13년마다, 어느 달력에도 적혀 있지 않은 하루가 끼어들어요. 갭데이, 틈새의 날이에요.",13年ごとに、どの暦にも載っていない一日がまぎれこみます。それがギャップデイ、すきまの日。,每隔十三年，就会多出一天，没有任何日历记得它——那就是空隙日。,每隔十三年，就會多出一天，沒有任何日曆記得它——那就是空隙日。
+ST_prologue_2,"On that day the Grand Table opens in the sky, and the hands for the next era are dealt… But this time, the Table never opened.","그날 하늘에는 커다란 테이블이 펼쳐지고, 다음 시대의 패가 나눠져요. 그런데 이번엔… 테이블이 열리지 않았어요.",その日、空にはグランドテーブルが広がり、次の時代の手札が配られます。…でも今回は、テーブルが開きませんでした。,那一天，大牌桌会在天空中展开，发下下一个时代的牌… 可是这一次，牌桌始终没有打开。,那一天，大牌桌會在天空中展開，發下下一個時代的牌… 可是這一次，牌桌始終沒有打開。
+ST_prologue_3,"Hi! I'm Wildy, the Table's helper bot! You're the new apprentice dealer, right?","안녕! 나는 테이블의 조수 로봇, 와일디야! 네가 새로 온 견습 딜러지?",やあ！テーブルの助手ロボット、ワイルディだよ！キミが新しい見習いディーラーだよね？,嗨！我是牌桌的助手机器人威尔迪！你就是新来的见习荷官吧？,嗨！我是牌桌的助手機器人威爾迪！你就是新來的見習荷官吧？
+ST_prologue_4,The last hand of the old era was a Misdeal. The cards scattered across the five lands!,지난 시대의 마지막 패가 '잘못 돌려진 패'였어. 카드가 다섯 땅으로 흩어져 버렸지!,前の時代の最後の手札が「配り間違い」だったんだ。カードが五つの地に散らばっちゃった！,上个时代的最后一手牌是“发错牌”。牌全都散落到五片大地去了！,上個時代的最後一手牌是「發錯牌」。牌全都散落到五片大地去了！
+ST_prologue_5,"If we don't gather them before the Gapday ends, nobody gets a hand for the next thirteen years! Let's go!","갭데이가 끝나기 전에 다시 모으지 않으면, 다음 13년 동안 아무도 패를 못 받아! 가자!",ギャップデイが終わる前に集め直さないと、次の13年、誰も手札をもらえない！行こう！,要是不在空隙日结束前把牌集齐，接下来十三年谁都拿不到牌！出发吧！,要是不在空隙日結束前把牌集齊，接下來十三年誰都拿不到牌！出發吧！
+ST_c1s1_pre_1,"First stop, Greenfelt! …Huh? Why are the goblin kids so worked up?",첫 번째는 그린펠트 초원! …어? 꼬마 고블린들이 왜 저렇게 흥분했지?,最初はグリーンフェルト！…あれ？ちびゴブリンたち、なんであんなに興奮してるの？,第一站，绿毡草原！…咦？小哥布林们怎么这么激动？,第一站，綠氈草原！…咦？小哥布林們怎麼這麼激動？
+ST_c1s1_pre_2,Lord says hearts are banned! No ♥ allowed! Hyaa!,로드님이 하트는 금지래! ♥는 안 돼! 이얏!,ロード様がハートは禁止だって！♥はダメ！えいっ！,领主大人说红心禁止！♥不行！嘿呀！,領主大人說紅心禁止！♥不行！嘿呀！
+ST_c1s1_pre_3,"Toy swords or not, let's calm them down. Pick four friends!",장난감 칼이라도 일단 진정시키자. 친구 넷을 골라 줘!,おもちゃの剣でも、まずは落ち着かせよう。仲間を4体選んで！,就算是玩具剑，也先让他们冷静下来。选四个伙伴！,就算是玩具劍，也先讓他們冷靜下來。選四個夥伴！
+ST_c1s1_post_1,Hic… We just wanted to play Shuffle too…,히잉… 우리도 셔플하고 싶었을 뿐인데…,ひっく…おれたちもシャッフルしたかっただけなのに…,呜呜…我们也只是想参加洗牌赛而已…,嗚嗚…我們也只是想參加洗牌賽而已…
+ST_c1s1_post_2,"A ban on hearts, huh? Let's go find out why.",하트 금지령이라… 무슨 사연인지 알아보자.,ハート禁止令かあ…どんな事情があるのか調べてみよう。,红心禁令啊…去看看是怎么回事吧。,紅心禁令啊…去看看是怎麼回事吧。
+ST_c1s2_pre_1,"Psst! Over there, behind the haystack!","쉿! 저기, 건초 더미 뒤에!",しーっ！あそこ、干し草の山のうしろ！,嘘！那边，干草堆后面！,噓！那邊，乾草堆後面！
+ST_c1s2_pre_2,…Are you here to drive us out? We're just hiding.,…우리를 쫓아내러 왔어? 우린 그냥 숨어 있을 뿐이야.,…ぼくらを追い出しに来たの？ただ隠れてるだけなのに。,…你们是来赶我们走的吗？我们只是躲着而已。,…你們是來趕我們走的嗎？我們只是躲著而已。
+ST_c1s2_pre_3,Hob holds the pot-lid shield better than anyone. I just… heal everyone.,홉은 냄비 방패를 누구보다 잘 들어. 난… 그냥 다들 낫게 해 줄 뿐이고.,鍋ぶたシールドは、ホブが誰よりも上手に持つの。わたしは…みんなを治すだけ。,锅盖盾谁也没有大哥布林拿得稳。我嘛…只会帮大家疗伤。,鍋蓋盾誰也沒有大哥布林拿得穩。我嘛…只會幫大家療傷。
+ST_c1s2_pre_4,The patrol's coming! Let's fight together. Your hearts are exactly what we need!,순찰대가 온다! 같이 싸우자. 너희 하트가 꼭 필요해!,見回り隊が来る！一緒に戦おう。キミたちのハートが必要なんだ！,巡逻队来了！一起战斗吧。我们正需要你们的红心！,巡邏隊來了！一起戰鬥吧。我們正需要你們的紅心！
+ST_c1s2_post_1,We… won? Even with hearts?,우리가… 이겼어? 하트인데도?,ぼくら…勝ったの？ハートなのに？,我们…赢了？明明是红心？,我們…贏了？明明是紅心？
+ST_c1s2_post_2,Because of hearts. Let's go tell the Lord.,하트라서 이긴 거야. 로드님한테 말하러 가자.,ハートだから勝てたんだよ。ロード様に話しに行こう。,正因为是红心才赢的。去跟领主大人说吧。,正因為是紅心才贏的。去跟領主大人說吧。
+ST_c1s2_post_3,Hobgoblin and Troll joined us! Now you can buy them in the shop.,홉고블린과 트롤이 합류했어! 이제 상점에서도 만날 수 있어.,ホブゴブリンとトロールが仲間になった！これからはショップでも会えるよ。,大哥布林和巨魔加入了！以后在商店也能遇到他们。,大哥布林和巨魔加入了！以後在商店也能遇到他們。
+ST_c1s3_pre_1,"The goblin village throws a festival Shuffle every Gapday. Five rounds, three lives.","고블린 마을은 갭데이마다 축제 셔플을 열어요. 다섯 판, 목숨은 셋.",ゴブリンの村では、ギャップデイのたびにお祭りシャッフルが開かれます。5ラウンド、ライフは3つ。,哥布林村每逢空隙日都会举办庆典洗牌赛。五回合，三次机会。,哥布林村每逢空隙日都會舉辦慶典洗牌賽。五回合，三次機會。
+ST_c1s3_pre_2,"This time you'll have a shop! Buy friends, merge two of a kind, and build up!","이번엔 상점이 있어! 친구를 사고, 같은 친구 둘을 합쳐서 키워 보자!",今回はショップがあるよ！仲間を買って、同じ仲間を2体合わせて育てよう！,这次有商店哦！购买伙伴，把两个相同的伙伴合在一起培养吧！,這次有商店喔！購買夥伴，把兩個相同的夥伴合在一起培養吧！
+ST_c1s3_post_1,Festival champion! The Lord's tent is just ahead.,축제 우승이다! 로드님 천막이 바로 앞이야.,お祭り優勝だ！ロード様のテントはすぐそこだよ。,庆典夺冠啦！领主大人的帐篷就在前面。,慶典奪冠啦！領主大人的帳篷就在前面。
+ST_c1s3_post_2,Lord… looked sad when he banned the hearts. Please talk to him.,로드님… 하트를 금지할 때 슬퍼 보였어. 꼭 얘기해 줘.,ロード様…ハートを禁止したとき、悲しそうだった。ちゃんと話してあげて。,领主大人…禁止红心的时候，看起来很难过。请一定要跟他谈谈。,領主大人…禁止紅心的時候，看起來很難過。請一定要跟他談談。
+ST_c1s4_pre_1,"So you're the one bringing the hearts back. Kindness is a weakness, dealer.","하트를 다시 데려온 게 너구나. 다정함은 약점이야, 딜러.",ハートを連れ戻したのはおまえか。やさしさは弱さだ、ディーラー。,把红心带回来的就是你啊。温柔是弱点，荷官。,把紅心帶回來的就是你啊。溫柔是弱點，荷官。
+ST_c1s4_pre_2,Why do you think that?,왜 그렇게 생각해?,どうしてそう思うの？,为什么这么想？,為什麼這麼想？
+ST_c1s4_pre_3,"Last era, my band lost because we stopped to protect a hurt friend. Never again!","지난 시대, 우리 무리는 다친 친구를 감싸다 졌어. 다시는 그런 일 없어!",前の時代、オレたちの群れはケガした仲間をかばって負けた。二度とごめんだ！,上个时代，我们的队伍为了护着受伤的同伴输掉了。绝不能再有第二次！,上個時代，我們的隊伍為了護著受傷的同伴輸掉了。絕不能再有第二次！
+ST_c1s4_pre_4,"…But Lord, it was our hearts that kept the band together after that.","…하지만 로드님, 그 뒤로 무리를 지켜 온 건 우리 하트였어요.",…でもロード様、あれから群れを支えてきたのは、わたしたちのハートです。,…可是领主大人，从那以后撑起队伍的，正是我们的红心啊。,…可是領主大人，從那以後撐起隊伍的，正是我們的紅心啊。
+ST_c1s4_post_1,…Hmph. The pot-lid shield is best held by Hob anyway.,…흥. 냄비 방패는 홉이 제일 잘 들지.,…ふん。鍋ぶたシールドは、やっぱりホブがいちばん上手に持つな。,…哼。锅盖盾还是大哥布林拿得最好。,…哼。鍋蓋盾還是大哥布林拿得最好。
+ST_c1s4_post_2,"Welcome back, Lord.","다녀오셨어요, 로드님.",おかえりなさい、ロード様。,欢迎回来，领主大人。,歡迎回來，領主大人。
+ST_c1s4_post_3,"The heart ban is lifted. Take the Greenfelt card, dealer. And… thank you.","하트 금지령은 풀겠다. 그린펠트의 카드를 가져가라, 딜러. 그리고… 고맙다.",ハート禁止令は解こう。グリーンフェルトのカードを持っていけ、ディーラー。それと…ありがとう。,红心禁令就此解除。拿走绿毡草原的牌吧，荷官。还有…谢谢。,紅心禁令就此解除。拿走綠氈草原的牌吧，荷官。還有…謝謝。
+ST_c1s4_post_4,One land down! Next is the Sundial Dunes!,한 땅 완료! 다음은 선다이얼 사막이야!,ひとつめの地、完了！次はサンダイアル砂丘だよ！,第一片大地，搞定！下一站是日晷沙丘！,第一片大地，搞定！下一站是日晷沙丘！
+ST_c2s1_pre_1,"In the Sundial Dunes, the sun-shadows measure time. But today the shadows aren't moving.",선다이얼 사막에선 해시계 그림자가 시간을 재요. 그런데 오늘은 그림자가 움직이지 않아요.,サンダイアル砂丘では、日時計の影が時を刻みます。でも今日は、影が動いていません。,在日晷沙丘，日晷的影子丈量着时间。可是今天，影子一动也不动。,在日晷沙丘，日晷的影子丈量著時間。可是今天，影子一動也不動。
+ST_c2s1_pre_2,The road keeps changing! Where's the way out?,길이 자꾸 바뀌어! 어디로 가야 하지?,道がどんどん変わる！どっちに行けばいいの？,路一直在变！该往哪儿走啊？,路一直在變！該往哪裡走啊？
+ST_c2s1_pre_3,Sss… Only a ssstraight line leadsss through the mirage.,"스스… 신기루를 지나는 건 곧은 길, 스트레이트뿐이야.",シュルル…蜃気楼を抜けられるのは、まっすぐな道…ストレートだけさ。,嘶嘶…能穿过海市蜃楼的，只有笔直的路——顺子。,嘶嘶…能穿過海市蜃樓的，只有筆直的路——順子。
+ST_c2s1_post_1,"You found the line. The Sssphinx is waiting, sss.","길을 찾았군. 스핑크스님이 기다리고 계셔, 스스.",道を見つけたか。スフィンクス様がお待ちだ、シュルル。,找到路了啊。斯芬克斯大人在等你们，嘶嘶。,找到路了啊。斯芬克斯大人在等你們，嘶嘶。
+ST_c2s1_post_2,"Desert friends joined us! Mummy, Snake, Vulture, Scorpion and Lizard!","사막 친구들이 합류했어! 미라, 모래뱀, 독수리, 전갈, 도마뱀!",砂漠の仲間が加わった！ミイラ、スナヘビ、ハゲワシ、サソリ、トカゲ！,沙漠伙伴加入了！木乃伊、沙蛇、秃鹫、蝎子、蜥蜴！,沙漠夥伴加入了！木乃伊、沙蛇、禿鷲、蠍子、蜥蜴！
+ST_c2s2_pre_1,…Castle. Must. Protect.,…성. 지킨다. 꼭.,…城。守る。必ず。,…城堡。要守住。一定。,…城堡。要守住。一定。
+ST_c2s2_pre_2,Who's attacking? Assassins? Coming from the sides!,누가 공격하는데? 자객이다! 옆에서 온다!,誰が攻めてくるの？アサシンだ！横から来る！,谁在进攻？是刺客！从侧面来了！,誰在進攻？是刺客！從側面來了！
+ST_c2s2_pre_3,Mummy… sleeps inside. Do not wake.,꼬마 미라… 안에서 잔다. 깨우면 안 돼.,ちびミイラ…中で眠ってる。起こしちゃ、ダメ。,小木乃伊…在里面睡觉。不能吵醒。,小木乃伊…在裡面睡覺。不能吵醒。
+ST_c2s2_post_1,…Thank you. Castle. Safe.,…고마워. 성. 무사해.,…ありがとう。城。無事。,…谢谢。城堡。没事。,…謝謝。城堡。沒事。
+ST_c2s2_post_2,Mmh… Big Golem? Is the sun moving again?,으음… 골렘 아저씨? 해가 다시 움직여?,うーん…ゴーレムおじさん？お日さま、また動いてる？,嗯…魔像叔叔？太阳又在动了吗？,嗯…魔像叔叔？太陽又在動了嗎？
+ST_c2s3_pre_1,"At sunset, the desert holds its own Shuffle. Five rounds under a long shadow.","해 질 녘, 사막도 셔플을 열어요. 긴 그림자 아래 다섯 판.",夕暮れどき、砂漠でもシャッフルが開かれます。長い影の下での5ラウンド。,黄昏时分，沙漠也会举办洗牌赛。在长长的影子下进行五回合。,黃昏時分，沙漠也會舉辦洗牌賽。在長長的影子下進行五回合。
+ST_c2s3_pre_2,Desert friends poison what they hit. Stack them up!,사막 친구들은 때리면 독을 묻혀. 많이 모아 보자!,砂漠の仲間は攻撃すると毒をのせるよ。たくさん集めよう！,沙漠伙伴打中敌人会附带毒。多收集一些吧！,沙漠夥伴打中敵人會附帶毒。多收集一些吧！
+ST_c2s3_post_1,"If the Gapday ends, the sundial turns again… and I'll sleep alone again.",갭데이가 끝나면 해시계가 다시 돌고… 난 또 혼자 잠들어야 해.,ギャップデイが終わったら、日時計がまた回って…わたし、またひとりで眠らなきゃ。,空隙日一结束，日晷又会转动…我又得一个人睡着了。,空隙日一結束，日晷又會轉動…我又得一個人睡著了。
+ST_c2s3_post_2,…So that's why the Sphinx stopped time.,…그래서 스핑크스가 시간을 멈춘 거구나.,…だからスフィンクスは時間を止めたんだね。,…所以斯芬克斯才让时间停了下来啊。,…所以斯芬克斯才讓時間停了下來啊。
+ST_c2s4_pre_1,"Dealer. Answer my riddle, or stay in this still moment forever.",딜러여. 수수께끼에 답하라. 아니면 이 멈춘 순간에 영원히 머물러라.,ディーラーよ。わがなぞなぞに答えよ。さもなくば、この止まった瞬間に永遠にとどまるがよい。,荷官啊。回答我的谜语。否则，就永远留在这静止的瞬间吧。,荷官啊。回答我的謎語。否則，就永遠留在這靜止的瞬間吧。
+ST_c2s4_pre_2,We can't stay! The next era needs its hands!,멈춰 있을 순 없어! 다음 시대엔 패가 필요하다고!,とどまってなんていられない！次の時代には手札が必要なんだ！,我们不能停在这里！下一个时代需要牌啊！,我們不能停在這裡！下一個時代需要牌啊！
+ST_c2s4_pre_3,"What remains, even when time stands still? …Show me your answer in battle.",시간이 멈춰도 남는 것은 무엇인가? …싸움으로 답을 보여라.,時が止まっても残るものは何か？…戦いで答えを示せ。,即使时间停止，仍会留下的是什么？…用战斗给出答案吧。,即使時間停止，仍會留下的是什麼？…用戰鬥給出答案吧。
+ST_c2s4_pre_4,Sphinx… I don't want you to be sad because of me.,스핑크스 언니… 나 때문에 슬퍼하지 마.,スフィンクスお姉ちゃん…わたしのせいで悲しまないで。,斯芬克斯姐姐…不要因为我难过。,斯芬克斯姊姊…不要因為我難過。
+ST_c2s4_post_1,…The answer is memory. The Table remembers every hand ever played.,…답은 '기억'. 테이블은 지금까지 나온 모든 패를 기억하지.,…答えは「記憶」。テーブルは、これまでのすべての手札を覚えている。,…答案是“记忆”。牌桌记得至今出过的每一手牌。,…答案是「記憶」。牌桌記得至今出過的每一手牌。
+ST_c2s4_post_2,"So even if you sleep, the memory of today stays!",잠들어도 오늘의 기억은 남는 거야!,眠っても、今日の記憶は残るんだ！,就算睡着了，今天的记忆也会留下来！,就算睡著了，今天的記憶也會留下來！
+ST_c2s4_post_3,Then I'll lift the veil. Let the sundial turn.,"그렇다면 암막을 걷겠다. 해시계여, 다시 돌아라.",ならば、ヴェールを上げよう。日時計よ、ふたたび回れ。,既然如此，我便揭开帷幕。日晷啊，再次转动吧。,既然如此，我便揭開帷幕。日晷啊，再次轉動吧。
+ST_c2s4_post_4,"Take the desert's card, dealer. And the Sand Dragon. She's been wanting to fly.","사막의 카드를 가져가라, 딜러. 모래 드래곤도. 날고 싶어 했거든.",砂漠のカードを持っていけ、ディーラー。サンドドラゴンもな。ずっと飛びたがっていたのだ。,拿走沙漠的牌吧，荷官。还有沙漠龙，它一直想飞。,拿走沙漠的牌吧，荷官。還有沙漠龍，牠一直想飛。
+ST_c3s1_pre_1,"In Drumwood, the trees thrum like drums. But today, the forest is silent.","드럼우드에선 나무들이 북처럼 울려요. 그런데 오늘, 숲이 조용해요.",ドラムウッドでは、木々が太鼓のように鳴ります。でも今日は、森が静かです。,在鼓木林，树木像鼓一样咚咚作响。可是今天，森林一片寂静。,在鼓木林，樹木像鼓一樣咚咚作響。可是今天，森林一片寂靜。
+ST_c3s1_pre_2,You strong? Headbutt practice! Me and my friends! Bam!,너 세? 박치기 수련! 나랑 친구들! 쾅!,おまえ、強い？ずつき修行！オレと友だち！ドーン！,你很强？头槌修行！我和朋友们！砰！,你很強？頭槌修行！我和朋友們！砰！
+ST_c3s1_pre_3,Look for matching numbers. Two pairs make Two Pair!,같은 숫자를 찾아봐. 두 쌍이면 투 페어야!,同じ数字を探してみて。2組そろえばツーペアだよ！,找找相同的数字。两组就是两对！,找找相同的數字。兩組就是兩對！
+ST_c3s1_post_1,Heh! Fun! Big brother Lord never plays anymore…,헤헤! 재밌다! 로드 형은 이제 안 놀아 줘…,へへ！楽しい！兄ちゃん、もう遊んでくれないんだ…,嘿嘿！好好玩！大哥现在都不陪我玩了…,嘿嘿！好好玩！大哥現在都不陪我玩了…
+ST_c3s1_post_2,Orc friends joined us! Let's find out what happened to the drum.,오크 친구들이 합류했어! 북에 무슨 일이 있었는지 알아보자.,オークの仲間が加わった！太鼓に何があったのか調べよう。,兽人伙伴加入了！去查查大鼓出了什么事。,獸人夥伴加入了！去查查大鼓出了什麼事。
+ST_c3s2_pre_1,Help! They're after my drumsticks!,살려 줘! 내 북채를 노리고 있어!,助けて！バチをねらわれてる！,救命！他们想抢我的鼓槌！,救命！他們想搶我的鼓槌！
+ST_c3s2_pre_2,The Orc Drummer! We'll get you out!,오크 북잡이다! 우리가 구해 줄게!,オークドラマーだ！今助けるよ！,是兽人鼓手！我们来救你！,是獸人鼓手！我們來救你！
+ST_c3s2_pre_3,"Hurry! Without a beat, the forest forgets how to wake up!",서둘러! 박자가 없으면 숲은 깨어나는 법을 잊어!,急いで！リズムがないと、森は目覚め方を忘れちゃう！,快点！没有节拍，森林就会忘记怎么醒来！,快點！沒有節拍，森林就會忘記怎麼醒來！
+ST_c3s2_post_1,Whew… The old chief beat the great drum for years. Then his arms got tired.,휴… 늙은 족장님이 오랫동안 큰북을 쳤어. 그러다 팔이 지치셨지.,ふう…年老いた族長は、長いあいだ大太鼓を叩いてた。でも、腕が疲れてしまったんだ。,呼…老酋长敲了很多年大鼓。后来，他的手臂累了。,呼…老酋長敲了很多年大鼓。後來，他的手臂累了。
+ST_c3s2_post_2,And now big brother tries to do it all by himself.,그래서 이제 로드 형이 혼자 다 하려고 해.,それで今は、兄ちゃんがひとりで全部やろうとしてるんだ。,所以现在，大哥想一个人包办一切。,所以現在，大哥想一個人包辦一切。
+ST_c3s3_pre_1,"The Drumbeat Festival: each round, a stronger challenger steps up.",북소리 축제: 판마다 더 센 도전자가 나와요.,太鼓祭り：ラウンドごとに、もっと強い挑戦者が現れます。,鼓声庆典：每回合都会出现更强的挑战者。,鼓聲慶典：每回合都會出現更強的挑戰者。
+ST_c3s3_pre_2,Forest friends heal by hitting. Let's go!,숲 친구들은 때리면서 회복해. 가자!,森の仲間は攻撃しながら回復するよ。行こう！,森林伙伴边打边回血。出发！,森林夥伴邊打邊回血。出發！
+ST_c3s3_post_1,Your rhythm is good. The Lord is at the great drum. Take me with you.,박자가 좋군. 로드는 큰북 앞에 있어. 나도 데려가 줘.,いいリズムだ。王は大太鼓の前にいる。オレも連れていってくれ。,节奏不错。兽人王就在大鼓前。带我一起去吧。,節奏不錯。獸人王就在大鼓前。帶我一起去吧。
+ST_c3s3_post_2,A forest wakes up to everyone's beat. Not just one!,숲은 모두의 박자로 깨어나는 거야. 한 명이 아니라!,森はみんなのリズムで目覚めるんだ。ひとりじゃなくてね！,森林要靠大家的节拍才能醒来。不是靠一个人！,森林要靠大家的節拍才能醒來。不是靠一個人！
+ST_c3s4_pre_1,RAAAH! I'll wake the forest myself! I don't need anyone!,크아아! 숲은 내가 깨운다! 아무도 필요 없어!,ガアアッ！森はオレが起こす！誰もいらない！,吼啊啊！森林由我来唤醒！谁都不需要！,吼啊啊！森林由我來喚醒！誰都不需要！
+ST_c3s4_pre_2,You're going to hurt yourself!,그러다 네가 다쳐!,そんなことしたら、キミがケガしちゃう！,再这样下去你会受伤的！,再這樣下去你會受傷的！
+ST_c3s4_pre_3,Father dropped the drumsticks. So I have to be strong enough for everyone!,아버지가 북채를 놓으셨어. 그러니 내가 모두의 몫만큼 강해져야 해!,親父はバチを置いた。だからオレが、みんなの分まで強くならなきゃいけないんだ！,父亲放下了鼓槌。所以我必须连大家的份一起变强！,父親放下了鼓槌。所以我必須連大家的份一起變強！
+ST_c3s4_pre_4,Brother! We'll drum with you!,형! 우리가 같이 칠게!,兄ちゃん！オレたちも一緒に叩く！,大哥！我们陪你一起敲！,大哥！我們陪你一起敲！
+ST_c3s4_post_1,Son. A drum is louder with many hands.,아들아. 북은 여러 손이 칠 때 더 크게 울린단다.,息子よ。太鼓は、たくさんの手で叩くほど大きく響くのだ。,儿子啊。鼓要很多双手一起敲，才会响得更大声。,兒子啊。鼓要很多雙手一起敲，才會響得更大聲。
+ST_c3s4_post_2,…Father. Little one. …Let's drum together.,…아버지. 꼬맹이. …같이 치자.,…親父。ちび。…一緒に叩こう。,…父亲。小不点。…一起敲吧。,…父親。小不點。…一起敲吧。
+ST_c3s4_post_3,BOOM! BOOM! The forest is awake!,둥! 둥! 숲이 깨어났다!,ドン！ドン！森が目覚めた！,咚！咚！森林醒了！,咚！咚！森林醒了！
+ST_c3s4_post_4,"Three lands down! Next, the Echo Hollow. Something's crying in there…",세 땅 완료! 다음은 에코 할로우. 안에서 누가 우는 소리가…,三つめの地、完了！次はエコーホロウ。中で誰かが泣いてる…,第三片大地，搞定！下一站是回声洞窟。里面好像有谁在哭…,第三片大地，搞定！下一站是回聲洞窟。裡面好像有誰在哭…
+ST_c4s1_pre_1,"Echo Hollow. Crystals glitter in the dark, and every sound comes back twice.","에코 할로우. 어둠 속에서 수정이 반짝이고, 모든 소리가 두 번씩 돌아와요.",エコーホロウ。暗闇で水晶がきらめき、すべての音が二度ずつ返ってきます。,回声洞窟。水晶在黑暗中闪烁，所有声音都会传回来两次。,回聲洞窟。水晶在黑暗中閃爍，所有聲音都會傳回來兩次。
+ST_c4s1_pre_2,Squeak! It's too dark for you. Follow my sound!,찍! 너희한텐 너무 어둡지? 내 소리를 따라와!,キキッ！キミたちには暗すぎるでしょ？ボクの声についてきて！,吱！对你们来说太暗了吧？跟着我的声音走！,吱！對你們來說太暗了吧？跟著我的聲音走！
+ST_c4s1_pre_3,We can't see the enemy until the fight starts. Pick a team that can handle anything!,싸움이 시작될 때까지 상대가 안 보여. 뭐든 버틸 팀을 골라 줘!,戦いが始まるまで相手が見えない。何が来ても耐えられるチームを選んで！,战斗开始前看不到对手。选一支能应付任何情况的队伍！,戰鬥開始前看不到對手。選一支能應付任何情況的隊伍！
+ST_c4s1_post_1,Squeak! You're brave. The crying comes from the deepest cave.,찍! 용감하네. 우는 소리는 제일 깊은 동굴에서 나.,キキッ！勇敢だね。泣き声は、いちばん深い洞窟から聞こえるよ。,吱！真勇敢。哭声是从最深的洞窟传来的。,吱！真勇敢。哭聲是從最深的洞窟傳來的。
+ST_c4s1_post_2,"Cave friends joined us! Slime, Bat, Spider, Ghost and Bear!","동굴 친구들이 합류했어! 슬라임, 박쥐, 거미, 유령, 곰!",洞窟の仲間が加わった！スライム、コウモリ、クモ、オバケ、クマ！,洞窟伙伴加入了！史莱姆、蝙蝠、蜘蛛、幽灵、熊！,洞窟夥伴加入了！史萊姆、蝙蝠、蜘蛛、幽靈、熊！
+ST_c4s2_pre_1,Gate. Opens. For three of a kind.,문. 열린다. 트리플에게.,門。開く。スリーカードに。,门。为三条。而开。,門。為三條。而開。
+ST_c4s2_pre_2,Three of the same number? Let's see… the 2s!,같은 숫자 셋? 어디 보자… 2가 있어!,同じ数字が3つ？えーと…2がある！,三个相同数字？我看看…有2！,三個相同數字？我看看…有2！
+ST_c4s2_pre_3,Show me.,보여라.,見せよ。,亮出来。,亮出來。
+ST_c4s2_post_1,…Correct. Gate. Open.,…정답. 문. 열린다.,…正解。門。開く。,…正确。门。打开。,…正確。門。打開。
+ST_c4s2_post_2,Hee hee… Little ones get lonely down there. Be gentle.,히히… 아래쪽 꼬마는 외로움을 많이 타. 살살 해 줘.,くすくす…下にいるちびっこは、とってもさみしがり屋。やさしくしてあげてね。,嘻嘻…下面那个小家伙很怕寂寞。温柔一点哦。,嘻嘻…下面那個小傢伙很怕寂寞。溫柔一點喔。
+ST_c4s3_pre_1,Crystal Shuffle. Five rounds where echoes ring out.,수정 셔플. 메아리가 울리는 다섯 판.,水晶のシャッフル。こだまが響く5ラウンド。,水晶洗牌赛。回声回荡的五回合。,水晶洗牌賽。回聲迴盪的五回合。
+ST_c4s3_pre_2,Level up to field more friends. Chips are power!,레벨을 올리면 더 많은 친구를 내보낼 수 있어. 칩이 힘이야!,レベルを上げると、もっと多くの仲間を出せるよ。チップは力だ！,升级就能派出更多伙伴。筹码就是力量！,升級就能派出更多夥伴。籌碼就是力量！
+ST_c4s3_post_1,"Those three heads always argue. So the baby hid, and only the echoes answer it now.","그 세 머리는 늘 싸워. 그래서 아기는 숨었고, 이젠 메아리만 대답해 줘.",あの三つの頭は、いつもケンカしてる。だから赤ちゃんは隠れて、今はこだまだけが返事をしてくれるの。,那三个脑袋总在吵架。所以宝宝躲了起来，现在只有回声会回应它。,那三個腦袋總在吵架。所以寶寶躲了起來，現在只有回聲會回應牠。
+ST_c4s3_post_2,Then let's be the ones who answer.,그럼 우리가 대답해 주자.,じゃあ、こっちから返事をしてあげよう。,那就由我们来回应它吧。,那就由我們來回應牠吧。
+ST_c4s4_pre_1,Go away!,저리 가!,あっち行って！,走开！,走開！
+ST_c4s4_pre_2,"No, stay!","아니, 있어!",ちがう、いて！,不对，留下！,不對，留下！
+ST_c4s4_pre_3,…I don't know!,…몰라!,…わかんない！,…不知道！,…不知道！
+ST_c4s4_pre_4,"Three heads, three answers. No wonder it's confusing.",머리 셋에 대답 셋. 헷갈릴 만도 하네.,頭が三つで、答えも三つ。そりゃ混乱するよね。,三个脑袋，三个答案。难怪会搞混。,三個腦袋，三個答案。難怪會搞混。
+ST_c4s4_pre_5,Squeak! We'll each take one head. Three friends for three heads!,찍! 우리가 하나씩 맡으면 되잖아! 머리 셋에 친구 셋!,キキッ！ひとりひとつずつ担当すればいいよ！頭三つに仲間三人！,吱！我们一人负责一个就好啦！三个脑袋配三个朋友！,吱！我們一人負責一個就好啦！三個腦袋配三個朋友！
+ST_c4s4_post_1,Boo! I'll play with the left head.,부우! 난 왼쪽 머리랑 놀래.,ばあっ！わたしは左の頭と遊ぶね。,哇！我要跟左边的脑袋玩。,哇！我要跟左邊的腦袋玩。
+ST_c4s4_post_2,Squeak! Middle one's mine!,찍! 가운데는 내 거!,キキッ！まんなかはボクの！,吱！中间的归我！,吱！中間的歸我！
+ST_c4s4_post_3,…Friends? All three of us… have friends?,…친구? 우리 셋 다… 친구가 생긴 거야?,…ともだち？ぼくたち三人とも…ともだちができたの？,…朋友？我们三个…都有朋友了？,…朋友？我們三個…都有朋友了？
+ST_c4s4_post_4,Four lands down! Last one: the Murkle Mire.,네 땅 완료! 마지막은 머클 늪이야.,四つめの地、完了！最後はマークル沼だよ。,第四片大地，搞定！最后一站是迷雾沼泽。,第四片大地，搞定！最後一站是迷霧沼澤。
+ST_c5s1_pre_1,"Murkle Mire. Mist hangs over the water, and the air is strangely heavy.","머클 늪. 물 위에 안개가 깔리고, 공기가 이상하게 무거워요.",マークル沼。水の上に霧がたちこめ、空気がなんだか重たく感じます。,迷雾沼泽。水面上笼罩着雾气，空气异常沉重。,迷霧沼澤。水面上籠罩著霧氣，空氣異常沉重。
+ST_c5s1_pre_2,Snap. I carry only teams that match perfectly. Same suit. Five.,딱. 완벽하게 맞는 팀만 태운다. 같은 문양. 다섯.,カチン。乗せるのは、ぴったりそろったチームだけ。同じスート。5体。,咔嚓。我只载完美搭配的队伍。相同花色。五个。,咔嚓。我只載完美搭配的隊伍。相同花色。五個。
+ST_c5s1_pre_3,"Five ♣ friends… and if the numbers run in a row too, that's a Straight Flush!",♣ 친구 다섯… 숫자까지 이어지면 스트레이트 플러시야!,♣の仲間が5体…数字まで続けばストレートフラッシュだ！,五个♣伙伴…数字再连起来就是同花顺！,五個♣夥伴…數字再連起來就是同花順！
+ST_c5s1_post_1,Snap. Good match. Hop on.,딱. 잘 맞췄군. 타라.,カチン。よくそろえたな。乗れ。,咔嚓。配得好。上来吧。,咔嚓。配得好。上來吧。
+ST_c5s1_post_2,"Swamp friends joined us! Skink, Turtle, Lizardman, Croc and Saurus!","늪 친구들이 합류했어! 스킨크, 거북, 리자드맨, 악어, 사우루스!",沼の仲間が加わった！スキンク、カメ、リザードマン、ワニ、サウルス！,沼泽伙伴加入了！石龙子、鳄龟、蜥蜴人、鳄鱼、蜥人战士！,沼澤夥伴加入了！石龍子、鱷龜、蜥蜴人、鱷魚、蜥人戰士！
+ST_c5s2_pre_1,I have seen it… the last hand of the old era… An empty seat at the Table…,보았노라… 지난 시대의 마지막 패를… 테이블의 빈자리를…,見たのだ…前の時代の最後の手札を…テーブルの空いた席を…,我看见了…上个时代的最后一手牌…牌桌上的空位…,我看見了…上個時代的最後一手牌…牌桌上的空位…
+ST_c5s2_pre_2,An empty seat? What do you mean?,빈자리? 무슨 뜻이야?,空いた席？どういうこと？,空位？什么意思？,空位？什麼意思？
+ST_c5s2_pre_3,Keep the mist-beasts away while I look deeper…,내가 더 깊이 들여다보는 동안 안개 짐승들을 막아 다오…,さらに深く見通すあいだ、霧の獣たちを防いでおくれ…,在我看得更深之时，替我挡住雾中的野兽…,在我看得更深之時，替我擋住霧中的野獸…
+ST_c5s2_post_1,The King saw it with his own eyes. Ask him… if your heart is ready.,왕께서 직접 보셨지. 그에게 물어라… 마음의 준비가 되었다면.,王はその目で見ておられる。王に尋ねよ…心の準備ができたならば。,蜥蜴王亲眼见过。去问他吧…如果你的心已经准备好了。,蜥蜴王親眼見過。去問他吧…如果你的心已經準備好了。
+ST_c5s2_post_2,…My heart? Why mine?,…내 마음? 왜 나야?,…ワイルディの心？どうして？,…我的心？为什么是我？,…我的心？為什麼是我？
+ST_c5s3_pre_1,"Misty Shuffle. Five rounds in the fog, the last before the King.",안개 셔플. 왕 앞에 서기 전 마지막 다섯 판.,霧のシャッフル。王の前に立つ前の、最後の5ラウンド。,迷雾洗牌赛。面见蜥蜴王前的最后五回合。,迷霧洗牌賽。面見蜥蜴王前的最後五回合。
+ST_c5s3_pre_2,Swamp friends slow down what they hit. Steady wins!,"늪 친구들은 때린 적을 느리게 해. 천천히, 꾸준히!",沼の仲間は攻撃した敵を遅くするよ。ゆっくり、着実に！,沼泽伙伴会让被打中的敌人变慢。稳扎稳打！,沼澤夥伴會讓被打中的敵人變慢。穩紮穩打！
+ST_c5s3_post_1,The King hardened the mire so nobody could reach the Table. He's scared.,왕은 아무도 테이블에 못 가게 늪을 굳혔어. 무서운 거야.,王は誰もテーブルに行けないよう、沼を固めたの。こわいんだよ。,蜥蜴王把沼泽凝固，不让任何人去牌桌。他是在害怕。,蜥蜴王把沼澤凝固，不讓任何人去牌桌。他是在害怕。
+ST_c5s3_post_2,Scared of… the same thing happening again?,같은 일이… 또 일어날까 봐?,同じことが…また起きるのが？,怕同样的事…再次发生吗？,怕同樣的事…再次發生嗎？
+ST_c5s4_pre_1,"Turn back, dealer. I saw the Misdeal. The swamp flooded. I will not let it happen again.","돌아가라, 딜러. 나는 잘못 돌려진 패를 보았다. 늪이 넘쳤지. 다시는 그런 일 없게 하겠다.",引き返せ、ディーラー。わしは配り間違いを見た。沼はあふれた。二度とあんなことは起こさせん。,回去吧，荷官。我见过那次发错牌。沼泽泛滥了。我绝不让那种事再发生。,回去吧，荷官。我見過那次發錯牌。沼澤氾濫了。我絕不讓那種事再發生。
+ST_c5s4_pre_2,"But if no one goes, there won't be any hands at all!",하지만 아무도 안 가면 패가 아예 없어져!,でも誰も行かなかったら、手札がまるごとなくなっちゃう！,可是如果谁都不去，就根本没有牌了！,可是如果誰都不去，就根本沒有牌了！
+ST_c5s4_pre_3,Then prove your hand can hold. Step into the mud.,그렇다면 네 패가 버틸 수 있음을 증명해라. 진흙 속으로 들어와라.,ならば、おまえの手札が耐えられると証明してみせよ。泥の中へ入ってこい。,那就证明你的牌撑得住。踏进泥里来吧。,那就證明你的牌撐得住。踏進泥裡來吧。
+ST_c5s4_post_1,…You are strong. Strong enough to hear this.,…강하구나. 이 말을 들을 만큼.,…強いな。この話を聞けるほどに。,…你很强。强到足以听这番话。,…你很強。強到足以聽這番話。
+ST_c5s4_post_2,Hear what?,무슨 말?,何の話？,什么话？,什麼話？
+ST_c5s4_post_3,"That day, one card was missing from the deck. The missing card… had no suit.","그날, 덱에 한 장이 비어 있었다. 빠진 그 한 장은… 문양이 없는 카드였다.",あの日、デッキには一枚欠けていた。その欠けた一枚は…スートのないカードだった。,那一天，牌组里少了一张。少掉的那一张…是没有花色的牌。,那一天，牌組裡少了一張。少掉的那一張…是沒有花色的牌。
+ST_c5s4_post_4,…No suit. That's… me.,…문양이 없는 카드. 그건… 나야.,…スートのないカード。それって…ワイルディだ。,…没有花色的牌。那就是…我。,…沒有花色的牌。那就是…我。
+ST_c6s1_pre_1,"The mud melts, the mist clears, and the Grand Table opens in the sky at last.","진흙이 녹고 안개가 걷히자, 마침내 하늘에 커다란 테이블이 열려요.",泥がとけ、霧が晴れ、ついに空にグランドテーブルが開きます。,泥浆融化，雾气散去，大牌桌终于在天空中打开了。,泥漿融化，霧氣散去，大牌桌終於在天空中打開了。
+ST_c6s1_pre_2,"I ran away from the deck. I was scared that if I was played, I'd disappear.","나, 덱에서 도망쳤어. 패에 쓰이면 사라질까 봐 무서웠거든.",デッキから逃げ出したんだ。使われたら消えちゃうんじゃないかって、こわくて。,我从牌组里逃走了。因为我怕被打出去以后就会消失。,我從牌組裡逃走了。因為我怕被打出去以後就會消失。
+ST_c6s1_pre_3,"But a Joker can be any card. So I can be anyone's friend, right? …I'm going in.","근데 조커는 어떤 카드든 될 수 있잖아. 그럼 누구의 친구든 될 수 있는 거지? …나, 들어갈게.",でも、ジョーカーはどんなカードにもなれる。なら、誰の友だちにもなれるよね？…行ってくる。,可是小丑牌能变成任何牌。那我也能成为任何人的朋友，对吧？…我去了。,可是小丑牌能變成任何牌。那我也能成為任何人的朋友，對吧？…我去了。
+ST_c6s1_pre_4,"We'll fight beside you this time, dealer. All five lands.","이번엔 우리가 곁에서 싸우마, 딜러. 다섯 땅 모두.",今度はわしらが隣で戦おう、ディーラー。五つの地、すべてでな。,这次我们会在你身边作战，荷官。五片大地，一个不少。,這次我們會在你身邊作戰，荷官。五片大地，一個不少。
+ST_c6s1_pre_5,The Hand of Memories rises. Every hand of the last era… Show them a new one.,기억의 패가 일어난다. 지난 시대의 모든 패… 새로운 패를 보여 줘라.,記憶の手札が立ち上がる。前の時代のすべての手札…彼らに新しい手札を見せてやれ。,记忆之牌升起了。上个时代的每一手牌…让它们见识新的一手吧。,記憶之牌升起了。上個時代的每一手牌…讓它們見識新的一手吧。
+ST_c6s1_pre_6,"Let's go, partner! Deal us in!","가자, 파트너! 우리를 패에 넣어 줘!",行こう、相棒！みんなを手札に入れて！,走吧，搭档！把我们都发进这手牌！,走吧，搭檔！把我們都發進這手牌！
+ST_c6s1_post_1,"The Grand Table glows, and a new hand settles onto the cloth.","커다란 테이블이 빛나고, 새로운 패가 천 위에 내려앉아요.",グランドテーブルが輝き、新しい手札がクロスの上に舞い降ります。,大牌桌亮起光芒，新的一手牌轻轻落在桌布上。,大牌桌亮起光芒，新的一手牌輕輕落在桌布上。
+ST_c6s1_post_2,See? I didn't disappear! Jokers always come back to the deck after they're played.,봐! 나 안 사라졌어! 조커는 패에 쓰여도 늘 덱으로 돌아오니까.,ほら！消えなかった！ジョーカーは使われても、いつもデッキに戻ってくるんだ。,你看！我没有消失！小丑牌就算被打出去，也总会回到牌组里。,你看！我沒有消失！小丑牌就算被打出去，也總會回到牌組裡。
+ST_c6s1_post_3,"Next Gapday, let's Shuffle together again!",다음 갭데이에도 같이 셔플하자!,次のギャップデイも、一緒にシャッフルしようね！,下一个空隙日，也一起玩洗牌赛吧！,下一個空隙日，也一起玩洗牌賽吧！
+ST_c6s1_post_4,The next thirteen years will be dealt by your hand.,다음 13년의 패는 당신의 손으로 정해집니다.,次の13年の手札は、あなたの手で配られます。,接下来十三年的牌，将由你亲手发出。,接下來十三年的牌，將由你親手發出。

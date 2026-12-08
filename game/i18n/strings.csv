@@ -485,7 +485,7 @@ ACH_hand_four_DESC,Fight with Four of a Kind or better.,포카드 이상으로 �
 ACH_hand_royal,Royal Table,로열 테이블,ロイヤルテーブル,皇家牌桌,皇家牌桌
 ACH_hand_royal_DESC,Fight with a Royal Flush.,로열 플러시로 싸우기,ロイヤルフラッシュで戦う,以皇家同花顺战斗,以皇家同花順戰鬥
 ACH_rich,Chip Tower,칩 탑,チップの塔,筹码塔,籌碼塔
-ACH_rich_DESC,Go into a fight holding 50 gold.,골드 50을 들고 전투 시작,50ゴールドを持って戦闘開始,持有50金币开始战斗,持有50金幣開始戰鬥
+ACH_rich_DESC,Go into a fight holding 50 chips.,칩 50개를 들고 전투 시작,チップを50枚持って戦闘開始,持有50枚筹码开始战斗,持有50枚籌碼開始戰鬥
 ACH_streak5,On a Roll,연승 행진,連勝街道,连胜进行时,連勝進行時
 ACH_streak5_DESC,Win 5 fights in a row.,5연승 하기,5連勝する,取得5连胜,取得5連勝
 ACH_joker,Wild Card,와일드 카드,ワイルドカード,百搭牌,百搭牌
