@@ -2,7 +2,7 @@
 class_name Island
 extends RefCounted
 
-const BOARD_HALF_W := 4.6
+const BOARD_HALF_W := 5.4 # 보드 매트(±5.0) 위에 소품이 겹치지 않게
 const BOARD_HALF_D := 5.9
 
 static func _clear(x: float, z: float) -> bool:
@@ -21,7 +21,10 @@ static func build(sector: String, radius := 9.0, with_board_area := true, seed :
 	b.part(p, "cone:24", "#b89a7a", {"pos": Vector3(0, -2.6, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(radius * 0.92, 3.4, radius * 0.92)})
 	b.part(p, "cone:10", "#9f8366", {"pos": Vector3(radius * 0.35, -3.2, radius * 0.2), "rot": Vector3(PI, 0, 0), "scale": Vector3(2.2, 3.0, 2.2), "outline": false})
 	if with_board_area:
-		b.part(p, "cyl:6", Defs.board_palette(sector).plate, {"pos": Vector3(0, 0.02, 0.15), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(6.4, 0.06, 6.4), "outline": false})
+		# 보드 매트: 전장 + 대기석 단상을 함께 감싸는 둥근 사각 판(테두리 한 단 아래로)
+		var plate: String = Defs.board_palette(sector).plate
+		_round_rect(b, p, Rect2(-4.85, -4.35, 9.7, 10.1), 0.75, 0.03, 0.06, plate)
+		_round_rect(b, p, Rect2(-5.0, -4.5, 10.0, 10.4), 0.85, -0.02, 0.06, Color.html(plate).darkened(0.16).to_html(false))
 	var rng := Rng.new(seed)
 	var placed := 0
 	var tries := 0
@@ -37,6 +40,14 @@ static func build(sector: String, radius := 9.0, with_board_area := true, seed :
 		placed += 1
 	var node := b.finish(0.03)
 	return node
+
+## 둥근 모서리 사각 판 (x-z 평면). r = 모서리 반지름, y = 윗면 높이 중심, h = 두께
+static func _round_rect(b: Chibi, p: Chibi.P, rc: Rect2, r: float, y: float, h: float, col: String) -> void:
+	var c := rc.get_center()
+	b.part(p, "box", col, {"pos": Vector3(c.x, y, c.y), "scale": Vector3(rc.size.x - r * 2, h, rc.size.y), "outline": false})
+	b.part(p, "box", col, {"pos": Vector3(c.x, y, c.y), "scale": Vector3(rc.size.x, h, rc.size.y - r * 2), "outline": false})
+	for k: Vector2 in [Vector2(rc.position.x + r, rc.position.y + r), Vector2(rc.end.x - r, rc.position.y + r), Vector2(rc.position.x + r, rc.end.y - r), Vector2(rc.end.x - r, rc.end.y - r)]:
+		b.part(p, "cyl:20", col, {"pos": Vector3(k.x, y, k.y), "scale": Vector3(r, h, r), "outline": false})
 
 static func _prop(b: Chibi, p: Chibi.P, sector: String, at: Vector3, rng: Rng) -> void:
 	var k := rng.next()

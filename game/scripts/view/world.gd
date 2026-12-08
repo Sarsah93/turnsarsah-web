@@ -7,6 +7,7 @@ signal slot_hover_changed
 
 const BENCH_SCALE := 0.86
 const UNIT_Y := 0.12
+const BENCH_Y := 0.34      # 대기석 단상 위
 
 var cam: Camera3D
 var env: Environment
@@ -164,7 +165,7 @@ func set_mode(m: String) -> void:
 static func slot_world(slot: Dictionary) -> Vector3:
 	if slot.kind == "bench":
 		var b := Hex.bench_to_world(slot.i)
-		return Vector3(b.x, UNIT_Y, b.y)
+		return Vector3(b.x, BENCH_Y, b.y)
 	var hx: Vector2i = slot.hex
 	var w := Hex.cell_to_world(Hex.player_cell(hx.x, hx.y))
 	return Vector3(w.x, UNIT_Y, w.y)
@@ -192,10 +193,13 @@ func _build_tiles(sec: String) -> void:
 			b.part(p, "cyl:6", side, {"pos": Vector3(w.x, 0.06, w.y), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(Hex.SIZE * 0.97, 0.12, Hex.SIZE * 0.97), "outline": false})
 			b.part(p, "cyl:6", top, {"pos": Vector3(w.x, 0.125, w.y), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(Hex.SIZE * 0.89, 0.03, Hex.SIZE * 0.89), "outline": false})
 	var bz := Hex.bench_to_world(0).y
-	b.part(p, "box", pal.bench, {"pos": Vector3(0, 0.04, bz), "scale": Vector3(9.3, 0.08, 1.05)})
+	# 대기석 단상: 매트 위에 한 단 올린 받침 + 윗판 + 둥근 자리
+	var bench_col := Color.html(pal.bench)
+	b.part(p, "box", pal.bench, {"pos": Vector3(0, 0.15, bz), "scale": Vector3(9.2, 0.26, 1.16)})
+	b.part(p, "box", bench_col.lightened(0.12).to_html(false), {"pos": Vector3(0, 0.29, bz), "scale": Vector3(8.96, 0.03, 0.96), "outline": false})
 	for i in Defs.BENCH_SIZE:
 		var bw := Hex.bench_to_world(i)
-		b.part(p, "cyl:18", pal.bench_slot, {"pos": Vector3(bw.x, 0.1, bw.y), "scale": Vector3(0.41, 0.06, 0.41), "outline": false})
+		b.part(p, "cyl:18", pal.bench_slot, {"pos": Vector3(bw.x, 0.315, bw.y), "scale": Vector3(0.41, 0.03, 0.41), "outline": false})
 	tiles_node = b.finish(0.02)
 	board_root.add_child(tiles_node)
 

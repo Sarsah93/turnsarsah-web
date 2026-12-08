@@ -118,7 +118,10 @@ static func chip(text: String, bg: Color, size := 16, fg := Color.WHITE) -> Pane
 	s.content_margin_top = 2
 	s.content_margin_bottom = 2
 	p.add_theme_stylebox_override("panel", s)
-	p.add_child(label(text, size, fg))
+	var l := label(text, size, fg)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER # 칩을 키워도 글자·아이콘이 가운데
+	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	p.add_child(l)
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
