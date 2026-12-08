@@ -18,62 +18,159 @@ func show_screen(s: String) -> void:
 		"map": _map()
 		"result": _result()
 
-func _logo(parent: Control) -> void:
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	v.position.y = 40
-	v.add_theme_constant_override("separation", -6)
-	var t := Style.label(tr("APP_TITLE"), 92, Color.WHITE, 22)
-	t.add_theme_color_override("font_outline_color", Style.INK)
-	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	v.add_child(t)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	for s in ["S", "H", "D", "C"]:
-		row.add_child(Style.label(Defs.SUIT_GLYPH[s], 34, Color.html(Defs.SUIT_COLOR[s]), 8))
-	var tag := Style.label("  " + tr("APP_TAGLINE") + "  ", 26, Style.INK, 8)
-	row.add_child(tag)
-	for s in ["C", "D", "H", "S"]:
-		row.add_child(Style.label(Defs.SUIT_GLYPH[s], 34, Color.html(Defs.SUIT_COLOR[s]), 8))
-	v.add_child(row)
-	parent.add_child(v)
+# 타이틀 시안: A = 부채꼴 카드 로고 + 화면 터치 / B = 카드에 인쇄된 로고 + 카드 버튼 / C = 왼쪽 세로 메뉴
+# 실행 인자 --title=A|B|C 로 바꿔 볼 수 있음 (기본 A)
+func _title_style() -> String:
+	for a in OS.get_cmdline_user_args():
+		if a.begins_with("--title="):
+			return a.get_slice("=", 1).to_upper()
+	return "A"
 
 func _title() -> void:
-	_logo(self)
-	# 하단 중앙: 시작
-	var v := VBoxContainer.new()
-	v.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
-	v.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	v.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	v.position.y = -60
-	v.alignment = BoxContainer.ALIGNMENT_CENTER
-	var start := Style.button("▶  " + tr("BTN_START"), Style.PINK, 40, Game.set_screen.bind("map"))
-	start.custom_minimum_size = Vector2(360, 92)
-	v.add_child(start)
-	var row := HBoxContainer.new()
-	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	row.add_child(Style.button("📖 " + tr("BTN_CODEX"), Style.PAPER, 20))
-	row.add_child(Style.button("⚙ " + tr("BTN_SETTINGS"), Style.PAPER, 20))
-	v.add_child(row)
-	add_child(v)
-	v.reset_size()
-	v.position = Vector2((get_viewport_rect().size.x - v.size.x) / 2, get_viewport_rect().size.y - v.size.y - 50)
-	_lang_bar()
+	var vp := get_viewport_rect().size
+	match _title_style():
+		"B": _title_b(vp)
+		"C": _title_c(vp)
+		_: _title_a(vp)
+	_version_tag(vp)
 
-func _lang_bar() -> void:
-	var lang := HBoxContainer.new()
-	lang.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
-	lang.grow_horizontal = Control.GROW_DIRECTION_BEGIN
-	lang.position = Vector2(-20, 18)
-	lang.add_child(Style.chip("🌐 " + tr("BTN_LANGUAGE"), Style.INK, 16))
-	var cur := TranslationServer.get_locale()
-	for l in LOCALES:
-		var on: bool = cur.begins_with(l[0]) if l[0] != "zh_CN" and l[0] != "zh_TW" else cur == l[0]
-		lang.add_child(Style.button(l[1], Style.GOLD if on else Style.PAPER, 16, func(): locale_requested.emit(l[0])))
+func _title_a(vp: Vector2) -> void:
+	# 화면 아무 곳이나 누르면 시작 (다른 버튼보다 아래 층)
+	var tap := Button.new()
+	tap.flat = true
+	tap.focus_mode = Control.FOCUS_NONE
+	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	tap.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+	tap.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
+	tap.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
+	tap.pressed.connect(Game.set_screen.bind("map"))
+	add_child(tap)
+	var logo := GapdayLogo.new("fan", 112)
+	add_child(logo)
+	logo.reset_size()
+	logo.position = Vector2((vp.x - logo.size.x) / 2, 24)
+	var hint := Style.label(tr("LBL_TAP_START"), 30, Color.WHITE, 10)
+	hint.add_theme_color_override("font_outline_color", Style.INK)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(hint)
+	hint.reset_size()
+	hint.position = Vector2((vp.x - hint.size.x) / 2, vp.y - 120)
+	var tw := hint.create_tween().set_loops()
+	tw.tween_property(hint, "modulate:a", 0.35, 0.9).set_trans(Tween.TRANS_SINE)
+	tw.tween_property(hint, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
+	_corner_menu(vp)
+
+func _title_b(vp: Vector2) -> void:
+	var logo := GapdayLogo.new("card", 104)
+	add_child(logo)
+	logo.reset_size()
+	logo.position = Vector2((vp.x - logo.size.x) / 2, 30)
+	var start := Style.button(tr("BTN_START"), Style.PINK, 38, Game.set_screen.bind("map"))
+	start.custom_minimum_size = Vector2(300, 84)
+	start.add_theme_stylebox_override("normal", Style.box(Style.PINK, Style.INK, 18, 4, 7))
+	add_child(start)
+	start.reset_size()
+	start.position = Vector2((vp.x - start.size.x) / 2, vp.y - start.size.y - 70)
+	_corner_menu(vp)
+
+func _title_c(vp: Vector2) -> void:
+	var shade := TextureRect.new()
+	var g := Gradient.new()
+	g.set_color(0, Color(Style.INK, 0.38))
+	g.set_color(1, Color(Style.INK, 0.0))
+	var gt := GradientTexture2D.new()
+	gt.gradient = g
+	gt.width = 256
+	gt.height = 4
+	shade.texture = gt
+	shade.stretch_mode = TextureRect.STRETCH_SCALE
+	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	shade.position = Vector2.ZERO
+	shade.size = Vector2(vp.x * 0.42, vp.y)
+	add_child(shade)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 6)
+	v.position = Vector2(64, 60)
+	var logo := GapdayLogo.new("plain", 96)
+	v.add_child(logo)
+	var gap := Control.new()
+	gap.custom_minimum_size = Vector2(0, vp.y * 0.18)
+	v.add_child(gap)
+	for item in [["BTN_START", Game.set_screen.bind("map"), true], ["BTN_CODEX", Callable(), false], ["BTN_SETTINGS", Callable(), false]]:
+		var b := Button.new()
+		b.text = tr(item[0])
+		b.flat = true
+		b.focus_mode = Control.FOCUS_NONE
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.add_theme_font_size_override("font_size", 44 if item[2] else 30)
+		b.add_theme_color_override("font_color", Color.WHITE)
+		b.add_theme_color_override("font_hover_color", Style.GOLD)
+		b.add_theme_color_override("font_outline_color", Style.INK)
+		b.add_theme_constant_override("outline_size", 12)
+		for st in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+		if item[1].is_valid():
+			b.pressed.connect(item[1])
+		v.add_child(b)
+	add_child(v)
+	var lang := _lang_button()
 	add_child(lang)
 	lang.reset_size()
-	lang.position = Vector2(get_viewport_rect().size.x - lang.size.x - 20, 18)
+	lang.position = Vector2(64, vp.y - lang.size.y - 40)
+
+# 오른쪽 위: 언어 / 왼쪽 아래: 도감·설정 — 작고 조용하게
+func _corner_menu(vp: Vector2) -> void:
+	var lang := _lang_button()
+	add_child(lang)
+	lang.reset_size()
+	lang.position = Vector2(vp.x - lang.size.x - 24, 22)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 10)
+	row.add_child(_quiet_button(tr("BTN_CODEX")))
+	row.add_child(_quiet_button(tr("BTN_SETTINGS")))
+	add_child(row)
+	row.reset_size()
+	row.position = Vector2(24, vp.y - row.size.y - 22)
+
+func _quiet_button(text: String, cb: Callable = Callable()) -> Button:
+	var b := Style.button(text, Color(1, 1, 1, 0.82), 18, cb)
+	b.add_theme_stylebox_override("normal", Style.box(Color(1, 1, 1, 0.82), Style.INK, 14, 3, 3))
+	return b
+
+# 지금 언어 이름 하나만 보여 주고, 누르면 목록이 펼쳐짐
+func _lang_button() -> MenuButton:
+	var mb := MenuButton.new()
+	mb.flat = false
+	mb.focus_mode = Control.FOCUS_NONE
+	var cur := TranslationServer.get_locale()
+	var cur_name := "EN"
+	var pop := mb.get_popup()
+	for i in LOCALES.size():
+		var l: Array = LOCALES[i]
+		var on: bool = cur.begins_with(l[0]) if l[0] != "zh_CN" and l[0] != "zh_TW" else cur == l[0]
+		if on:
+			cur_name = l[1]
+		pop.add_radio_check_item(l[1], i)
+		pop.set_item_checked(i, on)
+	pop.id_pressed.connect(func(id: int): locale_requested.emit(LOCALES[id][0]))
+	pop.add_theme_font_size_override("font_size", 20)
+	mb.text = cur_name + "  ▾"
+	mb.add_theme_font_size_override("font_size", 18)
+	mb.add_theme_color_override("font_color", Style.INK)
+	mb.add_theme_color_override("font_hover_color", Style.INK)
+	mb.add_theme_color_override("font_pressed_color", Style.INK)
+	for st in ["normal", "hover", "pressed"]:
+		mb.add_theme_stylebox_override(st, Style.box(Color(1, 1, 1, 0.82), Style.INK, 14, 3, 3))
+	return mb
+
+func _version_tag(vp: Vector2) -> void:
+	var v := Style.label("v" + str(ProjectSettings.get_setting("application/config/version", "0.1.0")), 14, Color(1, 1, 1, 0.9), 6)
+	v.add_theme_color_override("font_outline_color", Color(Style.INK, 0.6))
+	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(v)
+	v.reset_size()
+	v.position = Vector2(vp.x - v.size.x - 20, vp.y - v.size.y - 16)
 
 func _map() -> void:
 	var top := HBoxContainer.new()
