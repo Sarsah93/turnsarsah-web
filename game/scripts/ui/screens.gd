@@ -18,124 +18,60 @@ func show_screen(s: String) -> void:
 		"map": _map()
 		"result": _result()
 
-# 타이틀 시안: A = 부채꼴 카드 로고 + 화면 터치 / B = 카드에 인쇄된 로고 + 카드 버튼 / C = 왼쪽 세로 메뉴
-# 실행 인자 --title=A|B|C 로 바꿔 볼 수 있음 (기본 A)
-func _title_style() -> String:
-	for a in OS.get_cmdline_user_args():
-		if a.begins_with("--title="):
-			return a.get_slice("=", 1).to_upper()
-	return "A"
-
+# 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
 	var vp := get_viewport_rect().size
-	match _title_style():
-		"B": _title_b(vp)
-		"C": _title_c(vp)
-		_: _title_a(vp)
-	_version_tag(vp)
-
-func _title_a(vp: Vector2) -> void:
-	# 화면 아무 곳이나 누르면 시작 (다른 버튼보다 아래 층)
-	var tap := Button.new()
-	tap.flat = true
-	tap.focus_mode = Control.FOCUS_NONE
-	tap.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	tap.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
-	tap.add_theme_stylebox_override("hover", StyleBoxEmpty.new())
-	tap.add_theme_stylebox_override("pressed", StyleBoxEmpty.new())
-	tap.pressed.connect(Game.set_screen.bind("map"))
-	add_child(tap)
-	var logo := GapdayLogo.new("fan", 112)
+	var logo := GapdayLogo.new(112)
 	add_child(logo)
 	logo.reset_size()
 	logo.position = Vector2((vp.x - logo.size.x) / 2, 24)
-	var hint := Style.label(tr("LBL_TAP_START"), 30, Color.WHITE, 10)
-	hint.add_theme_color_override("font_outline_color", Style.INK)
-	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(hint)
-	hint.reset_size()
-	hint.position = Vector2((vp.x - hint.size.x) / 2, vp.y - 120)
-	var tw := hint.create_tween().set_loops()
-	tw.tween_property(hint, "modulate:a", 0.35, 0.9).set_trans(Tween.TRANS_SINE)
-	tw.tween_property(hint, "modulate:a", 1.0, 0.9).set_trans(Tween.TRANS_SINE)
-	_corner_menu(vp)
-
-func _title_b(vp: Vector2) -> void:
-	var logo := GapdayLogo.new("card", 104)
-	add_child(logo)
-	logo.reset_size()
-	logo.position = Vector2((vp.x - logo.size.x) / 2, 30)
-	var start := Style.button(tr("BTN_START"), Style.PINK, 38, Game.set_screen.bind("map"))
-	start.custom_minimum_size = Vector2(300, 84)
-	start.add_theme_stylebox_override("normal", Style.box(Style.PINK, Style.INK, 18, 4, 7))
-	add_child(start)
-	start.reset_size()
-	start.position = Vector2((vp.x - start.size.x) / 2, vp.y - start.size.y - 70)
-	_corner_menu(vp)
-
-func _title_c(vp: Vector2) -> void:
+	# 메뉴 글자가 잔디 위에서도 잘 읽히도록 아래쪽만 살짝 어둡게
 	var shade := TextureRect.new()
 	var g := Gradient.new()
-	g.set_color(0, Color(Style.INK, 0.38))
-	g.set_color(1, Color(Style.INK, 0.0))
+	g.set_color(0, Color(Style.INK, 0.0))
+	g.set_color(1, Color(Style.INK, 0.32))
 	var gt := GradientTexture2D.new()
 	gt.gradient = g
-	gt.width = 256
-	gt.height = 4
+	gt.fill_from = Vector2(0, 0)
+	gt.fill_to = Vector2(0, 1)
+	gt.width = 4
+	gt.height = 256
 	shade.texture = gt
 	shade.stretch_mode = TextureRect.STRETCH_SCALE
 	shade.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	shade.position = Vector2.ZERO
-	shade.size = Vector2(vp.x * 0.42, vp.y)
+	shade.position = Vector2(0, vp.y * 0.6)
+	shade.size = Vector2(vp.x, vp.y * 0.4)
 	add_child(shade)
-	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 6)
-	v.position = Vector2(64, 60)
-	var logo := GapdayLogo.new("plain", 96)
-	v.add_child(logo)
-	var gap := Control.new()
-	gap.custom_minimum_size = Vector2(0, vp.y * 0.18)
-	v.add_child(gap)
-	for item in [["BTN_START", Game.set_screen.bind("map"), true], ["BTN_CODEX", Callable(), false], ["BTN_SETTINGS", Callable(), false]]:
-		var b := Button.new()
-		b.text = tr(item[0])
-		b.flat = true
-		b.focus_mode = Control.FOCUS_NONE
-		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.add_theme_font_size_override("font_size", 44 if item[2] else 30)
-		b.add_theme_color_override("font_color", Color.WHITE)
-		b.add_theme_color_override("font_hover_color", Style.GOLD)
-		b.add_theme_color_override("font_outline_color", Style.INK)
-		b.add_theme_constant_override("outline_size", 12)
-		for st in ["normal", "hover", "pressed"]:
-			b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
-		if item[1].is_valid():
-			b.pressed.connect(item[1])
-		v.add_child(b)
-	add_child(v)
-	var lang := _lang_button()
-	add_child(lang)
-	lang.reset_size()
-	lang.position = Vector2(64, vp.y - lang.size.y - 40)
-
-# 오른쪽 위: 언어 / 왼쪽 아래: 도감·설정 — 작고 조용하게
-func _corner_menu(vp: Vector2) -> void:
+	var menu := VBoxContainer.new()
+	menu.add_theme_constant_override("separation", 2)
+	for item in [["BTN_START", Game.set_screen.bind("map"), 46], ["BTN_CODEX", Callable(), 30], ["BTN_SETTINGS", Callable(), 30]]:
+		menu.add_child(_menu_text(tr(item[0]), item[2], item[1]))
+	add_child(menu)
+	menu.reset_size()
+	menu.position = Vector2((vp.x - menu.size.x) / 2, vp.y - menu.size.y - 56)
 	var lang := _lang_button()
 	add_child(lang)
 	lang.reset_size()
 	lang.position = Vector2(vp.x - lang.size.x - 24, 22)
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 10)
-	row.add_child(_quiet_button(tr("BTN_CODEX")))
-	row.add_child(_quiet_button(tr("BTN_SETTINGS")))
-	add_child(row)
-	row.reset_size()
-	row.position = Vector2(24, vp.y - row.size.y - 22)
+	_version_tag(vp)
 
-func _quiet_button(text: String, cb: Callable = Callable()) -> Button:
-	var b := Style.button(text, Color(1, 1, 1, 0.82), 18, cb)
-	b.add_theme_stylebox_override("normal", Style.box(Color(1, 1, 1, 0.82), Style.INK, 14, 3, 3))
+# 상자 없이 글자만 있는 메뉴 항목. 마우스를 올리면 금색.
+func _menu_text(text: String, size_px: int, cb: Callable) -> Button:
+	var b := Button.new()
+	b.text = text
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
+	b.add_theme_font_size_override("font_size", size_px)
+	b.add_theme_color_override("font_color", Color.WHITE)
+	b.add_theme_color_override("font_hover_color", Style.GOLD)
+	b.add_theme_color_override("font_pressed_color", Style.GOLD)
+	b.add_theme_color_override("font_outline_color", Style.INK)
+	b.add_theme_constant_override("outline_size", 12)
+	for st in ["normal", "hover", "pressed", "disabled"]:
+		b.add_theme_stylebox_override(st, StyleBoxEmpty.new())
+	if cb.is_valid():
+		b.pressed.connect(cb)
 	return b
 
 # 지금 언어 이름 하나만 보여 주고, 누르면 목록이 펼쳐짐

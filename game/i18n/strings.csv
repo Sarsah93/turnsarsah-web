@@ -4,7 +4,6 @@ APP_TAGLINE,A cozy auto-battler built from cards,카드로 만드는 귀여운 �
 BTN_START,Play,시작하기,プレイ,开始游戏,開始遊戲
 BTN_CODEX,Codex,도감,図鑑,图鉴,圖鑑
 BTN_SETTINGS,Settings,설정,設定,设置,設定
-LBL_TAP_START,Tap to start,화면을 터치하세요,タップしてスタート,点击屏幕开始,點擊螢幕開始
 BTN_LANGUAGE,Language,언어,言語,语言,語言
 BTN_BACK,Back,뒤로,戻る,返回,返回
 BTN_AGAIN,Play again,한 판 더,もう一回,再来一局,再來一局
