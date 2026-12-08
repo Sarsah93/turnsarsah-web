@@ -5,6 +5,9 @@ extends RefCounted
 
 const TICK := 0.05
 const MAX_TIME := 32.0
+# 밸런스 실험용 스위치 (게임에서는 기본값)
+static var time_limit := MAX_TIME
+static var tiebreak := "" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
 const MOVE_TIME := 0.45
 
 class Status:
@@ -135,6 +138,9 @@ static func create(a: Dictionary, b: Dictionary, seed: int) -> Combat:
 static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 	var placed: Array = setup.get("placed", [])
 	var traits := Synergy.compute_traits(placed)
+	var mask: Array = setup.get("trait_mask", []) # 밸런스 실험: 특정 특성 끄기
+	if not mask.is_empty():
+		traits = traits.filter(func(t): return not (t.id in mask))
 	var joker_suit := Synergy.joker_suit(placed)
 	var hand := Synergy.compute_hand(placed, hand_options(setup))
 	var hand_type: String = hand.type
@@ -590,9 +596,23 @@ func step(dt: float = TICK) -> void:
 		if f.alive:
 			if f.team == 0: a = true
 			else: b = true
-	if not a or not b or time >= MAX_TIME:
+	if not a or not b or time >= time_limit:
 		over = true
 		winner = 0 if a and not b else (1 if b and not a else -1)
+		if winner == -1 and tiebreak == "hp":
+			var r0 := hp_ratio(0)
+			var r1 := hp_ratio(1)
+			winner = 0 if r0 > r1 else (1 if r1 > r0 else -1)
+
+## 팀의 남은 체력 비율(시작 체력 합 대비)
+func hp_ratio(team: int) -> float:
+	var cur := 0.0
+	var mx := 0.0
+	for f in fighters:
+		if f.team == team:
+			mx += f.max_hp
+			if f.alive: cur += maxf(0.0, f.hp)
+	return cur / maxf(1.0, mx)
 
 func run_to_end() -> Combat:
 	var guard := 0

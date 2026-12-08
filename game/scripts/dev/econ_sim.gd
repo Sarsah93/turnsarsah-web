@@ -30,11 +30,14 @@ func _ready() -> void:
 		var bp := _floats(_arg("bp", ""))
 		for i in mini(bp.size(), Defs.BOSSES.size()):
 			Defs.BOSSES[i].power = bp[i]
+	Combat.time_limit = float(_arg("limit", str(Combat.MAX_TIME)))
+	Combat.tiebreak = _arg("tiebreak", "")
 	Defs.rebuild_units()
-	if _arg("mode", "curve") == "curve":
-		_curve()
-	else:
-		_games()
+	match _arg("mode", "curve"):
+		"curve": _curve()
+		"draw": _draw()
+		"traits": _traits()
+		_: _games()
 	get_tree().quit()
 
 # ───────── 전투력 곡선 ─────────
@@ -54,6 +57,10 @@ func _team(rng: Rng, cost: int, star: int, size: int) -> Array:
 
 func _curve() -> void:
 	var cfgs := [[1, 1], [2, 1], [3, 1], [4, 1], [5, 1], [1, 2], [2, 2], [3, 2], [4, 2], [1, 3], [2, 3]]
+	if _arg("cfgs", "") != "": # 예: 5x1,4x2,3x3,1x4,2x4
+		cfgs = []
+		for c in _arg("cfgs", "").split(","):
+			cfgs.append([int(c.get_slice("x", 0)), int(c.get_slice("x", 1))])
 	var n := int(_arg("n", "40"))
 	var size := int(_arg("size", "6"))
 	var rng := Rng.new(777)
@@ -76,6 +83,8 @@ func _curve() -> void:
 		print("  cost%d %s  gold=%2d  avgwin=%5.1f%%" % [c[0], "★".repeat(c[1]), gold, score[str(c)] / (cfgs.size() - 1) * 100.0])
 
 # ───────── 풀게임 ─────────
+var snaps: Array = []
+
 func _games() -> void:
 	var n := int(_arg("n", "20"))
 	var st := {} # stage → {stars, cost, units, boss_w, boss_n, creep_w, creep_n}
@@ -98,7 +107,7 @@ func _games() -> void:
 					var me := Game.me()
 					Game._bot_turn(me)
 					var k := Game.stage
-					if not st.has(k): st[k] = {"stars": 0.0, "cost": 0.0, "units": 0, "boss_w": 0, "boss_n": 0, "creep_w": 0, "creep_n": 0, "s3": 0}
+					if not st.has(k): st[k] = {"stars": 0.0, "cost": 0.0, "units": 0, "boss_w": 0, "boss_n": 0, "creep_w": 0, "creep_n": 0, "s3": 0, "s4": 0}
 					var e: Dictionary = st[k]
 					for p in Game.players:
 						if not p.alive: continue
@@ -107,6 +116,9 @@ func _games() -> void:
 							e.cost += Defs.unit(b.unit.def).cost
 							e.units += 1
 							if b.unit.star == 3: e.s3 += 1
+							if b.unit.star == 4: e.s4 += 1
+						if not p.board.is_empty() and Game.info.kind == "pvp":
+							snaps.append({"stage": k, "setup": Game.team_of(p).duplicate(true)})
 						if Game.info.kind == "boss":
 							var bs: Dictionary = Defs.boss_for_stage(Game.stage)
 							var r := Combat.create(Game.team_of(p, bs), {"placed": Game.boss_board(bs), "augments": [], "boss": bs}, 31 + gi).run_to_end()
@@ -129,7 +141,111 @@ func _games() -> void:
 	for k in ks:
 		var e: Dictionary = st[k]
 		var u := maxi(1, e.units)
-		var line := "  stage %d  avg★=%.2f  3★=%4.1f%%  avgCost=%.2f" % [k, e.stars / u, 100.0 * e.s3 / u, e.cost / u]
+		var line := "  stage %d  avg★=%.2f  3★=%4.1f%%  4★=%4.1f%%  avgCost=%.2f" % [k, e.stars / u, 100.0 * e.s3 / u, 100.0 * e.s4 / u, e.cost / u]
 		if e.boss_n > 0: line += "  boss win=%4.1f%%" % (100.0 * e.boss_w / e.boss_n)
 		if e.creep_n > 0: line += "  creep win=%4.1f%%" % (100.0 * e.creep_w / e.creep_n)
+		print(line)
+
+# ───────── 무승부 규칙 비교: 실제 게임 보드끼리 같은 대진을 규칙별로 ─────────
+func _draw() -> void:
+	var ng := int(_arg("n", "20"))
+	_games()
+	var rng := Rng.new(99)
+	var by_stage := {}
+	for sn in snaps:
+		if not by_stage.has(sn.stage): by_stage[sn.stage] = []
+		by_stage[sn.stage].append(sn.setup)
+	var pairs: Array = []
+	for k in by_stage:
+		var list: Array = by_stage[k]
+		if list.size() < 2: continue
+		for t in mini(300, list.size() * 2):
+			var a: Dictionary = list[rng.randi_below(list.size())]
+			var b: Dictionary = list[rng.randi_below(list.size())]
+			if a != b: pairs.append([k, a, b])
+	print("DRAW pairs=%d (from %d games)" % [pairs.size(), ng])
+	var truth: Array = [] # 시간 제한 사실상 없음(120초)
+	Combat.tiebreak = ""
+	Combat.time_limit = 120.0
+	var times: Array = []
+	for i in pairs.size():
+		var r := Combat.create(pairs[i][1], pairs[i][2], 500 + i).run_to_end()
+		truth.append(r.winner)
+		times.append(r.time)
+	var st: Array = times.duplicate()
+	st.sort()
+	print("  natural combat length: median %.1fs  p75 %.1fs  p90 %.1fs  p97 %.1fs  max %.1fs" % [st[st.size() / 2], st[int(st.size() * 0.75)], st[int(st.size() * 0.9)], st[int(st.size() * 0.97)], st[st.size() - 1]])
+	for v in [[32.0, ""], [40.0, ""], [45.0, ""], [60.0, ""], [32.0, "hp"], [45.0, "hp"]]:
+		Combat.time_limit = v[0]
+		Combat.tiebreak = v[1]
+		var draws := 0
+		var agree := 0
+		var decided := 0
+		for i in pairs.size():
+			var r := Combat.create(pairs[i][1], pairs[i][2], 500 + i).run_to_end()
+			if r.winner == -1: draws += 1
+			elif truth[i] != -1:
+				decided += 1
+				if r.winner == truth[i]: agree += 1
+		print("  limit %2ds %-9s draw %5.1f%%   (결정된 판 중 '끝까지 싸웠을 때'와 같은 승자 %5.1f%%)" % [int(v[0]), "hp판정" if v[1] == "hp" else "무승부", 100.0 * draws / pairs.size(), 100.0 * agree / maxi(1, decided)])
+	# 스테이지별 무승부율(현행 규칙)
+	Combat.time_limit = 32.0
+	Combat.tiebreak = ""
+	var line := "  현행(32초) 스테이지별 무승부:"
+	var ks := by_stage.keys()
+	ks.sort()
+	for k in ks:
+		var n := 0
+		var d := 0
+		for i in pairs.size():
+			if pairs[i][0] != k: continue
+			n += 1
+			if times[i] >= 32.0 and truth[i] != -1 or truth[i] == -1: d += 1
+		if n > 0: line += "  S%d %4.1f%%" % [k, 100.0 * d / n]
+	print(line)
+
+# ───────── 특성별 가치: 같은 보드에서 그 특성만 켜고/끄고 ─────────
+func _traits() -> void:
+	var n := int(_arg("n", "120"))
+	var level := int(_arg("level", "7"))
+	var rng := Rng.new(4242)
+	var odds: Array = Defs.SHOP_ODDS[level]
+	var rand_cost := func() -> int:
+		var r := rng.next()
+		for c in 5:
+			if r < odds[c]: return c + 1
+			r -= odds[c]
+		return 1
+	print("TRAITS level=%d n=%d  (승률 변화 = 그 특성을 켰을 때 - 껐을 때, 상대는 같은 분포의 무작위 보드)" % [level, n])
+	for t in Defs.TRAITS:
+		var id: String = t.id
+		var has := func(d: Dictionary) -> bool: return d.suit == id or d.sector == id
+		var pool_in: Array = Defs.units.filter(func(d): return has.call(d))
+		var pool_out: Array = Defs.units.filter(func(d): return not has.call(d))
+		var line := "  %-7s" % id
+		for L in [2, 4, 6]:
+			var on := 0.0
+			var off := 0.0
+			for g in n:
+				var bench: Array = []
+				for k in level:
+					var pool: Array = pool_in if k < L else pool_out
+					var c: int = rand_cost.call()
+					var cand: Array = pool.filter(func(d): return d.cost == c)
+					if cand.is_empty(): cand = pool
+					bench.append(_u(cand[rng.randi_below(cand.size())].id, 2 if rng.next() < 0.5 else 1))
+				var p := {"board": [], "bench": bench, "level": level, "items": [], "favor_suit": "", "favor_sector": ""}
+				Game._bot_arrange(p)
+				var ob: Array = []
+				for k in level:
+					var c2: int = rand_cost.call()
+					var cand2: Array = Defs.units.filter(func(d): return d.cost == c2)
+					ob.append(_u(cand2[rng.randi_below(cand2.size())].id, 2 if rng.next() < 0.5 else 1))
+				var q := {"board": [], "bench": ob, "level": level, "items": [], "favor_suit": "", "favor_sector": ""}
+				Game._bot_arrange(q)
+				var r1 := Combat.create({"placed": p.board, "augments": []}, {"placed": q.board, "augments": []}, 700 + g).run_to_end()
+				var r0 := Combat.create({"placed": p.board, "augments": [], "trait_mask": [id]}, {"placed": q.board, "augments": []}, 700 + g).run_to_end()
+				on += 1.0 if r1.winner == 0 else (0.5 if r1.winner == -1 else 0.0)
+				off += 1.0 if r0.winner == 0 else (0.5 if r0.winner == -1 else 0.0)
+			line += "   (%d) %+5.1f%%p" % [L, 100.0 * (on - off) / n]
 		print(line)
