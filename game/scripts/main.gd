@@ -10,6 +10,8 @@ var tex: TexCache
 
 func _ready() -> void:
 	_init_locale()
+	if _arg("card") != "":
+		UnitView.card_style = _arg("card")
 	tex = TexCache.new()
 	tex.name = "TexCache"
 	add_child(tex)

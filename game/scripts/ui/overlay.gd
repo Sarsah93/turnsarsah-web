@@ -74,6 +74,8 @@ func _draw() -> void:
 			if f.has_status("stun"):
 				_text(font, Vector2(sp.x + w / 2 + 10, y + 10), "💫", 18, Color.WHITE)
 		else:
+			if UnitView.card_style == "tag" and uv.show_card:
+				_rank_tag(font, Vector2(sp.x, y - 14), uv.def_id)
 			_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
 			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
 			if not items.is_empty():
@@ -94,6 +96,16 @@ func _draw() -> void:
 		var col: Color = e.color
 		col.a = (1.0 - k) / 0.3 if k > 0.7 else 1.0
 		_text(font, sp, e.text, int(float(e.size) * sc), col)
+
+## 머리 위 작은 숫자표: 흰 알약 + 숫자·문양(문양 색)
+func _rank_tag(font: Font, at: Vector2, def_id: String) -> void:
+	var d: Dictionary = Defs.unit(def_id)
+	var s: String = Defs.rank_label(d.rank) + Defs.SUIT_GLYPH[d.suit]
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 14
+	var r := Rect2(at.x - w / 2, at.y - 20, w, 22)
+	var sb := Style.box(Color.WHITE, Style.INK, 11, 2, 0)
+	draw_style_box(sb, r)
+	draw_string(font, Vector2(r.position.x + 7, r.position.y + 17), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.html(Defs.SUIT_COLOR[d.suit]))
 
 func _text(font: Font, at: Vector2, s: String, size: int, col: Color, outline := 6) -> void:
 	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

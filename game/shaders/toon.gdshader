@@ -7,6 +7,7 @@ uniform vec4 tint : source_color = vec4(1.0);
 uniform float flash = 0.0;      // 피격 하이라이트
 uniform vec4 flash_color : source_color = vec4(1.0, 1.0, 1.0, 1.0);
 uniform float ghost = 0.0;      // 드래그 중 반투명 느낌(밝게)
+uniform float saturation = 0.86; // 형광빛 방지: 전체 채도를 살짝 낮춤
 
 varying vec3 v_col;
 varying float v_emit;
@@ -22,6 +23,7 @@ void vertex() {
 
 void fragment() {
 	vec3 base = v_col * tint.rgb;
+	base = mix(vec3(dot(base, vec3(0.2126, 0.7152, 0.0722))), base, saturation);
 	ALBEDO = mix(base, flash_color.rgb, clamp(flash, 0.0, 1.0));
 	EMISSION = base * v_emit * 0.9 + flash_color.rgb * flash * 0.6 + base * ghost * 0.4;
 	ROUGHNESS = 1.0;

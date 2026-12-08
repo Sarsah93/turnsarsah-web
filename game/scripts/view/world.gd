@@ -58,7 +58,7 @@ func _ready() -> void:
 	sky.sky_material = sm
 	env.sky = sky
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-	env.ambient_light_energy = 0.36
+	env.ambient_light_energy = 0.22
 	env.reflected_light_source = Environment.REFLECTION_SOURCE_DISABLED
 	env.fog_enabled = OS.get_environment("NOFOG") == ""
 	env.fog_density = 0.004
@@ -69,7 +69,7 @@ func _ready() -> void:
 
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 32, 0)
-	sun.light_energy = 0.78
+	sun.light_energy = 0.42 # 해+주변광+보조광 합이 1을 넘지 않게(넘으면 색이 형광처럼 날아감)
 	sun.shadow_enabled = true
 	sun.shadow_bias = 0.03
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL

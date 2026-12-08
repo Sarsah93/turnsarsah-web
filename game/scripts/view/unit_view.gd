@@ -3,6 +3,8 @@ class_name UnitView
 extends Node3D
 
 const STAR_SCALE := [1.0, 1.0, 1.2, 1.37]
+## 카드 표시 방식(시안 비교용): "floor" = 발 앞 바닥에 눕힌 카드, "tag" = 머리 위 작은 숫자표(오버레이), "side" = 옆에 세운 카드(이전)
+static var card_style := "tag"
 
 var uid := ""
 var def_id := ""
@@ -59,11 +61,15 @@ func setup(p_uid: String, p_def: String, p_star: int) -> UnitView:
 	card = Sprite3D.new()
 	card.texture = TexCache.card(d.rank, d.suit)
 	card.pixel_size = 0.0042
-	card.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 	card.no_depth_test = false
 	card.shaded = false
-	card.position = Vector3(0.36, 0.28, 0.22)
 	card.render_priority = 1
+	if card_style == "floor":
+		card.pixel_size = 0.0046
+		card.top_level = true   # 유닛이 돌아도 카드는 늘 카메라 쪽으로 반듯하게 누워 있음
+	else:
+		card.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		card.position = Vector3(0.36, 0.28, 0.22)
 	add_child(card)
 	# 발밑 링 (족보 참여·선택 표시)
 	ring = MeshInstance3D.new()
@@ -148,11 +154,15 @@ func _process(dt: float) -> void:
 		var f := clampf(1.0 - dead_t * 2.5, 0.0, 1.0)
 		model.scale = Vector3.ONE * base_s * f
 		model.position.y = (1.0 - f) * 0.6
-		card.visible = show_card and f > 0.05
+		card.visible = show_card and card_style != "tag" and f > 0.05
 		if f <= 0.0:
 			model.visible = false
 	else:
 		var sq := flash * 0.1
 		model.scale = Vector3(base_s * (1.0 + sq), base_s * (1.0 - sq + sin(cast_pulse * PI) * 0.18), base_s * (1.0 + sq))
 		model.rotation.y = cast_pulse * TAU if cast_pulse > 0.0 else 0.0
-		card.visible = show_card
+		card.visible = show_card and card_style != "tag"
+	if card_style == "floor" and card.visible:
+		card.global_position = global_position + Vector3(0.0, 0.035, 0.46) * maxf(0.8, extra_scale)
+		card.global_rotation = Vector3(-PI / 2 + 0.25, 0.0, 0.0)
+		card.scale = Vector3.ONE * extra_scale
