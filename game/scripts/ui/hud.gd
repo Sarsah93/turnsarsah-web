@@ -803,6 +803,11 @@ func _build_unit_info() -> void:
 		v.add_child(ir)
 	if not (Game.phase == "combat" and f.where == "board"):
 		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
+		if u.star >= 2:
+			var note := tr("LBL_SELL_BONUS_NEXT") if u.get("fresh", false) else tr("LBL_SELL_BONUS") % Game.merge_bonus(u)
+			var nl := Style.label(note, 13, Style.INK_SOFT)
+			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(nl)
 	unit_info.reset_size()
 	var ux := size.x - unit_info.size.x - 14
 	var uy := size.y - shop_h - 24 - unit_info.size.y

@@ -52,9 +52,14 @@ static func make_unit(def_id: String, star: int = 1, items: Array = [], prefix :
 
 static func sell_value(u: Dictionary) -> int:
 	var c: int = Defs.unit(u.def).cost
-	# 들인 장수만큼 돌려주되 ★3 은 1 깎는다 (합성 2개 기준: ★2 = 2장, ★3 = 4장)
+	# 들인 장수만큼 + 합성 보너스(★2 +1, ★3 +2). 이번 라운드에 막 합성한 유닛은 보너스 없음(사서 바로 팔기 방지)
 	var copies := int(pow(Defs.MERGE_COPIES, int(u.star) - 1))
-	return c * copies - (1 if int(u.star) >= 3 else 0)
+	return c * copies + merge_bonus(u)
+
+static func merge_bonus(u: Dictionary) -> int:
+	if u.get("fresh", false):
+		return 0
+	return int(u.star) - 1
 
 func _init_pool() -> Dictionary:
 	var p := {}
@@ -155,6 +160,7 @@ static func _try_merge(p: Dictionary) -> String:
 			p.board.append({"unit": up, "hex": keep_hex})
 		else:
 			p.bench[p.bench.find(null)] = up
+		up.fresh = true # 다음 라운드부터 판매 보너스
 		merged = up.uid
 	return merged
 
@@ -732,6 +738,11 @@ func _to_planning() -> void:
 	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
 
 func _begin_round() -> void:
+	for p in players: # 지난 라운드에 합성한 유닛도 이제 판매 보너스를 받는다
+		for u in p.bench:
+			if u != null: u.erase("fresh")
+		for b in p.board:
+			b.unit.erase("fresh")
 	if info.kind == "draft":
 		var cands: Array = rng.shuffle(Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1)))
 		draft = []

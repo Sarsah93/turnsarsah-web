@@ -84,7 +84,10 @@ func _ready() -> void:
 	Game._try_merge(four)
 	var left4: Array = four.bench.filter(func(u): return u != null)
 	eq("4 copies -> star 3", [left4.size(), left4[0].star], [1, 3])
-	eq("sell 2-star 1-cost", Game.sell_value({"def": "goblin", "star": 2}), 2 * Defs.unit("goblin").cost)
+	var gc: int = Defs.unit("goblin").cost
+	eq("sell 2-star with bonus", Game.sell_value({"def": "goblin", "star": 2}), 2 * gc + 1)
+	eq("sell 3-star with bonus", Game.sell_value({"def": "goblin", "star": 3}), 4 * gc + 2)
+	eq("fresh merge no bonus", Game.sell_value(left[0]), 2 * gc)
 	eq("merge suits flush", hand(["2H", "7D", "9H", "JD", "KH"], {"merge_suits": true}), "FLUSH")
 	eq("ban hearts", hand(["5H", "5S", "9D"], {"ban_suit": "H"}), "HIGH_CARD")
 	print("poker ms: ", Time.get_ticks_msec() - t0)

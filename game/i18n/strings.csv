@@ -329,6 +329,8 @@ LBL_OWNED,Owned %d,보유 %d,所持 %d,已有 %d,已有 %d
 LBL_MERGE,★ Merge!,★ 합성!,★ 合成!,★ 合成!,★ 合成!
 LBL_MANA,Mana %d,마나 %d,マナ %d,法力 %d,法力 %d
 LBL_SELL_FOR,Sell +%d,판매 +%d,売却 +%d,出售 +%d,出售 +%d
+LBL_SELL_BONUS,Includes +%d merge bonus,합성 보너스 +%d 포함,合成ボーナス +%d 込み,含合成奖励 +%d,含合成獎勵 +%d
+LBL_SELL_BONUS_NEXT,Merge bonus from next round,합성 보너스는 다음 라운드부터,合成ボーナスは次のラウンドから,合成奖励下回合起生效,合成獎勵下回合起生效
 LBL_TIER_1,Silver,실버,シルバー,白银,白銀
 LBL_TIER_2,Gold,골드,ゴールド,黄金,黃金
 LBL_TIER_3,Prism,프리즘,プリズム,棱彩,稜彩
