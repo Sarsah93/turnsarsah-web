@@ -192,25 +192,102 @@ static func make_material(outline_width := 0.018) -> ShaderMaterial:
 	return m
 
 # ───────────────────────── 얼굴·장식 ─────────────────────────
+## 얼굴. 기본 키: eyes(big/dot/angry/sleepy/glow).
+## 개성 시안용 선택 키(없으면 기존과 동일): eyes 에 happy/wink/sparkle/half/teary,
+## mouth(grin/open/fang/cat/flat/o/tongue), brows(bold/worried/up/elder), marks([freckles, bandaid, scar, patch, sweat, blush])
 func face(head: P, spec: Dictionary, r: float, y := 0.0, z := 0.0) -> void:
 	var style: String = spec.get("eyes", "big")
 	var eye_y := y - r * 0.02
 	var ex := r * 0.36
 	var ez := z + r * 0.86
 	var eye_color := "#7ff6ff" if style == "glow" else "#1d1630"
+	var marks: Array = spec.get("marks", [])
 	for sx in [-1.0, 1.0]:
 		if style == "sleepy":
 			part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, eye_y, ez), "scale": Vector3(r * 0.22, r * 0.05, r * 0.05), "outline": false})
 			continue
-		var size := 0.11 if style == "dot" else (0.15 if style == "angry" else 0.19)
-		var eye := part(head, "sphere:10", eye_color, {"pos": Vector3(sx * ex, eye_y, ez), "scale": Vector3(r * size, r * size * 1.25, r * size * 0.6), "outline": false, "emissive": style == "glow"})
+		if style == "happy" or (style == "wink" and sx > 0):
+			# ^ ^ 웃는 눈(아래가 뚫린 반원)
+			part(head, "smile", "#1d1630", {"pos": Vector3(sx * ex, eye_y - r * 0.04, ez), "scale": Vector3(r * 0.14, r * 0.12, r * 0.07), "outline": false})
+			continue
+		if "patch" in marks and sx > 0:
+			continue
+		var size := 0.11 if style == "dot" else (0.15 if style == "angry" else (0.22 if style in ["sparkle", "teary"] else 0.19))
+		var squash := 0.55 if style == "half" else 1.25
+		var eye := part(head, "sphere:10", eye_color, {"pos": Vector3(sx * ex, eye_y - (r * 0.03 if style == "half" else 0.0), ez), "scale": Vector3(r * size, r * size * squash, r * size * 0.6), "outline": false, "emissive": style == "glow"})
 		if style != "glow":
 			part(eye, "sphere:6", "#ffffff", {"pos": Vector3(0.35, 0.4, 0.75), "scale": 0.38, "outline": false, "emissive": true})
+		if style in ["sparkle", "teary"]: # 반짝이는 눈: 아래쪽 작은 빛 하나 더
+			part(eye, "sphere:6", "#ffffff", {"pos": Vector3(-0.35, -0.4, 0.8), "scale": 0.2, "outline": false, "emissive": true})
+		if style == "half": # 반쯤 감은 눈꺼풀 선
+			part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, eye_y + r * 0.05, ez + r * 0.01), "scale": Vector3(r * 0.25, r * 0.035, r * 0.04), "outline": false})
+		if style == "teary" and sx < 0:
+			part(head, "sphere:8", "#8fe0ff", {"pos": Vector3(sx * (ex + r * 0.17), eye_y - r * 0.2, ez - r * 0.06), "scale": Vector3(r * 0.06, r * 0.085, r * 0.04), "outline": false, "emissive": true})
 		if style == "angry":
 			part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, eye_y + r * 0.25, ez - r * 0.02), "rot": Vector3(0, 0, sx * -0.45), "scale": Vector3(r * 0.3, r * 0.06, r * 0.06), "outline": false})
+	# 눈썹
 	for sx in [-1.0, 1.0]:
-		part(head, "sphere:8", "#ff9bb5", {"pos": Vector3(sx * r * 0.58, eye_y - r * 0.24, z + r * 0.72), "scale": Vector3(r * 0.13, r * 0.07, r * 0.04), "outline": false})
-	part(head, "smile", "#5a2a3a", {"pos": Vector3(0, eye_y - r * 0.26, z + r * 0.94), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.07, r * 0.05, r * 0.05), "outline": false})
+		var by := eye_y + r * 0.27
+		match spec.get("brows", ""):
+			"bold":
+				part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, by, ez - r * 0.03), "rot": Vector3(0, 0, sx * -0.25), "scale": Vector3(r * 0.32, r * 0.11, r * 0.06), "outline": false})
+			"worried":
+				part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, by, ez - r * 0.03), "rot": Vector3(0, 0, sx * 0.42), "scale": Vector3(r * 0.26, r * 0.06, r * 0.05), "outline": false})
+			"up":
+				part(head, "smile", "#1d1630", {"pos": Vector3(sx * ex, by + r * 0.04, ez - r * 0.04), "scale": Vector3(r * 0.1, r * 0.06, r * 0.05), "outline": false})
+			"elder":
+				part(head, "sphere:8", "#f7f3ff", {"pos": Vector3(sx * (ex + r * 0.04), by, ez - r * 0.02), "rot": Vector3(0, 0, sx * 0.3), "scale": Vector3(r * 0.2, r * 0.08, r * 0.06), "outline": false})
+	# 볼
+	var big_blush := "blush" in marks
+	for sx in [-1.0, 1.0]:
+		part(head, "sphere:8", "#ff9bb5", {"pos": Vector3(sx * r * 0.58, eye_y - r * 0.24, z + r * 0.72), "scale": Vector3(r * (0.18 if big_blush else 0.13), r * (0.1 if big_blush else 0.07), r * 0.04), "outline": false})
+	# 입
+	var my := eye_y - r * 0.26
+	var mz := z + r * 0.94
+	match spec.get("mouth", "smile"):
+		"grin":
+			part(head, "box", "#5a2a3a", {"pos": Vector3(0, my - r * 0.02, mz - r * 0.01), "scale": Vector3(r * 0.32, r * 0.15, r * 0.04), "outline": false})
+			part(head, "box", "#ffffff", {"pos": Vector3(0, my + r * 0.01, mz), "scale": Vector3(r * 0.28, r * 0.06, r * 0.04), "outline": false})
+		"open":
+			part(head, "sphere:10", "#5a2a3a", {"pos": Vector3(0, my - r * 0.03, mz - r * 0.02), "scale": Vector3(r * 0.13, r * 0.12, r * 0.04), "outline": false})
+			part(head, "sphere:8", "#ff7a95", {"pos": Vector3(0, my - r * 0.09, mz), "scale": Vector3(r * 0.085, r * 0.045, r * 0.03), "outline": false})
+		"fang":
+			part(head, "smile", "#5a2a3a", {"pos": Vector3(0, my, mz), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.09, r * 0.06, r * 0.05), "outline": false})
+			part(head, "cone:4", "#ffffff", {"pos": Vector3(r * 0.06, my - r * 0.06, mz + r * 0.005), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.05, r * 0.09, r * 0.02), "outline": false})
+		"cat":
+			for sx in [-1.0, 1.0]:
+				part(head, "smile", "#5a2a3a", {"pos": Vector3(sx * r * 0.07, my, mz), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.07, r * 0.06, r * 0.04), "outline": false})
+		"flat":
+			part(head, "box", "#5a2a3a", {"pos": Vector3(0, my - r * 0.02, mz), "scale": Vector3(r * 0.16, r * 0.035, r * 0.03), "outline": false})
+		"o":
+			part(head, "sphere:8", "#5a2a3a", {"pos": Vector3(0, my - r * 0.03, mz), "scale": Vector3(r * 0.06, r * 0.075, r * 0.03), "outline": false})
+		"tongue":
+			part(head, "smile", "#5a2a3a", {"pos": Vector3(0, my, mz), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.08, r * 0.055, r * 0.05), "outline": false})
+			part(head, "sphere:8", "#ff7a95", {"pos": Vector3(r * 0.03, my - r * 0.075, mz - r * 0.01), "scale": Vector3(r * 0.06, r * 0.07, r * 0.03), "outline": false})
+		_:
+			part(head, "smile", "#5a2a3a", {"pos": Vector3(0, my, mz), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.07, r * 0.05, r * 0.05), "outline": false})
+	# 개성 표식
+	for m in marks:
+		match m:
+			"freckles":
+				for sx in [-1.0, 1.0]:
+					for k in 3:
+						part(head, "sphere:6", "#b9743f", {"pos": Vector3(sx * r * (0.5 + k * 0.08), eye_y - r * (0.16 + (k % 2) * 0.06), z + r * 0.86), "scale": r * 0.026, "outline": false})
+			"bandaid":
+				var bp := Vector3(-r * 0.55, eye_y - r * 0.12, z + r * 0.86)
+				part(head, "box", "#f6d2a8", {"pos": bp, "rot": Vector3(0, -0.55, 0.5), "scale": Vector3(r * 0.3, r * 0.1, r * 0.04), "outline": false})
+				part(head, "box", "#ffffff", {"pos": bp + Vector3(r * 0.01, 0, r * 0.012), "rot": Vector3(0, -0.55, 0.5), "scale": Vector3(r * 0.1, r * 0.075, r * 0.04), "outline": false})
+			"scar":
+				part(head, "box", "#c25a6a", {"pos": Vector3(-ex, eye_y + r * 0.03, ez + r * 0.02), "rot": Vector3(0, 0, -0.9), "scale": Vector3(r * 0.4, r * 0.035, r * 0.03), "outline": false})
+				for k in [-1.0, 1.0]:
+					part(head, "box", "#c25a6a", {"pos": Vector3(-ex + k * r * 0.07, eye_y + r * 0.03 - k * r * 0.09, ez + r * 0.025), "rot": Vector3(0, 0, 0.6), "scale": Vector3(r * 0.09, r * 0.03, r * 0.03), "outline": false})
+			"patch":
+				part(head, "sphere:10", "#2a2140", {"pos": Vector3(ex, eye_y, ez - r * 0.01), "scale": Vector3(r * 0.2, r * 0.2, r * 0.06), "outline": false})
+				part(head, "box", "#2a2140", {"pos": Vector3(0, eye_y + r * 0.3, z + r * 0.75), "rot": Vector3(-0.3, 0, -0.55), "scale": Vector3(r * 1.0, r * 0.04, r * 0.04), "outline": false})
+			"sweat":
+				var sp := Vector3(r * 0.7, eye_y + r * 0.35, z + r * 0.6)
+				part(head, "sphere:8", "#8fe0ff", {"pos": sp, "scale": Vector3(r * 0.08, r * 0.1, r * 0.06), "outline": false, "emissive": true})
+				part(head, "cone:6", "#8fe0ff", {"pos": sp + Vector3(0, r * 0.11, 0), "scale": Vector3(r * 0.065, r * 0.1, r * 0.05), "outline": false, "emissive": true})
 
 func ears(head: P, spec: Dictionary, r: float) -> void:
 	if not spec.has("ears"):
