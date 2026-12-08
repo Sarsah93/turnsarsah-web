@@ -70,6 +70,9 @@ static func _skip_events(main: Node, keep: int) -> void:
 	main.world.ev_idx = maxi(0, Game.combat.events.size() - keep)
 
 static func apply(id: String, main: Node) -> void:
+	if id.begins_with("b"): # b1/b3/b4/b5/b6: 지역별 보드 확인용 (스테이지 번호)
+		base_state(int(id.substr(1)), 2)
+		return
 	match id:
 		"1":
 			Game.set_screen("title")

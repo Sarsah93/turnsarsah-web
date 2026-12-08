@@ -44,7 +44,7 @@ static func _prop(b: Chibi, p: Chibi.P, sector: String, at: Vector3, rng: Rng) -
 	match sector:
 		"meadow", "forest":
 			if k < 0.45:
-				var leaf := "#7fd46a" if sector == "meadow" else "#4f9a5a"
+				var leaf := "#84c873" if sector == "meadow" else "#4f9a5a"
 				b.part(p, "cyl:8", "#a8784a", {"pos": at + Vector3(0, 0.45 * s, 0), "scale": Vector3(0.13 * s, 0.9 * s, 0.13 * s)})
 				b.part(p, "sphere:10", leaf, {"pos": at + Vector3(0, 1.15 * s, 0), "scale": Vector3(0.62 * s, 0.55 * s, 0.62 * s)})
 				b.part(p, "sphere:10", Color.html(leaf).lightened(0.15).to_html(false), {"pos": at + Vector3(0.25 * s, 1.45 * s, 0.1 * s), "scale": 0.36 * s})

@@ -307,7 +307,7 @@ func boss_for_stage(stage: int) -> Dictionary:
 
 # ───────────────────────── 섹터 표시 ─────────────────────────
 const SECTOR_INFO := {
-	"meadow": {"color": "#7ccf5a", "ground": "#a8e07a", "sky": "#bfe8ff", "accent": "#ffe08a"},
+	"meadow": {"color": "#7ccf5a", "ground": "#afd68a", "sky": "#bfe8ff", "accent": "#ffe08a"},
 	"desert": {"color": "#f0c070", "ground": "#f6d89a", "sky": "#ffe2c4", "accent": "#ff9f5a"},
 	"forest": {"color": "#5aa060", "ground": "#8cc47a", "sky": "#cdeccf", "accent": "#d9f08a"},
 	"cave": {"color": "#8a7ae0", "ground": "#b6a8e8", "sky": "#d8d0ff", "accent": "#9fe8ff"},
@@ -322,6 +322,34 @@ const BOARD_DEFAULT := {
 	"bench": "#d9b48a", "bench_slot": "#fff1dc",
 }
 const BOARD_BY_SECTOR := {
+	# 초원: 밝은 자작나무 마루 + 따뜻한 나무 판, 상대 칸은 들꽃 연보라
+	"meadow": {
+		"plate": "#cfb08a",
+		"mine": ["#f5ead2", "#ecdfc2"], "mine_side": "#b4936a",
+		"foe": ["#e8e0f0", "#ddd3ea"], "foe_side": "#ab9cc0",
+		"bench": "#b8946a", "bench_slot": "#f3e6cc",
+	},
+	# 숲: 짙은 나무껍질 판 + 나무 마루, 상대 칸은 이끼
+	"forest": {
+		"plate": "#a8916c",
+		"mine": ["#e8dec4", "#ddd1b4"], "mine_side": "#8a6e4c",
+		"foe": ["#d3dfc4", "#c6d4b5"], "foe_side": "#7d9470",
+		"bench": "#937756", "bench_slot": "#e4d8bc",
+	},
+	# 동굴: 보랏빛 석판 + 옅은 돌, 상대 칸은 수정빛 하늘색
+	"cave": {
+		"plate": "#a59ec6",
+		"mine": ["#eeeaf6", "#e2dcf0"], "mine_side": "#9a90bd",
+		"foe": ["#d4e6ef", "#c6dce8"], "foe_side": "#88a8bb",
+		"bench": "#8f87ad", "bench_slot": "#e8e3f3",
+	},
+	# 늪: 젖은 청록 돌판 + 이끼 낀 돌, 상대 칸은 마른 유목
+	"swamp": {
+		"plate": "#82a99a",
+		"mine": ["#e6efe0", "#d9e6d2"], "mine_side": "#86a292",
+		"foe": ["#eadfcf", "#dfd2bf"], "foe_side": "#a8937a",
+		"bench": "#6f9385", "bench_slot": "#e2ecdc",
+	},
 	# 사막: 흰 판 대신 사암 판, 내 칸은 밝은 모래돌, 상대 칸은 붉은 사암
 	"desert": {
 		"plate": "#d4b991",
