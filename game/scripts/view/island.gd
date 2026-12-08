@@ -2,12 +2,15 @@
 class_name Island
 extends RefCounted
 
-const BOARD_HALF_W := 5.4 # 보드 매트(±5.0) 위에 소품이 겹치지 않게
-const BOARD_HALF_D := 5.9
+const BOARD_HALF_W := 6.0 # 보드 매트(x ±5.0) + 소품 크기(반지름 최대 ~0.8) 만큼 띄움
+const BOARD_BACK := -5.5    # 매트 뒤쪽 끝 -4.5
+const BOARD_FRONT := 6.9    # 매트 앞쪽 끝 5.9
 
 static func _clear(x: float, z: float) -> bool:
-	# 보드·벤치 영역은 비운다
-	return absf(x) > BOARD_HALF_W or z < -BOARD_HALF_D or z > BOARD_HALF_D + 0.6
+	# 보드·벤치 매트와 그 둘레는 비운다(바위·선인장이 매트 모서리를 파고들던 문제)
+	if z < BOARD_BACK and absf(x) < 3.2:
+		return false # 정중앙 뒤쪽: 타이틀 로고 바로 뒤(나무가 로고에 겹쳐 보이던 자리), 게임에선 상단 라운드 바 뒤
+	return absf(x) > BOARD_HALF_W or z < BOARD_BACK or z > BOARD_FRONT
 
 static func build(sector: String, radius := 9.0, with_board_area := true, seed := 7) -> Node3D:
 	var info: Dictionary = Defs.SECTOR_INFO[sector]
@@ -36,6 +39,9 @@ static func build(sector: String, radius := 9.0, with_board_area := true, seed :
 		var z := sin(a) * d
 		if with_board_area and not _clear(x, z):
 			continue
+		if not with_board_area and radius > 5.0 and z < -4.0 and absf(x) < 3.2:
+			continue # 타이틀: 로고 바로 뒤 지평선에 나무가 솟아 로고와 겹치던 자리
+
 		_prop(b, p, sector, Vector3(x, 0, z), rng)
 		placed += 1
 	var node := b.finish(0.03)

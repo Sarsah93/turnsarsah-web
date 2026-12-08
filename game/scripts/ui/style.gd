@@ -40,6 +40,37 @@ static func font() -> Font:
 	_font_locale = loc
 	return f
 
+## 한국어는 어절(띄어쓰기) 단위로만 줄바꿈해야 자연스럽다. ICU 기본 규칙은 한글 음절 사이 어디서나 끊으므로
+## 한국어 번역문의 한글 앞뒤에 보이지 않는 단어 결합 문자(U+2060)를 넣어 음절 중간 줄바꿈을 막는다.
+static var _keep_all_done := false
+static func korean_keep_all() -> void:
+	if _keep_all_done:
+		return
+	_keep_all_done = true
+	var t := TranslationServer.get_translation_object("ko")
+	if t == null:
+		return
+	for key in t.get_message_list():
+		t.add_message(key, keep_all(t.get_message(key)))
+
+static func keep_all(s: String) -> String:
+	var o := ""
+	var n := s.length()
+	for i in n:
+		o += s[i]
+		if i + 1 >= n:
+			break
+		var a := s.unicode_at(i)
+		var b := s.unicode_at(i + 1)
+		if a <= 32 or b <= 32 or a == 0x25: # 공백·줄바꿈, 그리고 %d 같은 서식 문자 사이는 그대로
+			continue
+		if _hangul(a) or _hangul(b):
+			o += String.chr(0x2060)
+	return o
+
+static func _hangul(c: int) -> bool:
+	return c >= 0xAC00 and c <= 0xD7A3
+
 static func box(bg: Color, border := INK, radius := 16, bw := 3, shadow := 4) -> StyleBoxFlat:
 	var s := StyleBoxFlat.new()
 	s.bg_color = bg

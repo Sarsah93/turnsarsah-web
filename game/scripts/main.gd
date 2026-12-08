@@ -64,6 +64,7 @@ func _arg(key: String) -> String:
 	return e
 
 func _init_locale() -> void:
+	Style.korean_keep_all()
 	var want := _arg("lang")
 	if want == "":
 		var os_loc := OS.get_locale()

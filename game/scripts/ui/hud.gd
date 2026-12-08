@@ -118,11 +118,6 @@ func _build_static() -> void:
 	draft_hint.position.y = -SHOP_H - 90
 	add_child(draft_hint)
 
-	tooltip = Style.panel(Color("#fffdf8"), 14)
-	tooltip.visible = false
-	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(tooltip)
-
 	modal = Control.new()
 	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -136,6 +131,12 @@ func _build_static() -> void:
 	banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_box.visible = false
 	add_child(banner_box)
+
+	# 툴팁은 배너·모달보다 위에(배너에 가려 글자가 잘려 보이던 문제)
+	tooltip = Style.panel(Color("#fffdf8"), 14)
+	tooltip.visible = false
+	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tooltip)
 
 # ───────────────────────── 공용 위젯 ─────────────────────────
 static func clear(n: Node) -> void:
@@ -199,10 +200,12 @@ static func bar(frac: float, fg: Color, w := 120.0, h := 14.0, text := "") -> Co
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(fill)
 	if text != "":
-		var l := Style.label(text, int(h * 0.82), Color.WHITE, 4)
+		# 흰 글자는 연한 바탕에서 안 읽힘 → 진한 글자 + 흰 테두리(채움·바탕 어느 쪽 위에서도 읽힘)
+		var l := Style.label(text, int(h * 0.8), Style.INK, 4)
+		l.add_theme_color_override("font_outline_color", Color.WHITE)
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
-		l.offset_top = -2.0   # 줄 상자 아래 여백(디센더) 때문에 숫자가 살짝 처져 보이는 것 보정
-		l.offset_bottom = -2.0
+		l.offset_top = -1.0   # 줄 상자 아래 여백(디센더) 때문에 숫자가 살짝 처져 보이는 것 보정
+		l.offset_bottom = -1.0
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		c.add_child(l)
@@ -424,34 +427,49 @@ func _build_hand() -> void:
 func _build_players() -> void:
 	clear(players_panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 5)
+	v.add_theme_constant_override("separation", 3)
 	players_panel.add_child(v)
 	var ps: Array = Game.players.duplicate()
 	ps.sort_custom(func(a, b): return (a.alive and not b.alive) or (a.alive == b.alive and a.hp > b.hp))
 	for p in ps:
+		# 모든 줄을 같은 여백의 칸에 담아, '나' 강조가 있어도 아이콘·바가 한 줄로 정렬되게
+		var cell := PanelContainer.new()
+		var sb := Style.box(Color("#ffe8f3") if p.human else Color(0, 0, 0, 0), Style.INK if p.human else Color(0, 0, 0, 0), 12, 2 if p.human else 0, 0)
+		sb.content_margin_left = 5
+		sb.content_margin_right = 6
+		sb.content_margin_top = 2
+		sb.content_margin_bottom = 2
+		cell.add_theme_stylebox_override("panel", sb)
+		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := HBoxContainer.new()
-		var av := Style.chip(p.icon, Color.html(p.color), 20)
-		av.custom_minimum_size = Vector2(42, 38)
+		row.add_theme_constant_override("separation", 8)
+		var av := Style.chip(p.icon, Color.html(p.color), 19)
+		av.custom_minimum_size = Vector2(38, 32)
 		row.add_child(av)
 		var info := VBoxContainer.new()
 		info.add_theme_constant_override("separation", 0)
 		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		# 1줄: 이름(+VS) ……… 체력 숫자 / 2줄: 체력 바 (줄 높이를 아껴 8명이 한 패널에 들어가게)
 		var nm := HBoxContainer.new()
-		nm.add_child(Style.label(tr(p.name_key), 17, Style.INK if p.alive else Style.INK_SOFT))
+		nm.add_theme_constant_override("separation", 4)
+		var nl := Style.label(tr(p.name_key), 16, Style.INK if p.alive else Style.INK_SOFT)
+		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		nl.clip_text = true
+		nm.add_child(nl)
 		if Game.opponent is int and Game.opponent == p.idx:
 			nm.add_child(Style.chip("VS", Style.RED, 13))
+		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 15, Style.INK if p.alive else Style.INK_SOFT)
+		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		nm.add_child(n)
 		info.add_child(nm)
-		info.add_child(bar(p.hp / 100.0, Style.PINK if p.human else Color("#7ad1a8"), 150, 16, str(maxi(0, p.hp))))
+		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if p.human else Color("#7ad1a8"), 140, 10)
+		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		info.add_child(b)
 		row.add_child(info)
 		if not p.alive:
-			row.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.INK_SOFT, 14))
-			row.modulate.a = 0.55
-		if p.human:
-			var hl := Style.panel(Color("#ffe8f3"), 12)
-			hl.add_child(row)
-			v.add_child(hl)
-		else:
-			v.add_child(row)
+			cell.modulate.a = 0.55
+		cell.add_child(row)
+		v.add_child(cell)
 
 func _owned(me: Dictionary, def_id: String) -> int:
 	var n := 0
@@ -472,6 +490,8 @@ func _build_shop() -> void:
 	# 왼쪽: 레벨/경험치 + 버튼
 	var left := VBoxContainer.new()
 	left.custom_minimum_size.x = 190
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_theme_constant_override("separation", 8)
 	var lv := HBoxContainer.new()
 	lv.add_child(Style.label(tr("LBL_LEVEL") % me.level, 26, Style.INK))
 	var maxed: bool = me.level >= Defs.MAX_LEVEL
@@ -481,10 +501,12 @@ func _build_shop() -> void:
 	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 18, Game.buy_xp)
 	xb.disabled = me.gold < Defs.XP_COST or maxed
 	xb.tooltip_text = "F"
+	xb.custom_minimum_size.y = 44
 	left.add_child(xb)
 	var rb := Style.button("%s  🪙%d" % [tr("BTN_REROLL"), Defs.REROLL_COST], Color("#ffe6f1"), 18, Game.reroll)
 	rb.disabled = me.gold < Defs.REROLL_COST
 	rb.tooltip_text = "D"
+	rb.custom_minimum_size.y = 44
 	left.add_child(rb)
 	h.add_child(left)
 	shop_left = left
@@ -633,7 +655,7 @@ func _build_unit_info() -> void:
 	var head := HBoxContainer.new()
 	var portrait := PanelContainer.new()
 	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky), Color.html(Defs.COST_COLOR[d.cost]), 14, 3, 0))
-	portrait.add_child(thumb(u.def, 84))
+	portrait.add_child(thumb(u.def, 76))
 	head.add_child(portrait)
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -698,7 +720,12 @@ func _build_unit_info() -> void:
 	if not (Game.phase == "combat" and f.where == "board"):
 		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
 	unit_info.reset_size()
-	unit_info.position = Vector2(size.x - unit_info.size.x - 14, size.y - SHOP_H - 24 - unit_info.size.y)
+	var ux := size.x - unit_info.size.x - 14
+	var uy := size.y - SHOP_H - 24 - unit_info.size.y
+	var pb := players_panel.position.y + players_panel.size.y + 8
+	if uy < pb: # 플레이어 목록과 겹치면 목록 왼쪽으로 비켜 선다(작은 화면·긴 설명)
+		ux = players_panel.position.x - unit_info.size.x - 10
+	unit_info.position = Vector2(ux, uy)
 
 func _build_modal() -> void:
 	clear(modal)
@@ -706,6 +733,7 @@ func _build_modal() -> void:
 	if Game.phase != "augment" or Game.augment_choices.is_empty():
 		return
 	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	banner_box.visible = false # 증강 제목과 같은 자리 → 겹치지 않게 배너는 바로 닫음
 	var dim := ColorRect.new()
 	dim.color = Color(0.16, 0.1, 0.24, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -731,7 +759,7 @@ func _build_modal() -> void:
 		var a: Dictionary = Defs.augment_def(id)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(280, 360)
+		b.custom_minimum_size = Vector2(280, 320)
 		var sb := Style.box(Color.WHITE, tier_col[a.tier].darkened(0.25), 24, 5, 6)
 		b.add_theme_stylebox_override("normal", sb)
 		var hv := sb.duplicate() as StyleBoxFlat
@@ -746,6 +774,7 @@ func _build_modal() -> void:
 		cv.offset_top = 16
 		cv.offset_bottom = -16
 		cv.add_theme_constant_override("separation", 10)
+		cv.alignment = BoxContainer.ALIGNMENT_CENTER # 설명이 짧아도 아래가 텅 비지 않게
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
 		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER

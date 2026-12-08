@@ -532,8 +532,9 @@ func _update_camera(dt: float) -> void:
 			cam.position = Vector3(sin(a) * 11.0 * dist, 5.2 * dist, cos(a) * 11.0 * dist)
 			cam.look_at(Vector3(0, 0.9, 0))
 		"map":
-			cam.position = Vector3(0, 19.0 * dist, 13.0 * dist)
-			cam.look_at(Vector3(0, 0, -0.5))
+			# 섬들을 화면 위쪽으로: 아래 모드 카드가 섬을 가리지 않게
+			cam.position = Vector3(0, 19.0 * dist, 13.0 * dist + 1.9)
+			cam.look_at(Vector3(0, 0, 1.4))
 		"result":
 			cam.position = Vector3(0, 7.0 * dist, 12.8 * dist)
 			cam.look_at(Vector3(0, 0.8, 0))
@@ -561,9 +562,9 @@ func _build_map() -> void:
 		var lab := Label3D.new()
 		lab.text = tr("SECTOR_" + s)
 		lab.font = Style.font()
-		lab.font_size = 64
+		lab.font_size = 52
 		lab.pixel_size = 0.012
-		lab.outline_size = 18
+		lab.outline_size = 16
 		lab.modulate = Style.INK
 		lab.outline_modulate = Color.WHITE
 		lab.billboard = BaseMaterial3D.BILLBOARD_ENABLED

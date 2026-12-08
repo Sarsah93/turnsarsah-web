@@ -211,20 +211,32 @@ func _result() -> void:
 	var lu := Style.panel()
 	var lv := VBoxContainer.new()
 	lv.add_child(Hud.title(tr("LBL_FINAL_BOARD")))
+	lv.add_theme_constant_override("separation", 8)
 	var grid := GridContainer.new()
 	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 8)
+	grid.add_theme_constant_override("v_separation", 6)
 	for b in me.board:
+		# 칸 폭을 고정하고 별·이름을 두 줄로 → 긴 이름끼리 붙어 보이던 문제
 		var cell := VBoxContainer.new()
-		cell.add_theme_constant_override("separation", 0)
-		cell.add_child(Hud.thumb(b.unit.def, 76))
-		var nm := Style.label("★".repeat(b.unit.star) + " " + Defs.unit_name(b.unit.def), 14, Style.INK)
+		cell.add_theme_constant_override("separation", -2)
+		cell.custom_minimum_size.x = 104
+		cell.add_child(Hud.thumb(b.unit.def, 72))
+		var stars := Style.label("★".repeat(b.unit.star), 13, Style.GOLD.darkened(0.15))
+		stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cell.add_child(stars)
+		var nm := Style.label(Defs.unit_name(b.unit.def), 14, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.custom_minimum_size.x = 104
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		cell.add_child(nm)
 		grid.add_child(cell)
 	lv.add_child(grid)
 	var hand := Game.my_hand()
 	if not hand.cards.is_empty():
-		lv.add_child(Style.chip(tr("HAND_" + hand.type), Color.html(Defs.HAND_BONUS[hand.type].color), 18))
+		var hc := Style.chip(tr("HAND_" + hand.type), Color.html(Defs.HAND_BONUS[hand.type].color), 18, Style.INK)
+		hc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		lv.add_child(hc)
 	lu.add_child(lv)
 	add_child(lu)
 	lu.reset_size()
