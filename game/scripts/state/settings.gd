@@ -106,14 +106,33 @@ func colorblind() -> bool:
 	return bool(get_v("colorblind"))
 
 # 앱이 뒤로 가면(다른 앱·홈·화면 꺼짐) 소리를 끄고, 돌아오면 다시 켠다
+# 웹: 포커스 신호는 휴대폰 브라우저에서 들어오다 말 때가 있어(주소창 등) 소리가 꺼진 채 남을 수 있다
+#     → 웹에서는 '탭이 실제로 가려졌는지(document.hidden)'만 보고 판단한다.
 func _notification(what: int) -> void:
+	if OS.has_feature("web"):
+		return
 	match what:
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			_bg_muted = true
-			_set_vol("Master", float(get_v("vol_master")))
+			_set_bg_muted(true)
 		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
-			_bg_muted = false
-			_set_vol("Master", float(get_v("vol_master")))
+			_set_bg_muted(false)
+
+func _set_bg_muted(m: bool) -> void:
+	if _bg_muted == m:
+		return
+	_bg_muted = m
+	_set_vol("Master", float(get_v("vol_master")))
+
+var _web_t := 0.0
+func _process(dt: float) -> void:
+	if not OS.has_feature("web"):
+		set_process(false)
+		return
+	_web_t += dt
+	if _web_t < 0.5:
+		return
+	_web_t = 0.0
+	_set_bg_muted(bool(JavaScriptBridge.eval("document.hidden", true)))
 
 ## 모든 저장 기록(설정 제외) 지우기: 튜토리얼·도감·전적
 func reset_progress() -> void:

@@ -136,6 +136,19 @@ func _tips() -> Array:
 func _enter_step() -> void:
 	_mark = _units()
 	_t = 0.0
+	_held = 0.0
+
+## 안내를 읽는 동안 준비 시간을 붙잡아 둔다. 단, 한 안내당 최대 HOLD_MAX 초까지만
+## (안내를 못 보고 지나치면 시간이 영영 멈춘 것처럼 보이던 문제). 붙잡는 동안 HUD 타이머에 ⏸ 표시.
+const HOLD_MAX := 25.0
+var _held := 0.0
+func _hold_timer() -> void:
+	if _held >= HOLD_MAX or not _bubble.visible:
+		return
+	_held += get_process_delta_time()
+	if Game.timer <= HOLD_TIMER:
+		Game.timer = HOLD_TIMER
+		Game.timer_held = 0.25
 
 func _advance() -> void:
 	var st: Dictionary = _steps[_i]
@@ -187,7 +200,7 @@ func _run_main() -> void:
 		_advance()
 		return
 	if st.get("hold", false):
-		Game.timer = maxf(Game.timer, HOLD_TIMER)
+		_hold_timer()
 	var tgt: Callable = st.target
 	if st.key == "TUT_DRAFT" and Game.draft_sel >= 0 and hud.unit_info.visible:
 		# 유닛을 눌러 정보 창이 뜬 뒤: 창(과 [데려오기])을 비추고, 말풍선은 왼쪽 아래로 비켜 선다
@@ -210,7 +223,7 @@ func _run_tips() -> void:
 			_hide()
 			return
 		if Game.phase == "planning":
-			Game.timer = maxf(Game.timer, HOLD_TIMER)
+			_hold_timer()
 		var tg: Callable = cur.get("target", Callable())
 		_show(cur.key, tg.call() if tg.is_valid() else Rect2(), true, tg.is_valid(), false)
 		return
@@ -219,6 +232,7 @@ func _run_tips() -> void:
 	for t in _tips():
 		if not seen("tip_" + t.id) and t.when.call():
 			_tip = t.id
+			_held = 0.0
 			mark_seen("tip_" + t.id)
 			return
 
@@ -267,6 +281,7 @@ func _on_next() -> void:
 		_advance()
 	else:
 		_tip = ""
+		_held = 0.0
 		_hide()
 
 func _show(key: String, hole: Rect2, with_next: bool, dim: bool, last: bool) -> void:

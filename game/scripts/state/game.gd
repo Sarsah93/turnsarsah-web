@@ -32,6 +32,7 @@ var rng := Rng.new(1)
 var freeze := false                  # 목업 촬영용: 시간 정지
 var paused := false                  # 일시정지 창이 열려 있음
 var hand_shown := ""                 # 마지막으로 공개 연출을 보여 준 족보 (바뀔 때만 다시)
+var timer_held := 0.0                # >0 = 안내 말풍선이 준비 시간을 붙잡는 중 (타이머에 ⏸ 표시)
 var hitstop := 0.0                   # 치명타 순간 아주 짧게 멈춤(타격감)
 var combat_end_wait := -1.0
 # 이번 판 기록 (결과 화면 MVP·등수 그래프)
@@ -234,13 +235,20 @@ static func _add_unit(p: Dictionary, def_id: String) -> bool:
 static func _merge_fx(p: Dictionary, merged: String) -> void:
 	if merged == "" or not p.get("human", false):
 		return
-	var top := 1
+	# merged = 합쳐진 유닛의 uid
+	var top := 2
+	var def := ""
 	for u in p.bench:
-		if u != null and u.def == merged: top = maxi(top, u.star)
+		if u != null and u.uid == merged:
+			top = u.star
+			def = u.def
 	for b in p.board:
-		if b.unit.def == merged: top = maxi(top, b.unit.star)
+		if b.unit.uid == merged:
+			top = b.unit.star
+			def = b.unit.def
 	Audio.sfx("merge4" if top >= 4 else "merge", 1.0 + 0.06 * (top - 2))
-	Audio.babble(merged, "happy")
+	if def != "":
+		Audio.babble(def, "happy")
 	Settings.vibrate(30 if top < 4 else 60)
 
 static func _free_hex(p: Dictionary, prefer_front: bool) -> Variant:
@@ -934,6 +942,7 @@ func _process(dt: float) -> void:
 
 ## 실시간 진행 (테스트에서도 직접 호출 가능)
 func advance(dt: float) -> void:
+	timer_held = maxf(0.0, timer_held - dt)
 	if phase == "planning":
 		var before := ceili(timer)
 		timer -= dt

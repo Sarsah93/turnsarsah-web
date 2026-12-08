@@ -184,7 +184,10 @@ const engine = new Engine(GODOT_CONFIG);
 		return;
 	}
 	const MB = (b) => (b / 1048576).toFixed(1);
+	// 개발 확인용: 주소 뒤 ?args=--autoplay=1 처럼 붙이면 게임 인자로 넘김
+	const qa = new URLSearchParams(location.search).get('args');
 	engine.startGame({
+		args: qa ? ['--'].concat(qa.split(' ')) : [],
 		onProgress: function (current, total) {
 			if (finished) return;
 			if (current > 0 && total > 0) {

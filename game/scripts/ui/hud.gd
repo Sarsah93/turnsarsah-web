@@ -259,7 +259,7 @@ func _process(dt: float) -> void:
 	if timer_bar and is_instance_valid(timer_bar):
 		var total := 30.0 if Game.stage == 1 else 40.0
 		timer_bar.value = Game.timer / total * 100.0
-		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
+		timer_lbl.text = ("⏸" if Game.timer_held > 0.0 else "") + str(ceili(maxf(0.0, Game.timer)))
 	if banner_box.visible:
 		_banner_t += dt
 		var k := _banner_t / _banner_life
@@ -795,8 +795,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	if owned > 0:
 		var will_merge := owned >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
 		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED") % owned, Style.GOLD if will_merge else Style.INK, 13)
-		oc.position = Vector2(110, 6) * k
 		port.add_child(oc)
+		_pin_top_right(oc, port, 6 * k)
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
 	nm.position = Vector2(8, 104 * k)
 	nm.size = Vector2(130 * k - 2, 26 * k)
@@ -818,9 +818,16 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var up := _synergy_hits(me, id, true)
 		if not up.is_empty():
 			var t: String = up[0]
-			var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), _trait_count(me, t) + 1], Color.html(Defs.trait_def(t).color), 11 if compact else 13)
-			sc.position = Vector2(96, 6) * k
+			var n_next := _trait_count(me, t) + 1
+			var tcol := Color.html(Defs.trait_def(t).color)
+			var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13)
 			port.add_child(sc)
+			# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
+			if not _pin_top_right(sc, port, 6 * k, 44 * k):
+				sc.queue_free()
+				sc = Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13)
+				port.add_child(sc)
+				_pin_top_right(sc, port, 6 * k)
 	var cost := Style.chip("🪙%d" % d.cost, cc, 14 if compact else 17)
 	cost.position = Vector2(140, 112) * k
 	b.add_child(cost)
@@ -836,6 +843,13 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 			gsb.shadow_offset = Vector2.ZERO
 			b.add_theme_stylebox_override(st, gsb)
 	return b
+
+## 딱지를 부모 칸의 오른쪽 위 안쪽에 맞춰 붙인다. 왼쪽 여백(min_left)보다 넓으면 false.
+func _pin_top_right(chip: Control, parent: Control, top: float, min_left := 0.0) -> bool:
+	chip.reset_size()
+	var x := parent.size.x - chip.size.x - 5.0
+	chip.position = Vector2(maxf(x, 2.0), top)
+	return x >= min_left
 
 func _build_inventory() -> void:
 	clear(inventory)

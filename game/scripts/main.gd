@@ -59,6 +59,9 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resized)
 	_apply_ui_scale()
 	_apply_safe_area()
+	if _arg("autoplay") == "1":
+		var ap: Node = load("res://scripts/dev/autoplay.gd").new()
+		add_child(ap)
 	var shot := _arg("shot")
 	if shot != "":
 		await get_tree().process_frame

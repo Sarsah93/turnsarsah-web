@@ -28,11 +28,20 @@ static func font() -> Font:
 	emoji.base_font = load("res://assets/fonts/NotoColorEmoji-Subset.ttf")
 	# 컬러 이모지는 글자보다 아래로 처져 있다(잉크 -72..+16) → 위로 올려 글자(-72..0)와 가운데를 맞춤
 	emoji.baseline_offset = EMOJI_BASELINE
+	# 일본어·중국어: 웹에는 시스템 CJK 글꼴이 없으므로 언어별 Noto Sans CJK 서브셋 (자형이 언어마다 달라 따로 둠)
+	var cjk_tag := "JP" if loc.begins_with("ja") else ("TC" if loc == "zh_TW" else ("SC" if loc.begins_with("zh") else ""))
+	var cjk: Array = []
+	if cjk_tag != "":
+		cjk = [load("res://assets/fonts/NotoSansCJK%s-Subset.otf" % cjk_tag)]
 	var f := FontVariation.new()
 	if loc.begins_with("en"):
 		f.base_font = fredoka
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600} # 문자열 키는 무시됨 → 태그 정수로
 		f.fallbacks = [jua, sym, emoji]
+	elif cjk_tag != "":
+		# 가나·한자는 CJK 글꼴이 맡고, 숫자·로마자는 둥근 Jua 로 (CJK 서브셋엔 한자·가나만 있음)
+		f.base_font = jua
+		f.fallbacks = cjk + [fredoka, sym, emoji]
 	else:
 		f.base_font = jua
 		f.fallbacks = [fredoka, sym, emoji]

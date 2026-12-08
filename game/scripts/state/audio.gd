@@ -82,6 +82,8 @@ func sfx(name: String, pitch := 1.0, db := 0.0, min_gap_ms := 45) -> void:
 # ───────────────────────── 옹알이 ─────────────────────────
 ## 유닛 목소리 높이: 몸집(체형)과 종류별 고유 흔들림. 작을수록 높다.
 static func voice_pitch(def_id: String) -> float:
+	if not Defs.unit_map.has(def_id):
+		return 1.2
 	var d: Dictionary = Defs.unit(def_id)
 	var body: String = d.model.get("body", "bean")
 	var base: float = {"blob": 1.45, "bird": 1.4, "bot": 1.3, "spider": 1.25, "bean": 1.2, "serpent": 1.05, "quad": 1.0, "golem": 0.78}.get(body, 1.15)

@@ -12,9 +12,9 @@ var _tab := "unit"
 var _sel := ""
 
 func _ready() -> void:
+	visible = false # 크기 맞추기(RESIZED)보다 먼저 숨겨야 빈 선택으로 그리지 않음
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	visible = false
 
 func is_open() -> bool:
 	return visible
