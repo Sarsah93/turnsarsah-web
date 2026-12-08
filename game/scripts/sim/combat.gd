@@ -211,9 +211,12 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		if setup.get("creep", false):
 			hp *= 0.55
 			ad *= 0.6
-		if setup.has("power"): # 스토리 적 진영 세기 조절
+		if setup.has("power"): # 스토리 적 진영 세기 조절 (스킬 위력 포함)
 			hp *= setup.power
 			ad *= setup.power
+			ap *= setup.power
+		if boss.has("ap_mult"): # 스토리 보스: 스킬 위력도 함께 조절
+			ap *= boss.ap_mult
 		if not boss.is_empty(): # 보스 팀 전체 세기 조절(보스별)
 			hp *= boss.get("power", 1.0)
 			ad *= boss.get("power", 1.0)

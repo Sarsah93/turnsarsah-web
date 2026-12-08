@@ -30,6 +30,8 @@ func show_screen(s: String) -> void:
 		"title": _title()
 		"map": _map()
 		"result": _result()
+		"story": _story()
+		"story_result": _story_result()
 
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
@@ -145,7 +147,7 @@ func _map() -> void:
 	row.add_theme_constant_override("separation", 14 if c else 18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var modes := [["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
-		["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, false],
+		["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, true],
 		["MODE_FRIENDS", "MODE_FRIENDS_DESC", "🤝", Style.GREEN, false]]
 	for m in modes:
 		var b := Button.new()
@@ -156,7 +158,12 @@ func _map() -> void:
 		b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), col, 22, 5, 6))
 		b.add_theme_stylebox_override("pressed", Style.box(Color("#fff3c4"), col, 22, 5, 2))
 		b.add_theme_stylebox_override("disabled", Style.box(Color("#f4f0f6"), col.lerp(Color.WHITE, 0.4), 22, 5, 2))
-		if m[4]:
+		if m[0] == "MODE_STORY":
+			b.pressed.connect(func():
+				_story_ch = 0
+				_story_sel = ""
+				Game.set_screen("story"))
+		elif m[4]:
 			b.pressed.connect(func(): Game.new_game())
 		else:
 			b.disabled = true
@@ -414,3 +421,314 @@ func _graph_detail() -> void:
 		bars.add_child(d2)
 		r.add_child(bars)
 		side.add_child(r)
+
+# ───────────────────────── 원정(스토리) ─────────────────────────
+var _story_ch := 0     # 보고 있는 장 (0 = 지금 도전할 장)
+var _story_sel := ""   # 고른 스테이지
+
+func _story() -> void:
+	var vs := _area()
+	var c := _compact()
+	if _story_ch == 0:
+		_story_ch = Story.chapter_of(Story.frontier())
+	var ch: Dictionary = Story.chapter(_story_ch)
+	if _story_sel == "" or Story.chapter_of(_story_sel) != _story_ch:
+		_story_sel = ch.stages[0].id
+		for st in ch.stages: # 이 장에서 아직 안 깬 첫 스테이지
+			if Story.is_open(st.id) and not Story.cleared(st.id):
+				_story_sel = st.id
+				break
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.position = Vector2(14 if c else 20, 10 if c else 18)
+	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 17 if c else 20, Game.set_screen.bind("map")))
+	top.add_child(Style.chip("🧭 " + tr("LBL_STORY"), Style.INK, 18 if c else 22))
+	top.add_child(Style.chip("★ %d / %d" % [Story.total_stars(), Story.max_stars()], Style.GOLD, 16 if c else 20, Style.INK))
+	top.add_child(Style.chip("🐾 " + tr("LBL_STORY_UNITS") % [Story.unlocked.size(), Defs.all_units.size()], Color.WHITE, 14 if c else 18, Style.INK))
+	add_child(top)
+	top.reset_size()
+	var y0 := top.position.y + top.size.y + (8 if c else 14)
+	# 왼쪽: 장 목록
+	var tabs := VBoxContainer.new()
+	tabs.add_theme_constant_override("separation", 4 if c else 8)
+	var tab_w := 196.0 if c else 270.0
+	for chd in Story.CHAPTERS:
+		var n: int = chd.n
+		var open := Story.chapter_open(n)
+		var nm: String = tr("CH_6_NAME") if n == 6 else tr("SECTOR_" + chd.sector)
+		var head := (tr("LBL_FINAL_CHAPTER") if n == 6 else tr("LBL_CHAPTER") % n)
+		var tail := ("🔒" if not open else "★%d" % Story.chapter_stars(n))
+		var col: Color = Color.html(Defs.SECTOR_INFO[chd.sector].color) if n < 6 else Style.PINK
+		var on := n == _story_ch
+		var b := Style.button("%s · %s  %s" % [head, nm, tail], col if on else Color.WHITE, 14 if c else 18, func():
+			_story_ch = n
+			_story_sel = ""
+			show_screen("story"))
+		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+		b.custom_minimum_size = Vector2(tab_w, 34 if c else 52)
+		if on:
+			b.add_theme_color_override("font_color", Color.WHITE)
+			b.add_theme_color_override("font_outline_color", Style.INK)
+			b.add_theme_constant_override("outline_size", 6)
+		if not open:
+			b.modulate.a = 0.7
+		tabs.add_child(b)
+	tabs.position = Vector2(top.position.x, y0)
+	add_child(tabs)
+	# 오른쪽: 장 이야기 + 스테이지 + 고른 스테이지 자세히
+	var pan := Style.panel(Style.PAPER, 22)
+	var px := top.position.x + tab_w + (10 if c else 16)
+	pan.position = Vector2(px, y0)
+	pan.size = Vector2(vs.x - px - (12 if c else 20), vs.y - y0 - (10 if c else 20))
+	add_child(pan)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4 if c else 10)
+	pan.add_child(v)
+	var ch_open := Story.chapter_open(_story_ch)
+	var tl := Style.label((tr("LBL_FINAL_CHAPTER") if _story_ch == 6 else tr("LBL_CHAPTER") % _story_ch) + ". " + tr("CH_%d_TITLE" % _story_ch), 20 if c else 30, Style.INK)
+	v.add_child(tl)
+	var dl := Style.label(tr("CH_%d_DESC" % _story_ch) if ch_open else "🔒 " + tr("LBL_CHAPTER_LOCKED"), 13 if c else 17, Style.INK_SOFT)
+	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(dl)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 6 if c else 12)
+	for st in ch.stages:
+		row.add_child(_stage_card(st, c))
+	v.add_child(row)
+	v.add_child(_stage_detail(Story.stage(_story_sel), c))
+
+func _stage_card(st: Dictionary, c: bool) -> Button:
+	var open := Story.is_open(st.id)
+	var on: bool = st.id == _story_sel
+	var col: Color = Color.html(Defs.SECTOR_INFO[Story.chapter(Story.chapter_of(st.id)).sector].color)
+	if st.kind == "boss" or st.kind == "final":
+		col = Style.RED
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(120, 78) if c else Vector2(190, 118)
+	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var bg := Color("#fffbe8") if on else (Color.WHITE if open else Color("#efeaf2"))
+	b.add_theme_stylebox_override("normal", Style.box(bg, Style.GOLD if on else col, 16, 4 if on else 3, 4 if open else 0))
+	b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), Style.GOLD if on else col, 16, 4 if on else 3, 4))
+	b.add_theme_stylebox_override("pressed", Style.box(Color("#fff3c4"), Style.GOLD, 16, 4, 1))
+	b.pressed.connect(func():
+		_story_sel = st.id
+		show_screen("story"))
+	b.button_down.connect(func(): Audio.sfx("ui_click"))
+	var cv := VBoxContainer.new()
+	cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+	cv.offset_left = 8
+	cv.offset_right = -6
+	cv.offset_top = 4 if c else 8
+	cv.add_theme_constant_override("separation", -2 if c else 0)
+	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.add_child(Style.label(Story.KIND_ICON.get(st.kind, ""), 15 if c else 20, Style.INK))
+	h.add_child(Style.label("%d-%d" % [Story.chapter_of(st.id), Story.index_of(st.id)], 13 if c else 17, Style.INK_SOFT))
+	if Story.has_run(st.id):
+		h.add_child(Style.label("💾", 12 if c else 15, Style.INK))
+	cv.add_child(h)
+	var nm := Style.label(tr("STG_" + st.id) if open else "🔒", 14 if c else 19, Style.INK)
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	nm.custom_minimum_size.x = 112 if c else 180
+	cv.add_child(nm)
+	var n := Story.stars_of(st.id)
+	cv.add_child(Style.label("★".repeat(n) + "☆".repeat(3 - n), 16 if c else 22, Style.GOLD.darkened(0.1) if n > 0 else Color("#c9bfd2")))
+	b.add_child(cv)
+	return b
+
+func _stage_detail(st: Dictionary, c: bool) -> Control:
+	var box := HBoxContainer.new()
+	box.add_theme_constant_override("separation", 10 if c else 18)
+	box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	var open := Story.is_open(st.id)
+	var left := VBoxContainer.new()
+	left.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	left.add_theme_constant_override("separation", 0 if c else 4)
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 6)
+	head.add_child(Style.label(tr("STG_" + st.id), 19 if c else 26, Style.INK))
+	head.add_child(Style.chip(tr("STORY_KIND_" + st.kind), Style.RED if st.kind in ["boss", "final"] else Style.SKY, 12 if c else 15))
+	left.add_child(head)
+	var d := Style.label(tr("STG_" + st.id + "_DESC") if open else tr("LBL_STAGE_LOCKED"), 14 if c else 18, Style.INK_SOFT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	left.add_child(d)
+	if open:
+		var rows: Array = [tr("GOAL_CLEAR")]
+		for g in st.goals:
+			rows.append(Story.goal_text(g))
+		var got := Story.stars_of(st.id)
+		for i in rows.size():
+			var r := HBoxContainer.new()
+			r.add_theme_constant_override("separation", 4)
+			r.add_child(Style.label("★" if i < got else "☆", 15 if c else 20, Style.GOLD.darkened(0.1) if i < got else Color("#c9bfd2")))
+			r.add_child(Style.label(rows[i], 14 if c else 18, Style.INK))
+			left.add_child(r)
+	# 왼쪽: 이 스테이지의 주인공(대화에 처음 나오는 슈틀링, 보스전은 보스)
+	var face := Defs.WILD_ID
+	for who in Story.TALK.get(st.get("talk_pre", ""), []):
+		if who != "narr" and who != Defs.WILD_ID:
+			face = who
+			break
+	if st.kind == "boss":
+		face = Story.chapter(Story.chapter_of(st.id)).boss
+	var fsz := 104 if c else 170
+	var fr := PanelContainer.new()
+	var sec: String = Story.chapter(Story.chapter_of(st.id)).sector
+	fr.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO[sec].sky), Color.html(Defs.SECTOR_INFO[sec].color), 999, 4, 0))
+	fr.custom_minimum_size = Vector2(fsz, fsz)
+	fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var ft := Hud.thumb(face, fsz - 14)
+	if not open:
+		ft.modulate = Color(0.25, 0.2, 0.32, 0.9)
+	fr.add_child(ft)
+	fr.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	box.add_child(fr)
+	box.add_child(left)
+	var right := VBoxContainer.new()
+	right.add_theme_constant_override("separation", 4 if c else 8)
+	right.alignment = BoxContainer.ALIGNMENT_END
+	var unl: Array = st.get("unlock", [])
+	if open and not unl.is_empty():
+		right.add_child(Style.label("🎁 " + tr("LBL_REWARD"), 12 if c else 15, Style.INK_SOFT))
+		var th := HBoxContainer.new()
+		th.add_theme_constant_override("separation", 0)
+		for id in unl.slice(0, 5):
+			var t := Hud.thumb(id, 44 if c else 64)
+			if not Story.is_unlocked(id) and not Records.seen("unit", id):
+				t.modulate = Color(0.25, 0.2, 0.32, 0.9) # 아직 못 만난 친구는 실루엣
+			th.add_child(t)
+		right.add_child(th)
+	if open:
+		if Story.has_run(st.id):
+			right.add_child(Style.chip("💾 " + tr("LBL_SAVED_RUN") % (int(Story.run.round) + 1), Style.INK, 11 if c else 14))
+			var cont := Style.button("▶ " + tr("BTN_CONTINUE"), Style.PINK, 18 if c else 24, Game.start_story.bind(st.id, true))
+			cont.custom_minimum_size = Vector2(150, 40) if c else Vector2(220, 58)
+			right.add_child(cont)
+			right.add_child(Style.button(tr("BTN_RESTART"), Style.PAPER, 13 if c else 16, Game.start_story.bind(st.id, false)))
+		else:
+			var go := Style.button("▶ " + tr("BTN_STORY_START"), Style.PINK, 18 if c else 24, Game.start_story.bind(st.id, false))
+			go.custom_minimum_size = Vector2(150, 42) if c else Vector2(220, 62)
+			right.add_child(go)
+	box.add_child(right)
+	return box
+
+func _story_result() -> void:
+	var vs := _area()
+	var c := _compact()
+	var st: Dictionary = Game.story
+	var res: Dictionary = st.get("result", {})
+	if res.is_empty():
+		return
+	var cleared: bool = res.cleared
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0 if c else 4)
+	var t := Style.label(tr("MSG_STAGE_CLEAR") if cleared else tr("MSG_STAGE_FAIL"), 30 if c else 46, Style.GOLD if cleared else Color.WHITE, 12)
+	t.add_theme_color_override("font_outline_color", Style.INK)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := Style.label(tr("STG_" + st.id) if cleared else tr("MSG_STAGE_FAIL_SUB"), 15 if c else 22, Color.WHITE, 8)
+	sub.add_theme_color_override("font_outline_color", Style.INK)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	# 별 세 개: 딴 별은 차례로 톡 튀어나옴
+	var sr := HBoxContainer.new()
+	sr.alignment = BoxContainer.ALIGNMENT_CENTER
+	sr.add_theme_constant_override("separation", 6)
+	for i in 3:
+		var on: bool = i < int(res.stars)
+		var s := Style.label("★", 44 if c else 72, Style.GOLD if on else Color(1, 1, 1, 0.45), 14)
+		s.add_theme_color_override("font_outline_color", Style.INK)
+		s.custom_minimum_size = Vector2(52, 0) if c else Vector2(84, 0)
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sr.add_child(s)
+		if on:
+			s.pivot_offset = Vector2(26, 26) if c else Vector2(42, 42)
+			s.scale = Vector2.ZERO
+			var tw := s.create_tween()
+			tw.tween_interval(0.25 + i * 0.28)
+			tw.tween_callback(func(): Audio.sfx("item_up", 1.0 + i * 0.12, 0.0, 0))
+			tw.tween_property(s, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	v.add_child(sr)
+	if cleared and int(res.stars) > int(res.prev) and int(res.prev) > 0:
+		var nr := Style.chip("✨ " + tr("LBL_NEW_RECORD"), Style.GOLD, 13 if c else 17, Style.INK)
+		nr.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(nr)
+	add_child(v)
+	v.reset_size()
+	v.position = Vector2((vs.x - v.size.x) / 2, 4 if c else 18)
+	var top_y := 10.0 if c else 24.0
+	# 왼쪽: 별 목표 결과
+	var gp := Style.panel()
+	var gv := VBoxContainer.new()
+	gv.add_theme_constant_override("separation", 1 if c else 5)
+	gv.add_child(Hud.title(tr("LBL_STORY_GOALS"), 14 if c else 18))
+	var rows: Array = [[tr("GOAL_CLEAR"), cleared]]
+	var spec: Dictionary = st.spec
+	for i in spec.goals.size():
+		rows.append([Story.goal_text(spec.goals[i]), cleared and bool(res.met[i]) if i < res.met.size() else false])
+	for r in rows:
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		h.add_child(Style.label("✔" if r[1] else "✖", 14 if c else 18, Style.GREEN if r[1] else Style.INK_SOFT))
+		var gl := Style.label(r[0], 12 if c else 16, Style.INK if r[1] else Style.INK_SOFT)
+		gl.custom_minimum_size.x = 230 if c else 300
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		h.add_child(gl)
+		gv.add_child(h)
+	gp.add_child(gv)
+	gp.position = Vector2(14 if c else 24, top_y)
+	add_child(gp)
+	# 오른쪽: 새 친구 / 엔딩 글
+	var fresh: Array = res.get("new_units", [])
+	if not fresh.is_empty() or (cleared and st.id == "c6s1"):
+		var fp := Style.panel()
+		var fv := VBoxContainer.new()
+		fv.add_theme_constant_override("separation", 2 if c else 6)
+		if not fresh.is_empty():
+			fv.add_child(Hud.title("🎉 " + tr("LBL_NEW_FRIENDS"), 14 if c else 18))
+			var grid := GridContainer.new()
+			grid.columns = 3 if fresh.size() > 2 else fresh.size()
+			grid.add_theme_constant_override("h_separation", 4)
+			for id in fresh:
+				var cell := VBoxContainer.new()
+				cell.add_theme_constant_override("separation", -4)
+				cell.add_child(Hud.thumb(id, 40 if c else 64))
+				var nm := Style.label(Defs.unit_name(id), 10 if c else 13, Style.INK)
+				nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+				nm.custom_minimum_size.x = 64 if c else 90
+				nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+				cell.add_child(nm)
+				grid.add_child(cell)
+			fv.add_child(grid)
+		if cleared and st.id == "c6s1":
+			var e := Style.label(tr("STORY_ENDING"), 15 if c else 20, Style.PINK)
+			e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			e.custom_minimum_size.x = 200 if c else 280
+			fv.add_child(e)
+			fv.add_child(Style.label(tr("STORY_THE_END"), 12 if c else 15, Style.INK_SOFT))
+		fp.add_child(fv)
+		add_child(fp)
+		fp.reset_size()
+		fp.position = Vector2(vs.x - fp.size.x - (14 if c else 24), top_y)
+	# 아래 버튼
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	var nx := Story.next_stage(st.id)
+	if cleared and nx != "" and Story.is_open(nx):
+		var nb := Style.button("▶ " + tr("BTN_NEXT_STAGE"), Style.PINK, 20 if c else 28, Game.story_next)
+		nb.custom_minimum_size = Vector2(190, 48) if c else Vector2(260, 72)
+		row.add_child(nb)
+	var rb := Style.button("🔁 " + tr("BTN_RETRY"), Style.PINK if not cleared else Style.PAPER, 18 if c else 26, Game.story_retry)
+	rb.custom_minimum_size = Vector2(150, 48) if c else Vector2(210, 72)
+	row.add_child(rb)
+	var mb := Style.button("🧭 " + tr("BTN_STORY_MAP"), Style.PAPER, 18 if c else 26, func():
+		_story_ch = Story.chapter_of(nx) if cleared and nx != "" and Story.is_open(nx) else Story.chapter_of(st.id)
+		_story_sel = ""
+		Game.set_screen("story"))
+	mb.custom_minimum_size = Vector2(150, 48) if c else Vector2(210, 72)
+	row.add_child(mb)
+	add_child(row)
+	row.reset_size()
+	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (10 if c else 30))

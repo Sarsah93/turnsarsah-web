@@ -131,12 +131,12 @@ func _say_later(syl: String, pitch: float, delay: float) -> void:
 func _pick_bgm() -> void:
 	var want := "title"
 	match Game.screen:
-		"title", "map": want = "title"
-		"result": want = "result"
+		"title", "map", "story": want = "title"
+		"result", "story_result": want = "result"
 		"game":
 			if Game.combat != null:
 				if Game.info.get("kind", "") == "boss":
-					var bs: String = Defs.unit(Game.boss.unit).sector if not Game.boss.is_empty() else Defs.sector_for_stage(Game.stage)
+					var bs: String = Defs.unit(Game.boss.unit).sector if not Game.boss.is_empty() else Game.sector()
 					want = "boss_" + (bs if bs in ["meadow", "desert", "forest", "cave", "swamp"] else "meadow")
 				else:
 					want = "combat"

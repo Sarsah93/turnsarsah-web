@@ -9,6 +9,7 @@ var screens: Screens
 var tutorial: Tutorial
 var options: Options
 var codex: Codex
+var talk: StoryTalk
 var tex: TexCache
 
 func _ready() -> void:
@@ -49,6 +50,8 @@ func _ready() -> void:
 	ui_root.add_child(screens)
 	options = Options.new()
 	options.locale_requested.connect(set_locale)
+	talk = StoryTalk.new()
+	ui_root.add_child(talk)
 	codex = Codex.new()
 	ui_root.add_child(codex)
 	ui_root.move_child(codex, options.get_index()) # 설정 창이 도감 위에 뜨도록
@@ -180,7 +183,7 @@ func safe_insets() -> Array[float]:
 
 func _apply_safe_area() -> void:
 	var ins := safe_insets()
-	for c: Control in [hud, screens, codex]:
+	for c: Control in [hud, screens, codex, talk]:
 		c.offset_left = ins[0]
 		c.offset_top = ins[1]
 		c.offset_right = -ins[2]

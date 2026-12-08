@@ -75,7 +75,7 @@ func _on_screen(s: String) -> void:
 		active = false
 		return
 	# 새 판의 첫 라운드(1-1 셔플 게이트)에서만 본 튜토리얼 시작
-	if Game.stage == 1 and Game.round == 1 and _enabled() and (_forced() or not seen("main")):
+	if Game.mode == "arena" and Game.stage == 1 and Game.round == 1 and _enabled() and (_forced() or not seen("main")):
 		start()
 
 func start() -> void:
@@ -175,7 +175,7 @@ func _skip_all() -> void:
 # ───────────────────────── 매 프레임 ─────────────────────────
 func _process(dt: float) -> void:
 	_t += dt
-	if Game.screen != "game" or not _enabled():
+	if Game.screen != "game" or not _enabled() or Game.talking:
 		_hide()
 		return
 	if active:

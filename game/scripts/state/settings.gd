@@ -143,3 +143,4 @@ func reset_progress() -> void:
 			c.erase_section(s)
 	c.save(CFG_PATH)
 	Records.reload()
+	Story.reload()

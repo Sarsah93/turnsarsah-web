@@ -24,6 +24,9 @@ const ACHIEVEMENTS := [
 	{"id": "boss_all", "icon": "🗺", "stat": "bosses", "goal": 5},
 	{"id": "codex_half", "icon": "📖", "stat": "units_seen", "goal": 20},
 	{"id": "codex_all", "icon": "📚", "stat": "units_seen", "goal": 41},
+	{"id": "story_ch1", "icon": "🧭", "stat": "story_chapters", "goal": 1, "once": true},
+	{"id": "story_all", "icon": "🌈", "stat": "story_chapters", "goal": 6},
+	{"id": "story_stars", "icon": "✨", "stat": "story_stars", "goal": 63},
 ]
 
 static var codex := {}         # kind → {id: true}

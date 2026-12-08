@@ -156,5 +156,68 @@ func _ready() -> void:
 	eq("records units seen", Records.seen_count("unit") > 5, true)
 	eq("first_game achieved", Records.achieved.has("first_game"), true)
 	eq("records not saved headless", Records.save_enabled, false)
+	# ── 원정(스토리) ──
+	Story.reload()
+	eq("story start unlocked", Story.is_open("c1s1") and not Story.is_open("c1s2"), true)
+	var tc := 0
+	for sc in Story.TALK:
+		for i in Story.TALK[sc].size():
+			if tr("ST_%s_%d" % [sc, i + 1]) == "ST_%s_%d" % [sc, i + 1]:
+				tc += 1
+	eq("story talk lines translated", tc, 0)
+	var bad := 0
+	for id in Story.all_ids():
+		var s: Dictionary = Story.stage(id)
+		for r in s.rounds:
+			for b in Story.enemy_board(r):
+				if not Defs.unit_map.has(b.unit.def): bad += 1
+		for u in s.squad:
+			if not Defs.unit_map.has(Story.squad_unit(u).def): bad += 1
+		if tr("STG_" + id) == "STG_" + id: bad += 1
+	eq("story data valid", bad, 0)
+	# 퍼즐 한 판: 출전 → 전투 → 클리어 처리
+	Game.start_story("c1s1")
+	Game.talking = false
+	eq("story puzzle shop empty", Game.me().shop.all(func(x): return x == null), true)
+	eq("story preview shown", Game.preview_board().size(), 4)
+	Game.sell(Game.me().bench[0].uid)
+	eq("puzzle no sell", Game.me().bench[0] != null, true)
+	Game.start_combat()
+	Game.combat.run_to_end()
+	Game.end_combat()
+	eq("story puzzle finished", Game.story.result.is_empty(), false)
+	if Game.story.result.cleared:
+		eq("story stars recorded", Story.stars_of("c1s1") >= 1, true)
+		eq("story next opens", Story.is_open("c1s2"), true)
+	# 짧은 런: 라운드 진행·저장·이어하기
+	Story.unlock(["hobgoblin", "troll"])
+	Story.stars["c1s2"] = 1
+	Story.stars["c1s1"] = 1
+	Game.start_story("c1s3")
+	Game.talking = false
+	eq("run has shop", Game.me().shop.any(func(x): return x != null), true)
+	eq("run pool only unlocked", Game.pool.get("sphinx", 0), 0)
+	Game._bot_turn(Game.me())
+	Game.start_combat()
+	Game.combat.run_to_end()
+	Game.end_combat()
+	eq("run advanced", Game.story.round, 1)
+	eq("run saved", Story.has_run("c1s3"), true)
+	var lives: int = Game.story.lives
+	Game.start_story("c1s3", true)
+	eq("run resumed round", Game.story.round, 1)
+	eq("run resumed lives", Game.story.lives, lives)
+	var guard := 0
+	while Game.story.result.is_empty() and guard < 10:
+		guard += 1
+		Game.talking = false
+		Game._bot_turn(Game.me())
+		Game.start_combat()
+		Game.combat.run_to_end()
+		Game.end_combat()
+	eq("run finished", Game.story.result.is_empty(), false)
+	eq("run save cleared", Story.has_run("c1s3"), false)
+	Game.mode = "arena"
+	Game.story = {}
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
 	get_tree().quit(1 if fail else 0)

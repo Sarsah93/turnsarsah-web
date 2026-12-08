@@ -1,5 +1,5 @@
 # 3D 월드: 하늘·조명·카메라·섬·헥스 보드·유닛 동기화·전투 재생·드래그 앤 드롭·드래프트 회전목마
-# 모드: "title" | "map" | "game" | "result"
+# 모드: "title" | "map" | "story" | "game" | "result" | "story_result"
 class_name World
 extends Node3D
 
@@ -158,17 +158,17 @@ func set_mode(m: String) -> void:
 			set_sector("meadow")
 			_build_title_showcase()
 			_apply_ambience()
-		"map":
+		"map", "story":
 			set_sector("meadow")
 			if island:
 				island.visible = false
 			_build_map()
 		"game":
-			set_sector(Defs.sector_for_stage(Game.stage))
+			set_sector(Game.sector())
 			avatar.position = Vector3(-5.6, 0.15, 3.2)
 			_on_changed()
-		"result":
-			set_sector(Defs.sector_for_stage(Game.stage))
+		"result", "story_result":
+			set_sector(Game.sector())
 			_build_result()
 
 # ───────────────────────── 보드 ─────────────────────────
@@ -264,7 +264,7 @@ func _clear_views() -> void:
 func _on_changed() -> void:
 	if mode != "game" or Game.players.is_empty():
 		return
-	set_sector(Defs.sector_for_stage(Game.stage))
+	set_sector(Game.sector())
 	var me := Game.me()
 	var drafting := Game.phase == "draft"
 	board_root.visible = not drafting
@@ -306,8 +306,11 @@ func _on_changed() -> void:
 func _sync_preview() -> void:
 	# 준비 단계: 야생/보스 라운드면 상대 진영 미리보기
 	var key := ""
-	if Game.combat == null and Game.phase == "planning" and Game.info.kind != "pvp":
-		key = "%d-%d" % [Game.stage, Game.round]
+	var placed: Array = []
+	if Game.combat == null and Game.phase == "planning":
+		placed = Game.preview_board()
+		if not placed.is_empty():
+			key = "%s|%d-%d|%s" % [Game.mode, Game.stage, Game.round, Game.story.get("id", "")]
 	if key == _preview_key:
 		return
 	_preview_key = key
@@ -315,12 +318,7 @@ func _sync_preview() -> void:
 	preview.clear()
 	if key == "":
 		return
-	var placed: Array
 	var is_boss: bool = Game.info.kind == "boss"
-	if is_boss:
-		placed = Game.boss_board(Defs.boss_for_stage(Game.stage))
-	else:
-		placed = Game.creep_board(Game.info.round)
 	for i in placed.size():
 		var b: Dictionary = placed[i]
 		var v := _new_view(b.unit.uid, b.unit.def, b.unit.star)
@@ -614,7 +612,7 @@ func _process(dt: float) -> void:
 		avatar.rotation.y = sin(t * 0.8) * 0.3 + (TAU * clampf(_avatar_jump / 0.55, 0.0, 1.0) if _avatar_jump >= 0.0 else 0.0)
 		for v in preview:
 			v.facing = sin(t * 0.6 + v.phase_off) * 0.25
-	elif mode == "result":
+	elif mode == "result" or mode == "story_result":
 		for v in preview:
 			v.facing = sin(t * 0.6 + v.phase_off) * 0.2
 
@@ -642,11 +640,11 @@ func _update_camera(dt: float) -> void:
 			var a := sin(t * 0.12) * 0.25
 			cam.position = Vector3(sin(a) * 11.0 * dist, 5.2 * dist, cos(a) * 11.0 * dist)
 			cam.look_at(Vector3(0, 0.9, 0))
-		"map":
+		"map", "story":
 			# 섬들을 화면 위쪽으로: 아래 모드 카드가 섬을 가리지 않게
 			cam.position = Vector3(0, 19.0 * dist, 13.0 * dist + 1.9)
 			cam.look_at(Vector3(0, 0, 1.4))
-		"result":
+		"result", "story_result":
 			cam.position = Vector3(0, 7.0 * dist, 12.8 * dist)
 			cam.look_at(Vector3(0, 0.8, 0))
 

@@ -497,6 +497,8 @@ func new_game(p_seed: int = -1) -> void:
 	_begin_round()
 
 func buy(slot: int) -> void:
+	if is_puzzle() or talking:
+		return
 	var p := me()
 	var id = p.shop[slot]
 	if id == null:
@@ -516,6 +518,8 @@ func buy(slot: int) -> void:
 	changed.emit()
 
 func reroll() -> void:
+	if is_puzzle() or talking:
+		return
 	var p := me()
 	var free: bool = "prob_warp" in p.augments and rng.next() < 0.25
 	if not free and p.gold < Defs.REROLL_COST:
@@ -532,6 +536,8 @@ func reroll() -> void:
 	changed.emit()
 
 func buy_xp() -> void:
+	if is_puzzle() or talking:
+		return
 	var p := me()
 	if p.gold < Defs.XP_COST or p.level >= Defs.MAX_LEVEL:
 		Audio.sfx("error")
@@ -657,7 +663,7 @@ func set_speed(v: float) -> void:
 	changed.emit()
 
 func start_combat() -> void:
-	if phase != "planning":
+	if phase != "planning" or talking:
 		return
 	for p in players:
 		if not p.human and p.alive:
@@ -1216,6 +1222,12 @@ func _story_finish(cleared: bool) -> void:
 		for u in fresh:
 			Records.see("unit", u)
 		Records.add("story_clears")
+		var chs := 0
+		for chd in Story.CHAPTERS:
+			if Story.cleared(chd.stages[-1].id):
+				chs += 1
+		Records.high("story_chapters", chs)
+		Records.high("story_stars", Story.total_stars())
 	story.result = {"cleared": cleared, "stars": n, "met": met, "prev": prev, "new_units": fresh}
 	Story.clear_run()
 	Records.check_achievements()

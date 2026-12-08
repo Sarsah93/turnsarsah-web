@@ -1242,7 +1242,7 @@ func is_over_shop(sp: Vector2) -> bool:
 
 func _update_sell_hint() -> void:
 	var u: Dictionary = world.dragging_unit() if world else {}
-	if u.is_empty():
+	if u.is_empty() or Game.is_puzzle():
 		sell_hint.visible = false
 		shop.modulate = Color.WHITE
 		return
@@ -1252,7 +1252,7 @@ func _update_sell_hint() -> void:
 
 # ───────────────────────── 단축키 ─────────────────────────
 func _unhandled_key_input(e: InputEvent) -> void:
-	if Game.screen != "game" or not (e is InputEventKey) or not e.pressed or e.echo:
+	if Game.screen != "game" or Game.talking or not (e is InputEventKey) or not e.pressed or e.echo:
 		return
 	match (e as InputEventKey).keycode:
 		KEY_D: Game.reroll()

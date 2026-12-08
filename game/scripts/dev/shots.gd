@@ -203,6 +203,73 @@ static func apply(id: String, main: Node) -> void:
 				var v: UnitView = w.preview[k]
 				w._title_tap(w.cam.unproject_position(v.global_position + Vector3(0, v.top_y() * 0.5, 0)))
 			w._title_tap(w.cam.unproject_position(w.avatar.global_position + Vector3(0, 0.7, 0)))
+		"21", "22", "23", "24", "25", "26", "27": # 원정: 지도 / 퍼즐 준비 / 대화 / 결과 / 짧은 런 / 보스 / 실패 결과
+			Story._ensure()
+			Story.save_enabled = false
+			for sid in ["c1s1", "c1s2", "c1s3", "c1s4", "c2s1"]:
+				Story.stars[sid] = 3 if sid != "c1s3" else 2
+				Story.unlock(Story.stage(sid).get("unlock", []))
+			for sc in Story.TALK:
+				Story.talks[sc] = true
+			match id:
+				"21":
+					Story.run = {"id": "c2s2", "round": 2}
+					main.screens._story_ch = 2
+					main.screens._story_sel = "c2s2"
+					Game.set_screen("story")
+				"22":
+					Game.start_story("c2s1")
+					var p := Game.me()
+					for i in 4:
+						var u = p.bench[i]
+						p.bench[i] = null
+						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
+					Game.changed.emit()
+				"23":
+					Story.talks.erase("c1s4_pre")
+					Game.start_story("c1s4")
+					await main.get_tree().process_frame
+					main.talk._advance()
+					main.talk._advance()
+					main.talk._advance()
+				"24", "27":
+					Game.start_story("c2s2")
+					var p := Game.me()
+					for i in 5:
+						var u = p.bench[i]
+						p.bench[i] = null
+						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
+					Game.story.met = [true, id == "24"]
+					Game.story.snap = {}
+					if id == "24":
+						Game.story.spec = Game.story.spec.duplicate()
+						Game.story.spec["unlock"] = ["sand_golem"]
+						Story.unlocked.erase("sand_golem")
+					Game._story_finish(id == "24")
+				"25":
+					Game.start_story("c2s3")
+					var p := Game.me()
+					p.gold = 14
+					p.level = 4
+					Game.story.round = 2
+					Game.story.lives = 2
+					Game.story.losses = 1
+					Game._story_round_begin()
+					for i in 2:
+						var u = p.bench[i]
+						p.bench[i] = null
+						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
+					Game.changed.emit()
+				"26":
+					Game.start_story("c1s4")
+					var p := Game.me()
+					Game.story.round = 1
+					Game._story_round_begin()
+					for i in 4:
+						var u = p.bench[i]
+						p.bench[i] = null
+						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
+					Game.changed.emit()
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame

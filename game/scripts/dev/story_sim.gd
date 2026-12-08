@@ -74,12 +74,27 @@ func _puzzle(id: String, s: Dictionary, n: int) -> void:
 	print("%s puzzle  combos=%d  winning(>=50%%)=%d (%.0f%%)  best=%.0f%% %s  goal2_best=%.0f%%  goal3_best=%.0f%%" % [id, total, wins, 100.0 * wins / total, best * 100, str(best_c), goal_best[0] * 100, goal_best[1] * 100])
 
 func _run(id: String, s: Dictionary, n: int) -> void:
+	var bps := _arg("bp", "")
+	var mcs := _arg("mc", "")
+	if bps != "" and s.kind == "boss":
+		for bp in bps.split(","):
+			for mc in (mcs if mcs != "" else "9").split(","):
+				_run_one(id, s, n, float(bp), int(mc))
+		return
+	_run_one(id, s, n, -1.0, -1)
+
+func _run_one(id: String, s: Dictionary, n: int, bp: float, mc: int) -> void:
 	var clears := 0
 	var star_sum := 0
 	var lost_at := {}
 	for i in n:
 		Game.start_story(id)
 		Game.talking = false
+		if bp > 0.0:
+			var sp: Dictionary = Game.story.spec.duplicate(true)
+			sp.rounds[-1]["power"] = bp
+			sp.rounds[-1]["minions"] = mc
+			Game.story.spec = sp
 		var guard := 0
 		while Game.story.result.is_empty() and guard < 20:
 			guard += 1
@@ -95,4 +110,6 @@ func _run(id: String, s: Dictionary, n: int) -> void:
 		if res.cleared:
 			clears += 1
 			star_sum += res.stars
+	if bp > 0.0:
+		print("  bp=%.2f mc=%d" % [bp, mc])
 	print("%s %s  clear=%.0f%%  avg_stars(clears)=%.2f  losses_by_round=%s" % [id, s.kind, 100.0 * clears / n, float(star_sum) / maxi(1, clears), str(lost_at)])

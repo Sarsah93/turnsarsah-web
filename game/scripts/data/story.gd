@@ -21,7 +21,7 @@ const CHAPTERS := [
 			"talk_pre": "c1s1_pre", "talk_post": "c1s1_post"},
 		{"id": "c1s2", "kind": "event", "level": 4,
 			"squad": ["hobgoblin", "troll", "goblin", "goblin_archer", "goblin_shaman", "wolf_rider"],
-			"rounds": [{"enemy": ["wolf_rider*1@2,0", "golden_goblin*1@4,0", "goblin*2@3,0", "goblin_archer*1@1,3", "goblin_shaman*1@5,3"], "power": 0.9}],
+			"rounds": [{"enemy": ["wolf_rider*1@2,0", "golden_goblin*1@4,0", "goblin*2@3,0", "goblin_archer*1@1,3", "goblin_shaman*1@5,3"], "power": 0.72}],
 			"goals": [{"type": "suit", "suit": "H", "n": 2}, {"type": "survive", "n": 3}],
 			"unlock": ["hobgoblin", "troll"], "talk_pre": "c1s2_pre", "talk_post": "c1s2_post"},
 		{"id": "c1s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
@@ -39,7 +39,7 @@ const CHAPTERS := [
 			"squad": ["hobgoblin", "troll", "goblin", "wolf_rider"],
 			"rounds": [
 				{"enemy": ["goblin*2@2,0", "goblin*1@4,0", "goblin_archer*1@3,3", "golden_goblin*1@3,0"]},
-				{"boss": "goblin_lord", "power": 0.6},
+				{"boss": "goblin_lord", "power": 0.65},
 			],
 			"goals": [{"type": "suit", "suit": "H", "n": 2}, {"type": "lives", "lost": 0}],
 			"unlock": ["goblin_lord"], "talk_pre": "c1s4_pre", "talk_post": "c1s4_post"},
@@ -52,17 +52,17 @@ const CHAPTERS := [
 			"unlock": ["mummy", "sand_snake", "vulture", "scorpion", "needle_lizard"], "talk_pre": "c2s1_pre", "talk_post": "c2s1_post"},
 		{"id": "c2s2", "kind": "event", "level": 5,
 			"squad": ["sand_golem", "mummy", "goblin_shaman", "vulture", "hobgoblin", "goblin_archer", "troll"],
-			"rounds": [{"enemy": ["needle_lizard*1@1,0", "needle_lizard*1@5,0", "sand_snake*2@3,0", "scorpion*1@2,1", "scorpion*1@4,1"], "power": 0.95}],
-			"goals": [{"type": "trait", "id": "desert", "lv": 1}, {"type": "survive", "n": 4}],
+			"rounds": [{"enemy": ["needle_lizard*1@1,0", "needle_lizard*1@5,0", "sand_snake*2@3,0", "scorpion*1@2,1", "scorpion*1@4,1"], "power": 1.15}],
+			"goals": [{"type": "trait", "id": "desert", "lv": 1}, {"type": "survive", "n": 3}],
 			"unlock": ["sand_golem"], "talk_pre": "c2s2_pre", "talk_post": "c2s2_post"},
 		{"id": "c2s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
 			"squad": ["mummy", "sand_snake"],
 			"rounds": [
 				{"enemy": ["mummy*1@3,0", "vulture*1@3,3"]},
 				{"enemy": ["scorpion*1@3,0", "sand_snake*1@2,0", "vulture*1@4,3"]},
-				{"enemy": ["sand_golem*1@3,0", "scorpion*1@2,0", "needle_lizard*1@5,0", "vulture*1@3,3"]},
-				{"enemy": ["sand_golem*2@3,0", "mummy*2@2,0", "needle_lizard*1@5,0", "vulture*1@2,3", "sand_snake*1@4,3"]},
-				{"enemy": ["sand_golem*2@3,0", "scorpion*2@2,0", "needle_lizard*2@5,0", "vulture*2@2,3", "mummy*1@4,0", "sand_dragon*1@4,3"]},
+				{"enemy": ["sand_golem*1@3,0", "scorpion*1@2,0", "needle_lizard*1@5,0", "vulture*1@3,3"], "power": 0.9},
+				{"enemy": ["sand_golem*2@3,0", "mummy*2@2,0", "needle_lizard*1@5,0", "vulture*1@2,3", "sand_snake*1@4,3"], "power": 0.8},
+				{"enemy": ["sand_golem*2@3,0", "scorpion*2@2,0", "needle_lizard*2@5,0", "vulture*2@2,3", "mummy*1@4,0", "sand_dragon*1@4,3"], "power": 0.55},
 			],
 			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
 			"talk_pre": "c2s3_pre", "talk_post": "c2s3_post"},
@@ -70,7 +70,7 @@ const CHAPTERS := [
 			"squad": ["mummy", "sand_golem", "scorpion", "vulture"],
 			"rounds": [
 				{"enemy": ["mummy*2@3,0", "sand_snake*1@2,0", "vulture*1@4,3", "scorpion*1@4,0"]},
-				{"boss": "sphinx", "power": 0.75},
+				{"boss": "sphinx", "power": 0.68},
 			],
 			"goals": [{"type": "hand", "min": "ONE_PAIR"}, {"type": "lives", "lost": 0}],
 			"unlock": ["sphinx", "sand_dragon"], "talk_pre": "c2s4_pre", "talk_post": "c2s4_post"},
@@ -78,12 +78,12 @@ const CHAPTERS := [
 	{"n": 3, "sector": "forest", "boss": "orc_lord", "stages": [
 		{"id": "c3s1", "kind": "puzzle", "level": 5,
 			"squad": ["orc_kid", "goblin", "mummy", "goblin_archer", "half_orc", "sand_snake", "orc_savage", "wolf_rider"],
-			"rounds": [{"enemy": ["orc_warrior*1@3,0", "orc_savage*1@2,0", "half_orc*2@4,0", "orc_kid*2@3,1", "orc_assassin*1@1,3"], "power": 0.9}],
+			"rounds": [{"enemy": ["orc_warrior*1@3,0", "orc_savage*1@2,0", "half_orc*2@4,0", "orc_kid*2@3,1", "orc_assassin*1@1,3"], "power": 0.75}],
 			"goals": [{"type": "hand", "min": "TWO_PAIR"}, {"type": "survive", "n": 3}],
 			"unlock": ["orc_kid", "half_orc", "orc_savage", "orc_assassin", "orc_warrior"], "talk_pre": "c3s1_pre", "talk_post": "c3s1_post"},
 		{"id": "c3s2", "kind": "event", "level": 5,
 			"squad": ["orc_shaman", "orc_warrior", "half_orc", "orc_savage", "orc_kid", "sand_golem", "vulture"],
-			"rounds": [{"enemy": ["orc_assassin*2@1,0", "orc_assassin*1@5,0", "orc_savage*2@3,0", "orc_warrior*1@2,1", "half_orc*1@4,1"], "power": 0.95}],
+			"rounds": [{"enemy": ["orc_assassin*2@1,0", "orc_assassin*1@5,0", "orc_savage*2@3,0", "orc_warrior*1@2,1", "half_orc*1@4,1"], "power": 0.68}],
 			"goals": [{"type": "trait", "id": "forest", "lv": 2}, {"type": "fast", "secs": 22}],
 			"unlock": ["orc_shaman"], "talk_pre": "c3s2_pre", "talk_post": "c3s2_post"},
 		{"id": "c3s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
@@ -92,16 +92,16 @@ const CHAPTERS := [
 				{"enemy": ["orc_kid*1@3,0", "half_orc*1@2,0"]},
 				{"enemy": ["orc_savage*1@3,0", "orc_kid*1@2,0", "orc_shaman*1@3,3"]},
 				{"enemy": ["orc_warrior*1@3,0", "half_orc*1@2,0", "orc_assassin*1@5,0", "orc_shaman*1@3,3"]},
-				{"enemy": ["orc_warrior*2@3,0", "half_orc*2@2,0", "orc_savage*1@4,0", "orc_assassin*1@6,1", "orc_shaman*1@3,3"]},
-				{"enemy": ["orc_chieftain*1@3,0", "orc_warrior*2@2,0", "orc_savage*2@4,0", "orc_assassin*2@6,1", "orc_shaman*2@3,3", "half_orc*1@1,0"]},
+				{"enemy": ["orc_warrior*2@3,0", "half_orc*2@2,0", "orc_savage*1@4,0", "orc_assassin*1@6,1", "orc_shaman*1@3,3"], "power": 0.82},
+				{"enemy": ["orc_chieftain*1@3,0", "orc_warrior*2@2,0", "orc_savage*2@4,0", "orc_assassin*2@6,1", "orc_shaman*2@3,3", "half_orc*1@1,0"], "power": 0.68},
 			],
 			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
 			"talk_pre": "c3s3_pre", "talk_post": "c3s3_post"},
 		{"id": "c3s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
 			"squad": ["orc_shaman", "orc_kid", "orc_warrior", "half_orc", "orc_savage"],
 			"rounds": [
-				{"enemy": ["orc_savage*2@3,0", "orc_warrior*1@2,0", "orc_assassin*1@5,1", "orc_shaman*1@3,3", "half_orc*1@4,0"]},
-				{"boss": "orc_lord", "power": 0.72},
+				{"enemy": ["orc_savage*2@3,0", "orc_warrior*1@2,0", "orc_assassin*1@5,1", "orc_shaman*1@3,3", "half_orc*1@4,0"], "power": 0.85},
+				{"boss": "orc_lord", "power": 0.4, "minions": 3},
 			],
 			"goals": [{"type": "use", "unit": "orc_shaman"}, {"type": "lives", "lost": 0}],
 			"unlock": ["orc_chieftain", "orc_lord"], "talk_pre": "c3s4_pre", "talk_post": "c3s4_post"},
@@ -114,7 +114,7 @@ const CHAPTERS := [
 			"unlock": ["slime", "bat", "spider", "wraith", "cave_bear"], "talk_pre": "c4s1_pre", "talk_post": "c4s1_post"},
 		{"id": "c4s2", "kind": "event", "level": 5,
 			"squad": ["crystal_golem", "goblin", "orc_kid", "slime", "wraith", "spider", "goblin_archer", "mummy"],
-			"rounds": [{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "cave_bear*1@4,0", "wraith*2@3,3", "spider*1@5,1"], "power": 0.9}],
+			"rounds": [{"enemy": ["crystal_golem*1@3,0", "cave_bear*1@2,0", "cave_bear*1@4,0", "wraith*1@3,3", "spider*1@5,1"], "power": 0.85}],
 			"goals": [{"type": "hand", "min": "THREE_KIND"}, {"type": "survive", "n": 3}],
 			"unlock": ["crystal_golem"], "talk_pre": "c4s2_pre", "talk_post": "c4s2_post"},
 		{"id": "c4s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
@@ -123,16 +123,16 @@ const CHAPTERS := [
 				{"enemy": ["slime*1@3,0", "bat*1@4,1"]},
 				{"enemy": ["spider*1@3,0", "slime*1@2,0", "wraith*1@3,3"]},
 				{"enemy": ["cave_bear*1@3,0", "spider*1@2,0", "bat*1@5,1", "wraith*1@3,3"]},
-				{"enemy": ["crystal_golem*1@3,0", "cave_bear*2@2,0", "spider*1@4,0", "bat*1@6,1", "wraith*2@3,3"]},
-				{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "basilisk*1@4,0", "bat*2@6,1", "wraith*2@3,3", "slime*2@1,0"]},
+				{"enemy": ["crystal_golem*1@3,0", "cave_bear*2@2,0", "spider*1@4,0", "bat*1@6,1", "wraith*2@3,3"], "power": 0.8},
+				{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "basilisk*1@4,0", "bat*2@6,1", "wraith*2@3,3", "slime*2@1,0"], "power": 0.58},
 			],
 			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
 			"talk_pre": "c4s3_pre", "talk_post": "c4s3_post"},
 		{"id": "c4s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
 			"squad": ["bat", "wraith", "crystal_golem", "slime", "cave_bear"],
 			"rounds": [
-				{"enemy": ["cave_bear*2@3,0", "spider*1@2,0", "bat*2@5,1", "wraith*1@3,3", "slime*1@4,0"]},
-				{"boss": "hydra", "power": 0.8},
+				{"enemy": ["cave_bear*2@3,0", "spider*1@2,0", "bat*2@5,1", "wraith*1@3,3", "slime*1@4,0"], "power": 0.8},
+				{"boss": "hydra", "power": 0.42, "minions": 3},
 			],
 			"goals": [{"type": "use", "unit": "bat"}, {"type": "lives", "lost": 0}],
 			"unlock": ["basilisk", "hydra"], "talk_pre": "c4s4_pre", "talk_post": "c4s4_post"},
@@ -154,24 +154,24 @@ const CHAPTERS := [
 				{"enemy": ["turtle*1@3,0", "skink*1@3,3"]},
 				{"enemy": ["lizardman*1@3,0", "turtle*1@2,0", "skink*1@3,3"]},
 				{"enemy": ["saurus*1@3,0", "crocodile*1@2,0", "lizardman*1@4,0", "skink*1@3,3"]},
-				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*1@4,0", "slann*1@3,3", "skink*1@5,3"]},
-				{"enemy": ["kroxigor*1@3,0", "saurus*2@2,0", "crocodile*2@4,0", "lizardman*2@5,0", "slann*2@3,3", "skink*2@1,3"]},
+				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*1@4,0", "slann*1@3,3", "skink*1@5,3"], "power": 0.7},
+				{"enemy": ["kroxigor*1@3,0", "saurus*2@2,0", "crocodile*2@4,0", "lizardman*2@5,0", "slann*2@3,3", "skink*2@1,3"], "power": 0.58},
 			],
 			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
 			"talk_pre": "c5s3_pre", "talk_post": "c5s3_post"},
 		{"id": "c5s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
 			"squad": ["turtle", "slann", "saurus", "crocodile", "skink"],
 			"rounds": [
-				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*2@4,0", "skink*1@3,3", "slann*1@5,3"]},
-				{"boss": "lizard_king", "power": 0.8},
+				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*2@4,0", "skink*1@3,3", "slann*1@5,3"], "power": 0.75},
+				{"boss": "lizard_king", "power": 0.55, "minions": 4},
 			],
 			"goals": [{"type": "use", "unit": "turtle"}, {"type": "lives", "lost": 0}],
 			"unlock": ["kroxigor", "lizard_king"], "talk_pre": "c5s4_pre", "talk_post": "c5s4_post"},
 	]},
 	{"n": 6, "sector": "meadow", "boss": "", "stages": [
 		{"id": "c6s1", "kind": "final", "level": 6,
-			"squad": ["goblin_lord*2", "sphinx*2", "orc_lord*2", "hydra*2", "lizard_king*2", "wild_bot*2"],
-			"rounds": [{"enemy": ["troll*2@3,0", "crystal_golem*2@2,0", "orc_chieftain*2@4,0", "kroxigor*2@1,0", "basilisk*2@5,0", "sand_dragon*2@2,3", "slann*2@4,3"], "power": 1.0}],
+			"squad": ["goblin_lord*2", "sphinx*2", "orc_lord*2", "hydra*2", "lizard_king*2", "wild_bot*2", "troll*2", "sand_dragon*2"],
+			"rounds": [{"enemy": ["troll*2@3,0", "crystal_golem*2@2,0", "orc_chieftain*2@4,0", "kroxigor*2@1,0", "basilisk*2@5,0", "sand_dragon*2@2,3", "slann*2@4,3"], "power": 1.25}],
 			"goals": [{"type": "use", "unit": "wild_bot"}, {"type": "hand", "min": "FULL_HOUSE"}],
 			"unlock": ["wild_bot"], "talk_pre": "c6s1_pre", "talk_post": "c6s1_post"},
 	]},
@@ -267,7 +267,13 @@ static func parse_enemy(spec: String, prefix := "e") -> Dictionary:
 ## 이 라운드의 적 진영 (보스 라운드면 보스 + 부하)
 static func enemy_board(r: Dictionary) -> Array:
 	if r.has("boss"):
-		return Game.boss_board(boss_def(r))
+		var b := boss_def(r)
+		var out: Array = [{"unit": Game.make_unit(b.unit, 2, [], "b"), "hex": Vector2i(3, 1)}]
+		var spots := [Vector2i(1, 0), Vector2i(5, 0), Vector2i(2, 0), Vector2i(4, 0), Vector2i(0, 2), Vector2i(6, 2)]
+		var ms: int = r.get("minion_star", 1)
+		for i in mini(b.minions.size(), int(r.get("minions", 9))):
+			out.append({"unit": Game.make_unit(b.minions[i], ms, [], "m"), "hex": spots[i % spots.size()]})
+		return out
 	var out: Array = []
 	for e in r.enemy:
 		out.append(parse_enemy(e))
@@ -280,6 +286,7 @@ static func boss_def(r: Dictionary) -> Dictionary:
 		if b.unit == r.boss:
 			var d: Dictionary = b.duplicate()
 			d.power = r.get("power", b.power)
+			d.ap_mult = d.power
 			return d
 	return {}
 
