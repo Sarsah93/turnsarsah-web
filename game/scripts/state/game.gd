@@ -9,6 +9,11 @@ signal banner(data: Dictionary)      # {title, sub, color, kind, secs}
 signal combat_started
 signal combat_finished
 signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 합쳐짐
+signal talk_requested(scenes: Array, done: Callable) # 스토리 대화 장면 보여 주기
+
+var mode := "arena"                  # arena | story
+var story := {}                      # 스토리 진행 중: {id, ch, spec, round, lives, losses, enemy, snap, met, result}
+var talking := false                 # 대화 장면이 떠 있음 (진행 멈춤)
 
 var screen := "title"
 var phase := "intro"                 # planning | combat | augment | draft | intro
@@ -45,6 +50,29 @@ var _accum := 0.0
 # ───────────────────────── 헬퍼 ─────────────────────────
 func me() -> Dictionary:
 	return players[0]
+
+func is_story() -> bool:
+	return mode == "story" and not story.is_empty()
+
+## 상점 없이 주어진 유닛으로만 싸우는 스토리 판 (퍼즐·이벤트·최종전)
+func is_puzzle() -> bool:
+	return is_story() and Story.is_battle_only(story.spec)
+
+## 지금 판의 땅 (배경·보드 색·음악)
+func sector() -> String:
+	if is_story():
+		return Story.chapter(story.ch).sector
+	return Defs.sector_for_stage(stage)
+
+## 준비 단계에 미리 보여 줄 상대 진영. [] = 없음(대전 상대·어두운 판)
+func preview_board() -> Array:
+	if is_story():
+		return [] if story.spec.get("dark", false) else story.enemy
+	if info.kind == "boss":
+		return boss_board(Defs.boss_for_stage(stage))
+	if info.kind == "creep":
+		return creep_board(info.round)
+	return []
 
 static func find_unit(p: Dictionary, uid: String) -> Dictionary:
 	for i in p.bench.size():
@@ -419,12 +447,16 @@ func set_paused(p: bool) -> void:
 ## 판을 그만두고 타이틀로 (봇 판은 저장하지 않음)
 func quit_to_menu() -> void:
 	paused = false
+	talking = false
 	combat = null
 	phase = "planning"
 	selected = ""
 	draft_sel = -1
 	combat_end_wait = -1.0
 	draft_wait = -1.0
+	if is_story(): # 짧은 런은 라운드 시작마다 저장돼 있어 이어하기로 돌아올 수 있다
+		set_screen("story")
+		return
 	set_screen("title")
 
 func set_screen(s: String) -> void:
@@ -434,6 +466,9 @@ func set_screen(s: String) -> void:
 
 # ───────────────────────── 액션 ─────────────────────────
 func new_game(p_seed: int = -1) -> void:
+	mode = "arena"
+	story = {}
+	talking = false
 	seed = p_seed if p_seed >= 0 else randi()
 	rng = Rng.new(seed)
 	pool = _init_pool()
@@ -522,6 +557,10 @@ func sell(uid: String) -> void:
 	if f.is_empty():
 		return
 	if f.where == "board" and phase == "combat":
+		return
+	if is_puzzle():
+		Audio.sfx("error")
+		show_banner(tr("MSG_NO_SELL_PUZZLE"), "", "", "info", 1.4)
 		return
 	p.gold += sell_value(f.unit)
 	Audio.sfx("sell")
@@ -639,7 +678,17 @@ func start_combat() -> void:
 		p.bench[i] = null
 	var enemy_setup: Dictionary
 	boss = {}
-	if info.kind == "creep":
+	if is_story():
+		var r: Dictionary = story.spec.rounds[story.round]
+		enemy_board = story.enemy
+		if r.has("boss"):
+			boss = Story.boss_def(r)
+			opponent = "boss"
+			enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss}
+		else:
+			opponent = "story"
+			enemy_setup = {"placed": enemy_board, "augments": [], "power": r.get("power", 1.0)}
+	elif info.kind == "creep":
 		enemy_board = creep_board(info.round)
 		opponent = "creep"
 		enemy_setup = {"placed": enemy_board, "augments": [], "creep": true}
@@ -657,6 +706,11 @@ func start_combat() -> void:
 	combat = Combat.create(team_of(p, boss), enemy_setup, rng.randi_below(1000000000))
 	p.last_hand = combat.hands[0].type
 	_track_combat_start(p)
+	if is_story():
+		var defs: Array = []
+		for b in p.board:
+			defs.append(b.unit.def)
+		story.snap = {"hand": combat.hands[0].type if p.board.size() > 0 else "HIGH_CARD", "traits": Synergy.compute_traits(p.board), "units": defs}
 	phase = "combat"
 	selected = ""
 	combat_end_wait = -1.0
@@ -685,6 +739,9 @@ func end_combat() -> void:
 	var p := me()
 	var my_win := c.winner == 0
 	_track_combat_end(c, my_win)
+	if is_story():
+		_story_end_combat(c, my_win)
+		return
 	_apply_result(p, "win" if my_win else ("loss" if c.winner == 1 else "draw"), 0 if my_win else c.survivors_damage(1))
 	p.gold += c.gold_earned
 	if info.kind == "pvp" and opponent is int:
@@ -943,7 +1000,11 @@ func _process(dt: float) -> void:
 ## 실시간 진행 (테스트에서도 직접 호출 가능)
 func advance(dt: float) -> void:
 	timer_held = maxf(0.0, timer_held - dt)
-	if phase == "planning":
+	if talking:
+		return
+	if phase == "planning" and is_story():
+		pass # 스토리: 준비 시간 제한 없음 (직접 [전투!])
+	elif phase == "planning":
 		var before := ceili(timer)
 		timer -= dt
 		if ceili(timer) < before and before <= 5 and timer > 0.0:
@@ -979,3 +1040,202 @@ func advance(dt: float) -> void:
 		draft_wait -= dt
 		if draft_wait <= 0.0:
 			_finish_draft()
+
+# ───────────────────────── 스토리 ─────────────────────────
+## 스토리 스테이지 시작. resume = 저장된 짧은 런 이어하기
+func start_story(id: String, resume := false) -> void:
+	var spec: Dictionary = Story.stage(id)
+	if spec.is_empty():
+		return
+	mode = "story"
+	seed = randi()
+	rng = Rng.new(seed)
+	pool = {}
+	for d in Defs.units:
+		pool[d.id] = Defs.POOL_SIZE[d.cost] if Story.is_unlocked(d.id) else 0
+	pool[Defs.WILD_ID] = 4 if Story.is_unlocked(Defs.WILD_ID) else 0
+	players = [_make_player(0)]
+	var p := me()
+	p.level = int(spec.get("level", 3))
+	p.gold = int(spec.get("gold", 0))
+	var squad: Array = spec.get("squad", [])
+	for i in mini(squad.size(), Defs.BENCH_SIZE):
+		var u := Story.squad_unit(squad[i])
+		p.bench[i] = u
+		Records.see("unit", u.def)
+	story = {"id": id, "ch": Story.chapter_of(id), "spec": spec, "round": 0, "lives": int(spec.get("lives", 1)),
+		"losses": 0, "enemy": [], "snap": {}, "met": [], "result": {}}
+	var resumed := false
+	if resume and Story.has_run(id):
+		var sv: Dictionary = Story.run
+		players = [sv.me.duplicate(true)]
+		pool = sv.pool.duplicate()
+		story.round = int(sv.round)
+		story.lives = int(sv.lives)
+		story.losses = int(sv.losses)
+		rng = Rng.new(1)
+		rng._a = int(sv.rng)
+		resumed = true
+	else:
+		Story.clear_run()
+	stage = story.ch
+	round = story.round + 1
+	combat = null
+	opponent = null
+	boss = {}
+	enemy_board = []
+	augment_choices = []
+	draft = []
+	selected = ""
+	combat_end_wait = -1.0
+	draft_wait = -1.0
+	paused = false
+	talking = false
+	hand_shown = ""
+	history = []
+	unit_dmg = {}
+	unit_taken = {}
+	Records.fresh = []
+	speed = float(Settings.get_v("speed"))
+	set_screen("game")
+	_story_round_begin(resumed)
+	var scenes: Array = []
+	if id == "c1s1" and not Story.talk_seen("prologue"):
+		scenes.append("prologue")
+	if not resumed and spec.has("talk_pre") and not Story.talk_seen(spec.talk_pre):
+		scenes.append(spec.talk_pre)
+	if not scenes.is_empty():
+		play_talk(scenes)
+
+## 대화 장면 재생 (UI 가 다 읽으면 done 을 부른다)
+func play_talk(scenes: Array, done := Callable()) -> void:
+	talking = true
+	changed.emit()
+	talk_requested.emit(scenes, func():
+		talking = false
+		for sc in scenes:
+			Story.mark_talk(sc)
+		Story.flush()
+		changed.emit()
+		if done.is_valid():
+			done.call())
+
+func _story_round_begin(resumed := false) -> void:
+	var spec: Dictionary = story.spec
+	var r: Dictionary = spec.rounds[story.round]
+	stage = story.ch
+	round = story.round + 1
+	info = {"stage": stage, "round": round, "kind": "boss" if r.has("boss") else "story", "augment": false}
+	boss = Story.boss_def(r)
+	story.enemy = Story.enemy_board(r)
+	var p := me()
+	for u in p.bench:
+		if u != null: u.erase("fresh")
+	for b in p.board:
+		b.unit.erase("fresh")
+	if Story.is_battle_only(spec):
+		p.shop = [null, null, null, null, null]
+	elif not resumed:
+		if not p.locked or p.shop.is_empty():
+			_return_shop(p.shop)
+			p.shop = _roll_shop(p)
+		p.locked = false
+	_see_shop()
+	if not Story.is_battle_only(spec):
+		Story.save_run({"id": story.id, "round": story.round, "lives": story.lives, "losses": story.losses,
+			"me": p.duplicate(true), "pool": pool.duplicate(), "rng": rng._a})
+	phase = "planning"
+	timer = 0.0
+	selected = ""
+	changed.emit()
+	Audio.sfx("round_start")
+	var n: int = spec.rounds.size()
+	if not boss.is_empty():
+		show_banner(tr("ROUND_BOSS"), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "round", 1.8)
+	elif n > 1:
+		show_banner(tr("STORY_ROUND") % [round, n], tr("STG_" + story.id), Defs.SECTOR_INFO[sector()].color, "round", 1.6)
+	else:
+		show_banner(tr("STG_" + story.id), tr("STORY_KIND_" + spec.kind), Defs.SECTOR_INFO[sector()].color, "round", 1.8)
+
+func _story_end_combat(c: Combat, won: bool) -> void:
+	var p := me()
+	var spec: Dictionary = story.spec
+	var r: Dictionary = spec.rounds[story.round]
+	var last: bool = story.round >= spec.rounds.size() - 1
+	p.last_result = "win" if won else ("loss" if c.winner == 1 else "draw")
+	if won:
+		p.streak = p.streak + 1 if p.streak > 0 else 1
+		if not Story.is_battle_only(spec) and not last and story.round % 2 == 0:
+			_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+	else:
+		p.streak = p.streak - 1 if p.streak < 0 else -1
+		story.losses += 1
+		story.lives -= 1
+	p.gold += c.gold_earned
+	combat = null
+	combat_end_wait = -1.0
+	combat_finished.emit()
+	var decisive: bool = Story.is_battle_only(spec) or r.has("boss")
+	if decisive:
+		if not won:
+			_story_finish(false)
+			return
+		story.met = []
+		for g in spec.goals:
+			story.met.append(Story.goal_met(g, story.snap, c, story.losses))
+		if last:
+			_story_finish(true)
+			return
+	elif story.lives <= 0:
+		_story_finish(false)
+		return
+	elif last:
+		story.met = []
+		for g in spec.goals:
+			story.met.append(Story.goal_met(g, story.snap, c, story.losses))
+		_story_finish(true)
+		return
+	p.gold += _income(p, 2)
+	_gain_xp(p, 2)
+	story.round += 1
+	_story_round_begin()
+
+func _story_finish(cleared: bool) -> void:
+	var spec: Dictionary = story.spec
+	var met: Array = story.met if cleared else [false, false]
+	var n := 0
+	if cleared:
+		n = 1
+		for m in met:
+			if m: n += 1
+	var prev := Story.stars_of(story.id)
+	var fresh: Array = []
+	if cleared:
+		Story.record(story.id, n)
+		fresh = Story.unlock(spec.get("unlock", []))
+		for u in fresh:
+			Records.see("unit", u)
+		Records.add("story_clears")
+	story.result = {"cleared": cleared, "stars": n, "met": met, "prev": prev, "new_units": fresh}
+	Story.clear_run()
+	Records.check_achievements()
+	Records.flush()
+	phase = "intro"
+	Audio.sfx("game_win" if cleared else "game_over")
+	Settings.vibrate(120)
+	var post: String = spec.get("talk_post", "")
+	if cleared and post != "" and not Story.talk_seen(post):
+		play_talk([post], set_screen.bind("story_result"))
+	else:
+		set_screen("story_result")
+
+## 결과 화면에서: 다시 / 다음 스테이지
+func story_retry() -> void:
+	start_story(story.id)
+
+func story_next() -> void:
+	var nx := Story.next_stage(story.id)
+	if nx != "" and Story.is_open(nx):
+		start_story(nx)
+	else:
+		set_screen("story")

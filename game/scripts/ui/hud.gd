@@ -283,12 +283,18 @@ func _process(dt: float) -> void:
 
 func _build_tracker() -> void:
 	clear(tracker_box)
-	var chip := Style.chip("%d-%d" % [Game.stage, Game.round], Style.PINK, 24)
+	var story := Game.is_story()
+	var chip := Style.chip(("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else ("%d-%d" % [Game.stage, Game.round]), Style.PINK, 24)
 	tracker_box.add_child(chip)
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 4)
-	for i in Defs.rounds_in_stage(Game.stage):
-		var inf := Defs.round_info(Game.stage, i + 1)
+	var n_rounds: int = Game.story.spec.rounds.size() if story else Defs.rounds_in_stage(Game.stage)
+	for i in n_rounds:
+		var inf: Dictionary
+		if story:
+			inf = {"kind": "boss" if Game.story.spec.rounds[i].has("boss") else "pvp"}
+		else:
+			inf = Defs.round_info(Game.stage, i + 1)
 		var icon: String = {"pvp": "⚔", "creep": "🐾", "boss": "👑", "draft": "🎁"}[inf.kind]
 		var now := i + 1 == Game.round
 		var done := i + 1 < Game.round
@@ -305,7 +311,10 @@ func _build_tracker() -> void:
 	lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	tracker_box.add_child(lab)
 	timer_bar = null
-	if Game.phase == "planning":
+	if Game.phase == "planning" and story:
+		fight_btn = Style.button(tr("BTN_FIGHT"), Style.PINK, 18, Game.start_combat)
+		tracker_box.add_child(fight_btn)
+	elif Game.phase == "planning":
 		var tb := VBoxContainer.new()
 		tb.alignment = BoxContainer.ALIGNMENT_CENTER
 		timer_bar = ProgressBar.new()
@@ -339,6 +348,8 @@ func _build_combat_bar() -> void:
 		opp = tr(Game.players[Game.opponent].name_key)
 	elif Game.opponent == "boss" and not Game.boss.is_empty():
 		opp = Defs.unit_name(Game.boss.unit)
+	elif Game.opponent is String and Game.opponent == "story":
+		opp = tr("STG_" + Game.story.id)
 	else:
 		opp = tr("LBL_WILD_PETS")
 	combat_bar.add_child(Style.chip(tr("MSG_VS") % opp, Style.INK, 18))
@@ -562,6 +573,9 @@ func _build_hand() -> void:
 
 func _build_players() -> void:
 	clear(players_panel)
+	if Game.is_story():
+		_build_story_panel()
+		return
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1 if compact else 3)
 	players_panel.add_child(v)
@@ -690,8 +704,85 @@ static func _tag_piece(text: String, col: Color, hit: bool, size: int) -> PanelC
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
+## 스토리: 오른쪽 위 패널 = 스테이지 이름 · 남은 목숨 · 별 목표(지금 보드로 이뤄지는 목표는 ✔)
+func _build_story_panel() -> void:
+	var st: Dictionary = Game.story
+	var spec: Dictionary = st.spec
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 2 if compact else 4)
+	players_panel.add_child(v)
+	var t := title(Story.KIND_ICON.get(spec.kind, "") + " " + tr("STG_" + st.id), 15 if compact else 18)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	v.add_child(t)
+	if not Story.is_battle_only(spec):
+		var lv := HBoxContainer.new()
+		lv.add_theme_constant_override("separation", 2)
+		lv.add_child(Style.label(tr("LBL_LIVES"), 13 if compact else 15, Style.INK_SOFT))
+		for i in int(spec.get("lives", 1)):
+			lv.add_child(Style.label("❤" if i < st.lives else "🤍", 15 if compact else 18, Style.RED))
+		v.add_child(lv)
+	var me := Game.me()
+	var defs: Array = []
+	for b in me.board:
+		defs.append(b.unit.def)
+	var opt := {"ban_suit": "H" if Game.boss.get("rule", "") == "BAN_SUIT" else ""}
+	var snap := {"hand": Poker.evaluate(_cards_of(me.board), opt).type if me.board.size() > 0 else "HIGH_CARD", "traits": Synergy.compute_traits(me.board), "units": defs}
+	var rows := [[tr("GOAL_CLEAR"), null]]
+	for g in spec.goals:
+		var live = null
+		if g.type in ["trait", "hand", "suit", "use"]:
+			live = Story.goal_met(g, snap, null, st.losses)
+		elif g.type == "lives":
+			live = st.losses <= int(g.lost)
+		rows.append([Story.goal_text(g), live])
+	for i in rows.size():
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 4)
+		r.add_child(Style.label("★", 14 if compact else 17, Style.GOLD.darkened(0.1)))
+		var gl := Style.label(rows[i][0], 12 if compact else 14, Style.INK)
+		gl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		gl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		r.add_child(gl)
+		if rows[i][1] != null:
+			r.add_child(Style.label("✔" if rows[i][1] else "·", 14 if compact else 16, Style.GREEN if rows[i][1] else Style.INK_SOFT))
+		v.add_child(r)
+
+static func _cards_of(placed: Array) -> Array:
+	var cards: Array = []
+	for p in placed:
+		var d: Dictionary = Defs.unit(p.unit.def)
+		cards.append({"uid": p.unit.uid, "rank": d.rank, "suit": d.suit})
+	return cards
+
+## 퍼즐: 상점 자리에 출전 수 + 힌트
+func _build_puzzle_bar() -> void:
+	var me := Game.me()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	shop.add_child(h)
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 150 if compact else 190
+	left.alignment = BoxContainer.ALIGNMENT_CENTER
+	left.add_child(Style.label(tr("LBL_PUZZLE_SLOTS") % [me.board.size(), me.level], 19 if compact else 24, Style.INK))
+	h.add_child(left)
+	shop_left = left
+	var mid := PanelContainer.new()
+	mid.add_theme_stylebox_override("panel", Style.box(Color("#fffaf0"), Color("#e6d6c0"), 16, 2, 0))
+	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var hint := Style.label("💡 " + tr("STG_" + Game.story.id + "_HINT"), 15 if compact else 19, Style.INK)
+	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	mid.add_child(hint)
+	mid.custom_minimum_size.y = 90 if compact else 120
+	h.add_child(mid)
+	shop_cards = mid
+	shop_right = mid
+
 func _build_shop() -> void:
 	clear(shop)
+	if Game.is_puzzle():
+		_build_puzzle_bar()
+		return
 	var me := Game.me()
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
@@ -797,16 +888,37 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED") % owned, Style.GOLD if will_merge else Style.INK, 13)
 		port.add_child(oc)
 		_pin_top_right(oc, port, 6 * k)
+	# 코스트: 초상화 오른쪽 아래 모서리에 걸쳐 붙임 → 아래 이름·특성 줄은 카드 폭을 온전히 쓴다
+	var cost := Style.chip("🪙%d" % d.cost, cc, 13 if compact else 16)
+	b.add_child(cost)
+	cost.reset_size()
+	# 오른쪽 끝에 고정하고 왼쪽으로 자라게 (글꼴이 늦게 잡혀 폭이 바뀌어도 카드 밖으로 안 나감)
+	cost.anchor_left = 1.0
+	cost.anchor_right = 1.0
+	cost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	cost.offset_right = -8
+	cost.offset_left = -8 - cost.size.x
+	cost.offset_top = 100 * k - cost.size.y * 0.62
+	cost.offset_bottom = cost.offset_top + cost.size.y
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
-	nm.position = Vector2(8, 104 * k)
-	nm.size = Vector2(130 * k - 2, 26 * k)
 	nm.clip_text = true
+	nm.position = Vector2(8, 101 * k)
+	nm.size = Vector2(196 * k - cost.size.x - 26, 24 * k)
+	# 긴 이름(예: ウルフライダー)은 말줄임 대신 글자를 조금 줄여 다 보이게
+	var fs0 := 15 if compact else 19
+	var fnt := Style.font()
+	var room := 196 * k - cost.size.x - 26
+	while fs0 > 11 and fnt.get_string_size(nm.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs0).x > room:
+		fs0 -= 1
+	nm.add_theme_font_size_override("font_size", fs0)
+	nm.clip_text = true
+	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	b.add_child(nm)
 	var hits := _synergy_hits(me, id)
 	var tags := HBoxContainer.new()
-	tags.add_theme_constant_override("separation", 3)
-	tags.position = Vector2(6, 126 * k)
-	tags.size = Vector2(132 * k, 16)
+	tags.add_theme_constant_override("separation", 5)
+	tags.position = Vector2(7, 127 * k)
+	tags.size = Vector2(182 * k, 18 * k)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ts := 11 if compact else 13
 	tags.add_child(_tag_piece(Defs.SUIT_GLYPH[d.suit], Color.html(Defs.SUIT_COLOR[d.suit]), d.suit in hits, ts))
@@ -828,9 +940,6 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 				sc = Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13)
 				port.add_child(sc)
 				_pin_top_right(sc, port, 6 * k)
-	var cost := Style.chip("🪙%d" % d.cost, cc, 14 if compact else 17)
-	cost.position = Vector2(140, 112) * k
-	b.add_child(cost)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
 	var glow := _pick_glow(me, id)

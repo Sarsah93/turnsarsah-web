@@ -1,0 +1,452 @@
+# 스토리 모드: 챕터·스테이지 데이터 + 진행 저장 (user://gapday.cfg 의 [story] 구역)
+# 챕터마다 4스테이지: 퍼즐 → 퍼즐(이벤트) → 짧은 런(5판) → 보스전. 마지막 장은 한 판짜리 최종전.
+# 적 진영 표기: "유닛id*별@열,행"  (행 0 = 맨 앞줄)
+# 목표(별 2·3번째): trait{id,lv} / hand{min} / survive{n} / fast{secs} / suit{suit,n} / use{unit} / lives{lost}
+class_name Story
+extends RefCounted
+
+const CFG_PATH := "user://gapday.cfg"
+
+## 처음부터 스토리에서 쓸 수 있는 슈틀링 (초원의 하트 아닌 친구들)
+const START_UNLOCKED := ["goblin", "goblin_archer", "wolf_rider", "golden_goblin", "goblin_shaman"]
+
+const KIND_ICON := {"puzzle": "🧩", "event": "🧩", "run": "🎪", "boss": "👑", "final": "🃏"}
+
+const CHAPTERS := [
+	{"n": 1, "sector": "meadow", "boss": "goblin_lord", "stages": [
+		{"id": "c1s1", "kind": "puzzle", "level": 4,
+			"squad": ["goblin", "goblin_archer", "wolf_rider", "golden_goblin", "goblin_shaman"],
+			"rounds": [{"enemy": ["goblin*1@2,0", "goblin*1@4,0", "goblin_archer*1@3,3", "goblin*1@3,1"], "power": 0.85}],
+			"goals": [{"type": "trait", "id": "D", "lv": 1}, {"type": "survive", "n": 3}],
+			"talk_pre": "c1s1_pre", "talk_post": "c1s1_post"},
+		{"id": "c1s2", "kind": "event", "level": 4,
+			"squad": ["hobgoblin", "troll", "goblin", "goblin_archer", "goblin_shaman", "wolf_rider"],
+			"rounds": [{"enemy": ["wolf_rider*1@2,0", "golden_goblin*1@4,0", "goblin*2@3,0", "goblin_archer*1@1,3", "goblin_shaman*1@5,3"], "power": 0.9}],
+			"goals": [{"type": "suit", "suit": "H", "n": 2}, {"type": "survive", "n": 3}],
+			"unlock": ["hobgoblin", "troll"], "talk_pre": "c1s2_pre", "talk_post": "c1s2_post"},
+		{"id": "c1s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
+			"squad": ["goblin", "goblin_archer"],
+			"rounds": [
+				{"enemy": ["goblin*1@3,0", "goblin_archer*1@3,3"]},
+				{"enemy": ["goblin*1@2,0", "wolf_rider*1@4,0", "goblin_archer*1@3,3"]},
+				{"enemy": ["hobgoblin*1@3,0", "goblin*1@2,0", "goblin_archer*1@4,3", "goblin_shaman*1@2,3"]},
+				{"enemy": ["hobgoblin*2@3,0", "wolf_rider*1@2,0", "golden_goblin*1@4,0", "goblin_archer*1@4,3", "goblin_shaman*1@2,3"]},
+				{"enemy": ["troll*1@3,0", "wolf_rider*2@2,0", "goblin*2@4,0", "goblin_shaman*1@2,3", "goblin_archer*2@4,3"]},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"talk_pre": "c1s3_pre", "talk_post": "c1s3_post"},
+		{"id": "c1s4", "kind": "boss", "level": 5, "gold": 8, "lives": 2,
+			"squad": ["hobgoblin", "troll", "goblin", "wolf_rider"],
+			"rounds": [
+				{"enemy": ["goblin*2@2,0", "goblin*1@4,0", "goblin_archer*1@3,3", "golden_goblin*1@3,0"]},
+				{"boss": "goblin_lord", "power": 0.6},
+			],
+			"goals": [{"type": "suit", "suit": "H", "n": 2}, {"type": "lives", "lost": 0}],
+			"unlock": ["goblin_lord"], "talk_pre": "c1s4_pre", "talk_post": "c1s4_post"},
+	]},
+	{"n": 2, "sector": "desert", "boss": "sphinx", "stages": [
+		{"id": "c2s1", "kind": "puzzle", "level": 5,
+			"squad": ["goblin", "goblin_archer", "sand_snake", "hobgoblin", "vulture", "wolf_rider", "scorpion", "golden_goblin"],
+			"rounds": [{"enemy": ["mummy*2@3,0", "scorpion*1@2,0", "sand_snake*1@4,0", "vulture*1@2,3", "vulture*1@4,3"], "power": 0.9}],
+			"goals": [{"type": "hand", "min": "STRAIGHT"}, {"type": "fast", "secs": 20}],
+			"unlock": ["mummy", "sand_snake", "vulture", "scorpion", "needle_lizard"], "talk_pre": "c2s1_pre", "talk_post": "c2s1_post"},
+		{"id": "c2s2", "kind": "event", "level": 5,
+			"squad": ["sand_golem", "mummy", "goblin_shaman", "vulture", "hobgoblin", "goblin_archer", "troll"],
+			"rounds": [{"enemy": ["needle_lizard*1@1,0", "needle_lizard*1@5,0", "sand_snake*2@3,0", "scorpion*1@2,1", "scorpion*1@4,1"], "power": 0.95}],
+			"goals": [{"type": "trait", "id": "desert", "lv": 1}, {"type": "survive", "n": 4}],
+			"unlock": ["sand_golem"], "talk_pre": "c2s2_pre", "talk_post": "c2s2_post"},
+		{"id": "c2s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
+			"squad": ["mummy", "sand_snake"],
+			"rounds": [
+				{"enemy": ["mummy*1@3,0", "vulture*1@3,3"]},
+				{"enemy": ["scorpion*1@3,0", "sand_snake*1@2,0", "vulture*1@4,3"]},
+				{"enemy": ["sand_golem*1@3,0", "scorpion*1@2,0", "needle_lizard*1@5,0", "vulture*1@3,3"]},
+				{"enemy": ["sand_golem*2@3,0", "mummy*2@2,0", "needle_lizard*1@5,0", "vulture*1@2,3", "sand_snake*1@4,3"]},
+				{"enemy": ["sand_golem*2@3,0", "scorpion*2@2,0", "needle_lizard*2@5,0", "vulture*2@2,3", "mummy*1@4,0", "sand_dragon*1@4,3"]},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"talk_pre": "c2s3_pre", "talk_post": "c2s3_post"},
+		{"id": "c2s4", "kind": "boss", "level": 5, "gold": 8, "lives": 2,
+			"squad": ["mummy", "sand_golem", "scorpion", "vulture"],
+			"rounds": [
+				{"enemy": ["mummy*2@3,0", "sand_snake*1@2,0", "vulture*1@4,3", "scorpion*1@4,0"]},
+				{"boss": "sphinx", "power": 0.75},
+			],
+			"goals": [{"type": "hand", "min": "ONE_PAIR"}, {"type": "lives", "lost": 0}],
+			"unlock": ["sphinx", "sand_dragon"], "talk_pre": "c2s4_pre", "talk_post": "c2s4_post"},
+	]},
+	{"n": 3, "sector": "forest", "boss": "orc_lord", "stages": [
+		{"id": "c3s1", "kind": "puzzle", "level": 5,
+			"squad": ["orc_kid", "goblin", "mummy", "goblin_archer", "half_orc", "sand_snake", "orc_savage", "wolf_rider"],
+			"rounds": [{"enemy": ["orc_warrior*1@3,0", "orc_savage*1@2,0", "half_orc*2@4,0", "orc_kid*2@3,1", "orc_assassin*1@1,3"], "power": 0.9}],
+			"goals": [{"type": "hand", "min": "TWO_PAIR"}, {"type": "survive", "n": 3}],
+			"unlock": ["orc_kid", "half_orc", "orc_savage", "orc_assassin", "orc_warrior"], "talk_pre": "c3s1_pre", "talk_post": "c3s1_post"},
+		{"id": "c3s2", "kind": "event", "level": 5,
+			"squad": ["orc_shaman", "orc_warrior", "half_orc", "orc_savage", "orc_kid", "sand_golem", "vulture"],
+			"rounds": [{"enemy": ["orc_assassin*2@1,0", "orc_assassin*1@5,0", "orc_savage*2@3,0", "orc_warrior*1@2,1", "half_orc*1@4,1"], "power": 0.95}],
+			"goals": [{"type": "trait", "id": "forest", "lv": 2}, {"type": "fast", "secs": 22}],
+			"unlock": ["orc_shaman"], "talk_pre": "c3s2_pre", "talk_post": "c3s2_post"},
+		{"id": "c3s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
+			"squad": ["orc_kid", "half_orc"],
+			"rounds": [
+				{"enemy": ["orc_kid*1@3,0", "half_orc*1@2,0"]},
+				{"enemy": ["orc_savage*1@3,0", "orc_kid*1@2,0", "orc_shaman*1@3,3"]},
+				{"enemy": ["orc_warrior*1@3,0", "half_orc*1@2,0", "orc_assassin*1@5,0", "orc_shaman*1@3,3"]},
+				{"enemy": ["orc_warrior*2@3,0", "half_orc*2@2,0", "orc_savage*1@4,0", "orc_assassin*1@6,1", "orc_shaman*1@3,3"]},
+				{"enemy": ["orc_chieftain*1@3,0", "orc_warrior*2@2,0", "orc_savage*2@4,0", "orc_assassin*2@6,1", "orc_shaman*2@3,3", "half_orc*1@1,0"]},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"talk_pre": "c3s3_pre", "talk_post": "c3s3_post"},
+		{"id": "c3s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
+			"squad": ["orc_shaman", "orc_kid", "orc_warrior", "half_orc", "orc_savage"],
+			"rounds": [
+				{"enemy": ["orc_savage*2@3,0", "orc_warrior*1@2,0", "orc_assassin*1@5,1", "orc_shaman*1@3,3", "half_orc*1@4,0"]},
+				{"boss": "orc_lord", "power": 0.72},
+			],
+			"goals": [{"type": "use", "unit": "orc_shaman"}, {"type": "lives", "lost": 0}],
+			"unlock": ["orc_chieftain", "orc_lord"], "talk_pre": "c3s4_pre", "talk_post": "c3s4_post"},
+	]},
+	{"n": 4, "sector": "cave", "boss": "hydra", "stages": [
+		{"id": "c4s1", "kind": "puzzle", "level": 5, "dark": true,
+			"squad": ["bat", "slime", "wraith", "spider", "cave_bear", "orc_warrior", "sand_golem", "goblin_shaman"],
+			"rounds": [{"enemy": ["cave_bear*2@3,0", "spider*1@2,0", "spider*1@4,0", "wraith*1@2,3", "bat*2@6,1"], "power": 0.9}],
+			"goals": [{"type": "trait", "id": "cave", "lv": 2}, {"type": "survive", "n": 3}],
+			"unlock": ["slime", "bat", "spider", "wraith", "cave_bear"], "talk_pre": "c4s1_pre", "talk_post": "c4s1_post"},
+		{"id": "c4s2", "kind": "event", "level": 5,
+			"squad": ["crystal_golem", "goblin", "orc_kid", "slime", "wraith", "spider", "goblin_archer", "mummy"],
+			"rounds": [{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "cave_bear*1@4,0", "wraith*2@3,3", "spider*1@5,1"], "power": 0.9}],
+			"goals": [{"type": "hand", "min": "THREE_KIND"}, {"type": "survive", "n": 3}],
+			"unlock": ["crystal_golem"], "talk_pre": "c4s2_pre", "talk_post": "c4s2_post"},
+		{"id": "c4s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
+			"squad": ["slime", "bat"],
+			"rounds": [
+				{"enemy": ["slime*1@3,0", "bat*1@4,1"]},
+				{"enemy": ["spider*1@3,0", "slime*1@2,0", "wraith*1@3,3"]},
+				{"enemy": ["cave_bear*1@3,0", "spider*1@2,0", "bat*1@5,1", "wraith*1@3,3"]},
+				{"enemy": ["crystal_golem*1@3,0", "cave_bear*2@2,0", "spider*1@4,0", "bat*1@6,1", "wraith*2@3,3"]},
+				{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "basilisk*1@4,0", "bat*2@6,1", "wraith*2@3,3", "slime*2@1,0"]},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"talk_pre": "c4s3_pre", "talk_post": "c4s3_post"},
+		{"id": "c4s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
+			"squad": ["bat", "wraith", "crystal_golem", "slime", "cave_bear"],
+			"rounds": [
+				{"enemy": ["cave_bear*2@3,0", "spider*1@2,0", "bat*2@5,1", "wraith*1@3,3", "slime*1@4,0"]},
+				{"boss": "hydra", "power": 0.8},
+			],
+			"goals": [{"type": "use", "unit": "bat"}, {"type": "lives", "lost": 0}],
+			"unlock": ["basilisk", "hydra"], "talk_pre": "c4s4_pre", "talk_post": "c4s4_post"},
+	]},
+	{"n": 5, "sector": "swamp", "boss": "lizard_king", "stages": [
+		{"id": "c5s1", "kind": "puzzle", "level": 5,
+			"squad": ["turtle", "wolf_rider", "scorpion", "golden_goblin", "sand_golem", "orc_warrior", "spider", "orc_kid", "goblin_shaman"],
+			"rounds": [{"enemy": ["saurus*2@3,0", "lizardman*2@2,0", "crocodile*2@4,0", "skink*2@2,3", "skink*1@4,3"], "power": 0.9}],
+			"goals": [{"type": "hand", "min": "FLUSH"}, {"type": "hand", "min": "STRAIGHT_FLUSH"}],
+			"unlock": ["skink", "turtle", "lizardman", "crocodile", "saurus"], "talk_pre": "c5s1_pre", "talk_post": "c5s1_post"},
+		{"id": "c5s2", "kind": "event", "level": 6,
+			"squad": ["slann", "turtle", "saurus", "lizardman", "skink", "crocodile", "orc_shaman", "wraith"],
+			"rounds": [{"enemy": ["kroxigor*1@3,0", "saurus*2@2,0", "lizardman*2@4,0", "crocodile*2@5,0", "skink*2@2,3", "skink*2@4,3"], "power": 0.9}],
+			"goals": [{"type": "trait", "id": "swamp", "lv": 2}, {"type": "survive", "n": 4}],
+			"unlock": ["slann"], "talk_pre": "c5s2_pre", "talk_post": "c5s2_post"},
+		{"id": "c5s3", "kind": "run", "level": 3, "gold": 6, "lives": 3,
+			"squad": ["skink", "turtle"],
+			"rounds": [
+				{"enemy": ["turtle*1@3,0", "skink*1@3,3"]},
+				{"enemy": ["lizardman*1@3,0", "turtle*1@2,0", "skink*1@3,3"]},
+				{"enemy": ["saurus*1@3,0", "crocodile*1@2,0", "lizardman*1@4,0", "skink*1@3,3"]},
+				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*1@4,0", "slann*1@3,3", "skink*1@5,3"]},
+				{"enemy": ["kroxigor*1@3,0", "saurus*2@2,0", "crocodile*2@4,0", "lizardman*2@5,0", "slann*2@3,3", "skink*2@1,3"]},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"talk_pre": "c5s3_pre", "talk_post": "c5s3_post"},
+		{"id": "c5s4", "kind": "boss", "level": 6, "gold": 8, "lives": 2,
+			"squad": ["turtle", "slann", "saurus", "crocodile", "skink"],
+			"rounds": [
+				{"enemy": ["saurus*2@3,0", "crocodile*2@2,0", "lizardman*2@4,0", "skink*1@3,3", "slann*1@5,3"]},
+				{"boss": "lizard_king", "power": 0.8},
+			],
+			"goals": [{"type": "use", "unit": "turtle"}, {"type": "lives", "lost": 0}],
+			"unlock": ["kroxigor", "lizard_king"], "talk_pre": "c5s4_pre", "talk_post": "c5s4_post"},
+	]},
+	{"n": 6, "sector": "meadow", "boss": "", "stages": [
+		{"id": "c6s1", "kind": "final", "level": 6,
+			"squad": ["goblin_lord*2", "sphinx*2", "orc_lord*2", "hydra*2", "lizard_king*2", "wild_bot*2"],
+			"rounds": [{"enemy": ["troll*2@3,0", "crystal_golem*2@2,0", "orc_chieftain*2@4,0", "kroxigor*2@1,0", "basilisk*2@5,0", "sand_dragon*2@2,3", "slann*2@4,3"], "power": 1.0}],
+			"goals": [{"type": "use", "unit": "wild_bot"}, {"type": "hand", "min": "FULL_HOUSE"}],
+			"unlock": ["wild_bot"], "talk_pre": "c6s1_pre", "talk_post": "c6s1_post"},
+	]},
+]
+
+## 대화 장면: 장면 id → 말하는 이 목록. 대사 키 = "ST_<장면>_<번호(1부터)>"
+## narr = 해설(초상 없음), 나머지는 유닛 id
+const TALK := {
+	"prologue": ["narr", "narr", "wild_bot", "wild_bot", "wild_bot"],
+	"c1s1_pre": ["wild_bot", "goblin", "wild_bot"],
+	"c1s1_post": ["goblin", "wild_bot"],
+	"c1s2_pre": ["wild_bot", "hobgoblin", "troll", "wild_bot"],
+	"c1s2_post": ["troll", "hobgoblin", "wild_bot"],
+	"c1s3_pre": ["narr", "wild_bot"],
+	"c1s3_post": ["wild_bot", "goblin_archer"],
+	"c1s4_pre": ["goblin_lord", "wild_bot", "goblin_lord", "hobgoblin"],
+	"c1s4_post": ["goblin_lord", "troll", "goblin_lord", "wild_bot"],
+	"c2s1_pre": ["narr", "wild_bot", "sand_snake"],
+	"c2s1_post": ["sand_snake", "wild_bot"],
+	"c2s2_pre": ["sand_golem", "wild_bot", "sand_golem"],
+	"c2s2_post": ["sand_golem", "mummy"],
+	"c2s3_pre": ["narr", "wild_bot"],
+	"c2s3_post": ["mummy", "wild_bot"],
+	"c2s4_pre": ["sphinx", "wild_bot", "sphinx", "mummy"],
+	"c2s4_post": ["sphinx", "wild_bot", "sphinx", "sphinx"],
+	"c3s1_pre": ["narr", "orc_kid", "wild_bot"],
+	"c3s1_post": ["orc_kid", "wild_bot"],
+	"c3s2_pre": ["orc_shaman", "wild_bot", "orc_shaman"],
+	"c3s2_post": ["orc_shaman", "orc_kid"],
+	"c3s3_pre": ["narr", "wild_bot"],
+	"c3s3_post": ["orc_shaman", "wild_bot"],
+	"c3s4_pre": ["orc_lord", "wild_bot", "orc_lord", "orc_kid"],
+	"c3s4_post": ["orc_chieftain", "orc_lord", "orc_kid", "wild_bot"],
+	"c4s1_pre": ["narr", "bat", "wild_bot"],
+	"c4s1_post": ["bat", "wild_bot"],
+	"c4s2_pre": ["crystal_golem", "wild_bot", "crystal_golem"],
+	"c4s2_post": ["crystal_golem", "wraith"],
+	"c4s3_pre": ["narr", "wild_bot"],
+	"c4s3_post": ["wraith", "wild_bot"],
+	"c4s4_pre": ["hydra", "hydra", "hydra", "wild_bot", "bat"],
+	"c4s4_post": ["wraith", "bat", "hydra", "wild_bot"],
+	"c5s1_pre": ["narr", "turtle", "wild_bot"],
+	"c5s1_post": ["turtle", "wild_bot"],
+	"c5s2_pre": ["slann", "wild_bot", "slann"],
+	"c5s2_post": ["slann", "wild_bot"],
+	"c5s3_pre": ["narr", "wild_bot"],
+	"c5s3_post": ["skink", "wild_bot"],
+	"c5s4_pre": ["lizard_king", "wild_bot", "lizard_king"],
+	"c5s4_post": ["lizard_king", "wild_bot", "lizard_king", "wild_bot"],
+	"c6s1_pre": ["narr", "wild_bot", "wild_bot", "goblin_lord", "sphinx", "wild_bot"],
+	"c6s1_post": ["narr", "wild_bot", "wild_bot", "narr"],
+}
+
+# ───────────────────────── 조회 ─────────────────────────
+static func chapter(n: int) -> Dictionary:
+	return CHAPTERS[n - 1]
+
+static func stage(id: String) -> Dictionary:
+	for ch in CHAPTERS:
+		for s in ch.stages:
+			if s.id == id:
+				return s
+	return {}
+
+static func chapter_of(id: String) -> int:
+	return int(id.substr(1, 1))
+
+static func index_of(id: String) -> int:
+	return int(id.substr(3))
+
+static func next_stage(id: String) -> String:
+	var ids := all_ids()
+	var i := ids.find(id)
+	return ids[i + 1] if i >= 0 and i + 1 < ids.size() else ""
+
+static func all_ids() -> Array:
+	var out: Array = []
+	for ch in CHAPTERS:
+		for s in ch.stages:
+			out.append(s.id)
+	return out
+
+static func max_stars() -> int:
+	return all_ids().size() * 3
+
+## "goblin*2@3,0" → {"unit":{...}, "hex":Vector2i}
+static func parse_enemy(spec: String, prefix := "e") -> Dictionary:
+	var a := spec.split("@")
+	var b := a[0].split("*")
+	var c := a[1].split(",")
+	return {"unit": Game.make_unit(b[0], int(b[1]) if b.size() > 1 else 1, [], prefix), "hex": Vector2i(int(c[0]), int(c[1]))}
+
+## 이 라운드의 적 진영 (보스 라운드면 보스 + 부하)
+static func enemy_board(r: Dictionary) -> Array:
+	if r.has("boss"):
+		return Game.boss_board(boss_def(r))
+	var out: Array = []
+	for e in r.enemy:
+		out.append(parse_enemy(e))
+	return out
+
+static func boss_def(r: Dictionary) -> Dictionary:
+	if not r.has("boss"):
+		return {}
+	for b in Defs.BOSSES:
+		if b.unit == r.boss:
+			var d: Dictionary = b.duplicate()
+			d.power = r.get("power", b.power)
+			return d
+	return {}
+
+## 출전 유닛 표기 "id" 또는 "id*별"
+static func squad_unit(spec: String) -> Dictionary:
+	var b := spec.split("*")
+	return Game.make_unit(b[0], int(b[1]) if b.size() > 1 else 1)
+
+static func is_battle_only(s: Dictionary) -> bool:
+	return s.kind in ["puzzle", "event", "final"]
+
+# ───────────────────────── 진행 저장 ─────────────────────────
+static var stars := {}           # stage id → 최고 별
+static var unlocked: Array = []  # 스토리 상점에 나오는 유닛
+static var talks := {}           # 본 대화 장면
+static var run := {}             # 이어하기용 저장(짧은 런·보스전 진행 중)
+static var _loaded := false
+static var save_enabled := true
+
+static func _ensure() -> void:
+	if _loaded:
+		return
+	_loaded = true
+	unlocked = START_UNLOCKED.duplicate()
+	if DisplayServer.get_name() == "headless":
+		save_enabled = false
+		return
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	stars = c.get_value("story", "stars", {})
+	unlocked = c.get_value("story", "unlocked", START_UNLOCKED.duplicate())
+	talks = c.get_value("story", "talks", {})
+	run = c.get_value("story", "run", {})
+
+static func reload() -> void:
+	_loaded = false
+	stars = {}
+	unlocked = []
+	talks = {}
+	run = {}
+	_ensure()
+
+static func flush() -> void:
+	if not save_enabled or not _loaded:
+		return
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	c.set_value("story", "stars", stars)
+	c.set_value("story", "unlocked", unlocked)
+	c.set_value("story", "talks", talks)
+	c.set_value("story", "run", run)
+	c.save(CFG_PATH)
+
+static func stars_of(id: String) -> int:
+	_ensure()
+	return int(stars.get(id, 0))
+
+static func total_stars() -> int:
+	_ensure()
+	var n := 0
+	for k in stars:
+		n += int(stars[k])
+	return n
+
+static func cleared(id: String) -> bool:
+	return stars_of(id) > 0
+
+## 스테이지가 열렸나: 맨 처음 스테이지이거나 바로 앞 스테이지를 깼을 때
+static func is_open(id: String) -> bool:
+	var ids := all_ids()
+	var i := ids.find(id)
+	return i == 0 or (i > 0 and cleared(ids[i - 1]))
+
+static func chapter_open(n: int) -> bool:
+	return is_open(chapter(n).stages[0].id)
+
+static func chapter_stars(n: int) -> int:
+	var t := 0
+	for s in chapter(n).stages:
+		t += stars_of(s.id)
+	return t
+
+## 지금 도전할 스테이지 (안 깬 첫 스테이지, 다 깼으면 마지막)
+static func frontier() -> String:
+	for id in all_ids():
+		if not cleared(id):
+			return id
+	return all_ids()[-1]
+
+static func unlock(ids: Array) -> Array:
+	_ensure()
+	var fresh: Array = []
+	for id in ids:
+		if not id in unlocked:
+			unlocked.append(id)
+			fresh.append(id)
+	return fresh
+
+static func is_unlocked(id: String) -> bool:
+	_ensure()
+	return id in unlocked
+
+static func record(id: String, n: int) -> void:
+	_ensure()
+	if n > int(stars.get(id, 0)):
+		stars[id] = n
+
+static func talk_seen(scene: String) -> bool:
+	_ensure()
+	return talks.has(scene)
+
+static func mark_talk(scene: String) -> void:
+	_ensure()
+	talks[scene] = true
+
+static func save_run(data: Dictionary) -> void:
+	_ensure()
+	run = data
+	flush()
+
+static func clear_run() -> void:
+	_ensure()
+	run = {}
+	flush()
+
+static func has_run(id: String) -> bool:
+	_ensure()
+	return not run.is_empty() and run.get("id", "") == id
+
+# ───────────────────────── 목표 ─────────────────────────
+## 목표 설명 (번역 + 값)
+static func goal_text(g: Dictionary) -> String:
+	match g.type:
+		"trait":
+			return TranslationServer.translate("GOAL_TRAIT") % [Defs.trait_def(g.id).icon + " " + TranslationServer.translate("TRAIT_" + g.id), Defs.TRAIT_THRESHOLDS[int(g.lv) - 1]]
+		"hand":
+			return TranslationServer.translate("GOAL_HAND") % TranslationServer.translate("HAND_" + g.min)
+		"survive":
+			return TranslationServer.translate("GOAL_SURVIVE") % g.n
+		"fast":
+			return TranslationServer.translate("GOAL_FAST") % g.secs
+		"suit":
+			return TranslationServer.translate("GOAL_SUIT") % [Defs.SUIT_GLYPH[g.suit], g.n]
+		"use":
+			return TranslationServer.translate("GOAL_USE") % Defs.unit_name(g.unit)
+		"lives":
+			return TranslationServer.translate("GOAL_NO_LOSS") if int(g.lost) == 0 else TranslationServer.translate("GOAL_LIVES") % g.lost
+	return ""
+
+## 전투 한 판(결정전)에서 목표를 이뤘나. snap = 전투 시작 때 기록 {hand, traits, units}
+static func goal_met(g: Dictionary, snap: Dictionary, c: Combat, losses: int) -> bool:
+	match g.type:
+		"trait":
+			for t in snap.get("traits", []):
+				if t.id == g.id and int(t.get("level", 0)) >= int(g.lv):
+					return true
+			return false
+		"hand":
+			return Defs.HAND_ORDER.find(snap.get("hand", "HIGH_CARD")) >= Defs.HAND_ORDER.find(g.min)
+		"survive":
+			return c != null and c.fighters.filter(func(f): return f.team == 0 and f.alive).size() >= int(g.n)
+		"fast":
+			return c != null and c.time <= float(g.secs)
+		"suit":
+			return (snap.get("units", []) as Array).filter(func(id): return Defs.unit(id).suit == g.suit).size() >= int(g.n)
+		"use":
+			return g.unit in snap.get("units", [])
+		"lives":
+			return losses <= int(g.lost)
+	return false
