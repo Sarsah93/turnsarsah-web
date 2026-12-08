@@ -124,6 +124,8 @@ func set_sector(s: String) -> void:
 	env.ambient_light_color = Color("#fff8fd").lerp(Color.html(info.ground), 0.25)
 	env.fog_light_color = sky_c.lerp(Color.WHITE, 0.4)
 	island = Island.build(s, 9.0, mode == "game", 7 + Defs.SECTORS.find(s))
+	if board_root:
+		_build_tiles(s)
 	add_child(island)
 	cloud_node = Island.clouds(9, 14.0, -2.5, 3)
 	add_child(cloud_node)
@@ -167,7 +169,17 @@ static func slot_world(slot: Dictionary) -> Vector3:
 	var w := Hex.cell_to_world(Hex.player_cell(hx.x, hx.y))
 	return Vector3(w.x, UNIT_Y, w.y)
 
-func _build_board() -> void:
+var tiles_node: Node3D
+var _tiles_sector := ""
+
+## 칸·벤치 메시. 지역이 바뀌면 그 지역 색으로 다시 만든다.
+func _build_tiles(sec: String) -> void:
+	if tiles_node and _tiles_sector == sec:
+		return
+	if tiles_node:
+		tiles_node.queue_free()
+	_tiles_sector = sec
+	var pal := Defs.board_palette(sec)
 	var b := Chibi.new()
 	var p := b.begin("Tiles")
 	for R in Hex.ROWS:
@@ -175,16 +187,20 @@ func _build_board() -> void:
 			var w := Hex.cell_to_world(Vector2i(C, R))
 			var enemy := R < 4
 			var alt := (C + R) % 2 == 0
-			var top := ("#efe6ff" if alt else "#e6dcfb") if enemy else ("#fffaf0" if alt else "#fbefdc")
-			var side := "#cbbbe8" if enemy else "#e2c9a2"
+			var top: String = pal.foe[0 if alt else 1] if enemy else pal.mine[0 if alt else 1]
+			var side: String = pal.foe_side if enemy else pal.mine_side
 			b.part(p, "cyl:6", side, {"pos": Vector3(w.x, 0.06, w.y), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(Hex.SIZE * 0.97, 0.12, Hex.SIZE * 0.97), "outline": false})
 			b.part(p, "cyl:6", top, {"pos": Vector3(w.x, 0.125, w.y), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(Hex.SIZE * 0.89, 0.03, Hex.SIZE * 0.89), "outline": false})
 	var bz := Hex.bench_to_world(0).y
-	b.part(p, "box", "#d9b48a", {"pos": Vector3(0, 0.04, bz), "scale": Vector3(9.3, 0.08, 1.05)})
+	b.part(p, "box", pal.bench, {"pos": Vector3(0, 0.04, bz), "scale": Vector3(9.3, 0.08, 1.05)})
 	for i in Defs.BENCH_SIZE:
 		var bw := Hex.bench_to_world(i)
-		b.part(p, "cyl:18", "#fff1dc", {"pos": Vector3(bw.x, 0.1, bw.y), "scale": Vector3(0.41, 0.06, 0.41), "outline": false})
-	board_root.add_child(b.finish(0.02))
+		b.part(p, "cyl:18", pal.bench_slot, {"pos": Vector3(bw.x, 0.1, bw.y), "scale": Vector3(0.41, 0.06, 0.41), "outline": false})
+	tiles_node = b.finish(0.02)
+	board_root.add_child(tiles_node)
+
+func _build_board() -> void:
+	_build_tiles(sector if sector != "" else "meadow")
 	# 하이라이트 칸
 	hl = MeshInstance3D.new()
 	var cm := CylinderMesh.new()

@@ -314,6 +314,28 @@ const SECTOR_INFO := {
 	"swamp": {"color": "#3aa0a0", "ground": "#88c8b0", "sky": "#c8f0e8", "accent": "#d0f070"},
 }
 
+## 보드(큰 판 + 칸 + 벤치) 색. 지역 바닥과 어울리게 지역별로 덮어쓴다.
+const BOARD_DEFAULT := {
+	"plate": "#f4ecdf",
+	"mine": ["#fffaf0", "#fbefdc"], "mine_side": "#e2c9a2",
+	"foe": ["#efe6ff", "#e6dcfb"], "foe_side": "#cbbbe8",
+	"bench": "#d9b48a", "bench_slot": "#fff1dc",
+}
+const BOARD_BY_SECTOR := {
+	# 사막: 흰 판 대신 사암 판, 내 칸은 밝은 모래돌, 상대 칸은 붉은 사암
+	"desert": {
+		"plate": "#d4b991",
+		"mine": ["#efe3c9", "#e6d6b6"], "mine_side": "#b3946c",
+		"foe": ["#e4cbb8", "#dbbea8"], "foe_side": "#a9866f",
+		"bench": "#b39068", "bench_slot": "#ecdcbc",
+	},
+}
+
+static func board_palette(sector: String) -> Dictionary:
+	var pal := BOARD_DEFAULT.duplicate()
+	pal.merge(BOARD_BY_SECTOR.get(sector, {}), true)
+	return pal
+
 static func sector_for_stage(stage: int) -> String:
 	if stage <= 2: return "meadow"
 	if stage == 3: return "desert"

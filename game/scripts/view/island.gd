@@ -21,7 +21,7 @@ static func build(sector: String, radius := 9.0, with_board_area := true, seed :
 	b.part(p, "cone:24", "#b89a7a", {"pos": Vector3(0, -2.6, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(radius * 0.92, 3.4, radius * 0.92)})
 	b.part(p, "cone:10", "#9f8366", {"pos": Vector3(radius * 0.35, -3.2, radius * 0.2), "rot": Vector3(PI, 0, 0), "scale": Vector3(2.2, 3.0, 2.2), "outline": false})
 	if with_board_area:
-		b.part(p, "cyl:6", "#f4ecdf", {"pos": Vector3(0, 0.02, 0.15), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(6.4, 0.06, 6.4), "outline": false})
+		b.part(p, "cyl:6", Defs.board_palette(sector).plate, {"pos": Vector3(0, 0.02, 0.15), "rot": Vector3(0, PI / 6, 0), "scale": Vector3(6.4, 0.06, 6.4), "outline": false})
 	var rng := Rng.new(seed)
 	var placed := 0
 	var tries := 0
