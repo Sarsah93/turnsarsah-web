@@ -34,10 +34,10 @@ done
 
 mkdir -p "$BUILD_DIR/android"
 if [ "$MODE" = "release" ]; then
-  OUT="$BUILD_DIR/android/turnsarsah-release.apk"
+  OUT="$BUILD_DIR/android/gapday-release.apk"
   "$GODOT" --headless --path "$GAME_DIR" --export-release "Android" "$OUT"
 else
-  OUT="$BUILD_DIR/android/turnsarsah-debug.apk"
+  OUT="$BUILD_DIR/android/gapday-debug.apk"
   "$GODOT" --headless --path "$GAME_DIR" --export-debug "Android" "$OUT"
 fi
 [ -f "$OUT" ] && echo "✔ 완료: $OUT" || { echo "✖ 실패 (위 로그 확인)"; exit 1; }

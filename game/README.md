@@ -1,4 +1,4 @@
-# Turnsarsah Tactics — Godot 4 버전
+# Gapday — Godot 4 버전 (구 Turnsarsah Tactics)
 
 카드 족보 × 귀여운 3D 생물 오토배틀러. `tactics/`(웹 프로토타입)의 로직·모델을 Godot 4.7로 이식한 **본 개발 버전**입니다.
 모바일 우선(Compatibility 렌더러 = OpenGL ES 3 / WebGL2), 이후 Steam.

@@ -38,5 +38,5 @@ jobs:
         run: game/tools/export_android.sh
       - uses: actions/upload-artifact@v4
         with:
-          name: turnsarsah-android-debug
-          path: build/android/turnsarsah-debug.apk
+          name: gapday-android-debug
+          path: build/android/gapday-debug.apk

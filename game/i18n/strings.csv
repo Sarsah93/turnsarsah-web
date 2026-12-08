@@ -1,5 +1,5 @@
 keys,en,ko,ja,zh_CN,zh_TW
-APP_TITLE,Turnsarsah Tactics,턴살사 택틱스,ターンサルサ タクティクス,回合莎莎战棋,回合莎莎戰棋
+APP_TITLE,Gapday,Gapday,Gapday,Gapday,Gapday
 APP_TAGLINE,A cozy auto-battler built from cards,카드로 만드는 귀여운 오토배틀러,カードで作るかわいいオートバトラー,用卡牌打造的可爱自走棋,用卡牌打造的可愛自走棋
 BTN_START,Play,시작하기,プレイ,开始游戏,開始遊戲
 BTN_CODEX,Pet Codex,도감,図鑑,图鉴,圖鑑
@@ -52,7 +52,7 @@ RIVAL_6,Finn,핀,フィン,芬恩,芬恩
 RIVAL_7,Nabi,나비,ナビ,纳比,納比
 ROUND_N,Round %s,라운드 %s,ラウンド %s,回合 %s,回合 %s
 ROUND_PVP,Duel,대결,対戦,对决,對決
-ROUND_CREEP,Wild pets,야생 핍킨,野生ペット,野生宠物,野生寵物
+ROUND_CREEP,Wild Suitlings,야생 슈틀링,野生スートリング,野生花色灵,野生花色靈
 ROUND_BOSS,Sovereign trial,군주의 시험,君主の試練,君主的试炼,君主的試煉
 ROUND_DRAFT,Shuffle Gate,셔플 게이트,シャッフルゲート,洗牌之门,洗牌之門
 ROUND_DRAFT_SUB,Lowest health picks first,체력이 낮은 순서로 고릅니다,体力が低い順に選びます,生命最低者先选,生命最低者先選
@@ -339,7 +339,7 @@ LBL_MR,Ward,마저,魔防,魔抗,魔抗
 LBL_FINAL_BOARD,Final lineup,최종 라인업,最終編成,最终阵容,最終陣容
 LBL_WILD,Wild card,와일드 카드,ワイルド,万能牌,萬能牌
 LBL_SPEED,Speed,배속,速度,速度,速度
-LBL_WILD_PETS,Wild pets,야생 핍킨,野生ピップキン,野生皮普金,野生皮普金
+LBL_WILD_PETS,Wild Suitlings,야생 슈틀링,野生スートリング,野生花色灵,野生花色靈
 LBL_CHOOSE_MAP,Choose your path,여정을 고르세요,旅を選ぼう,选择旅程,選擇旅程
 LBL_STAGE_N,Stage %d,스테이지 %d,ステージ %d,阶段 %d,階段 %d
 LBL_ROUNDS,Rounds,라운드,ラウンド,回合,回合

@@ -10,8 +10,8 @@
 
 | 워크플로 | 하는 일 | 결과물 받는 곳 |
 |---|---|---|
-| `game-android` | 로직 테스트 → 디버그 APK | GitHub → Actions → 실행 기록 → **Artifacts: turnsarsah-android-debug** |
-| `game-ios` | Xcode 프로젝트 생성 → 아이폰(arm64)용 컴파일 확인(서명 없이) | **Artifacts: turnsarsah-ios-xcode-project** (zip) |
+| `game-android` | 로직 테스트 → 디버그 APK | GitHub → Actions → 실행 기록 → **Artifacts: gapday-android-debug** |
+| `game-ios` | Xcode 프로젝트 생성 → 아이폰(arm64)용 컴파일 확인(서명 없이) | **Artifacts: gapday-ios-xcode-project** (zip) |
 
 - APK는 폰으로 옮겨 설치하면 바로 실행됩니다(설정에서 "출처를 알 수 없는 앱" 허용 필요).
 - 수동 실행: Actions 탭 → 워크플로 선택 → **Run workflow**.
@@ -28,13 +28,13 @@
 ```bash
 game/tools/export_android.sh
 ```
-- 결과: `build/android/turnsarsah-debug.apk`
+- 결과: `build/android/gapday-debug.apk`
 - 처음 한 번은 export template(약 1.3GB)을 자동으로 받습니다.
-- 폰을 USB로 연결했다면: `adb install -r build/android/turnsarsah-debug.apk`
+- 폰을 USB로 연결했다면: `adb install -r build/android/gapday-debug.apk`
 
 ### 스토어 출시용(나중에)
 1. 출시 키 만들기 (한 번, **절대 잃어버리면 안 됨** — 백업 필수)
-   `keytool -genkeypair -keystore release.keystore -alias turnsarsah -keyalg RSA -keysize 2048 -validity 10000`
+   `keytool -genkeypair -keystore release.keystore -alias gapday -keyalg RSA -keysize 2048 -validity 10000`
 2. 환경변수 `GODOT_ANDROID_KEYSTORE_RELEASE_PATH / _USER / _PASSWORD` 설정 후
    `game/tools/export_android.sh release`
 3. Google Play는 AAB를 요구 → 그때 프리셋에서 Gradle 빌드 + AAB로 바꿉니다(별도 작업 예정).
@@ -66,15 +66,15 @@ game/tools/ios/mac_setup.sh <팀ID 10자리>
 - 컴파일만 확인하려면: `game/tools/ios/mac_setup.sh <팀ID> --check`
 
 ### Godot 없이 더 빠르게
-GitHub Actions의 `turnsarsah-ios-xcode-project.zip`을 받아 풀고 `ios/turnsarsah.xcodeproj`를 열어도 됩니다(위 1~3 동일).
+GitHub Actions의 `gapday-ios-xcode-project.zip`을 받아 풀고 `ios/gapday.xcodeproj`를 열어도 됩니다(위 1~3 동일).
 
 ---
 
 ## 3. 버전·식별자 (출시 전 확정 필요)
 | 항목 | 현재 값 | 비고 |
 |---|---|---|
-| 패키지/번들 ID | `com.sarsah.turnsarsah` | **게임 이름 확정 후 변경** (스토어 등록 후에는 못 바꿈) |
-| 표시 이름 | Turnsarsah Tactics | 이름 확정 후 변경 |
+| 패키지/번들 ID | `com.sarsah.gapday` | 스토어에 처음 올리는 순간 고정됨(이후 변경 불가) |
+| 표시 이름 | Gapday | 확정 (2026-12) |
 | 버전 | 0.1.0 (code 1) | |
 | 앱 아이콘 | `game/icon.png` (임시: 마스코트 렌더) | 캐릭터 디자인 확정 후 교체 |
 | 아키텍처 | 안드로이드 arm64 / iOS arm64 | 구형 32비트 기기는 제외 |

@@ -39,8 +39,8 @@ mkdir -p "$BUILD_DIR/ios"
 echo "▶ 에셋 import..."
 "$GODOT" --headless --path "$GAME_DIR" --import >/dev/null 2>&1 || true
 echo "▶ Xcode 프로젝트 내보내기..."
-"$GODOT" --headless --path "$GAME_DIR" --export-debug "iOS" "$BUILD_DIR/ios/turnsarsah.ipa"
-PROJ="$BUILD_DIR/ios/turnsarsah.xcodeproj"
+"$GODOT" --headless --path "$GAME_DIR" --export-debug "iOS" "$BUILD_DIR/ios/gapday.ipa"
+PROJ="$BUILD_DIR/ios/gapday.xcodeproj"
 [ -d "$PROJ" ] || { echo "✖ 내보내기 실패 (위 로그 확인)"; exit 1; }
 
 # 4) (선택) 실기기(arm64)용 컴파일 확인 — 서명 없이.

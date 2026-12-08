@@ -29,5 +29,5 @@ jobs:
         run: cd build && zip -qry ios-xcode-project.zip ios
       - uses: actions/upload-artifact@v4
         with:
-          name: turnsarsah-ios-xcode-project
+          name: gapday-ios-xcode-project
           path: build/ios-xcode-project.zip
