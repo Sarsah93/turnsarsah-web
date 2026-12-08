@@ -1,0 +1,730 @@
+# 게임 진행 상태 (오토로드: Game)
+# 화면 흐름: title → map → game(준비/전투/증강/드래프트) → result
+# 모든 규칙 로직은 여기와 scripts/sim 에 있고, 화면(view/ui)은 상태를 읽어 그리기만 한다.
+extends Node
+
+signal changed                       # 상태가 바뀜 → UI 갱신
+signal screen_changed(screen: String)
+signal banner(data: Dictionary)      # {title, sub, color, kind, secs}
+signal combat_started
+signal combat_finished
+
+var screen := "title"
+var phase := "intro"                 # planning | combat | augment | draft | intro
+var stage := 1
+var round := 1
+var info: Dictionary = Defs.round_info(1, 1)
+var timer := 0.0
+var players: Array = []              # Array[Dictionary]
+var pool: Dictionary = {}
+var combat: Combat = null
+var opponent: Variant = null         # int | "creep" | "boss"
+var boss: Dictionary = {}
+var enemy_board: Array = []
+var augment_choices: Array = []
+var draft: Array = []                # [{def, item, taken_by}]
+var selected := ""
+var speed := 1.0
+var seed := 1
+var rng := Rng.new(1)
+var freeze := false                  # 목업 촬영용: 시간 정지
+var combat_end_wait := -1.0
+var draft_wait := -1.0
+var _accum := 0.0
+
+# ───────────────────────── 헬퍼 ─────────────────────────
+func me() -> Dictionary:
+	return players[0]
+
+static func find_unit(p: Dictionary, uid: String) -> Dictionary:
+	for i in p.bench.size():
+		var u = p.bench[i]
+		if u != null and u.uid == uid:
+			return {"unit": u, "where": "bench", "index": i}
+	for i in p.board.size():
+		if p.board[i].unit.uid == uid:
+			return {"unit": p.board[i].unit, "where": "board", "index": i}
+	return {}
+
+static func make_unit(def_id: String, star: int = 1, items: Array = [], prefix := "u") -> Dictionary:
+	return {"uid": Rng.new_uid(prefix), "def": def_id, "star": star, "items": items.duplicate()}
+
+static func sell_value(u: Dictionary) -> int:
+	var c: int = Defs.unit(u.def).cost
+	match int(u.star):
+		1: return c
+		2: return c * 3 - 1
+	return c * 9 - 2
+
+func _init_pool() -> Dictionary:
+	var p := {}
+	for d in Defs.units:
+		p[d.id] = Defs.POOL_SIZE[d.cost]
+	p[Defs.WILD_ID] = 6
+	return p
+
+func _roll_shop(p: Dictionary) -> Array:
+	var odds: Array = Defs.SHOP_ODDS[p.level]
+	var joker_chance := 0.08 if "bottom_deal" in p.augments else (0.02 if p.level >= 4 else 0.0)
+	var out: Array = []
+	for i in 5:
+		if rng.next() < joker_chance and pool[Defs.WILD_ID] > 0:
+			out.append(Defs.WILD_ID)
+			pool[Defs.WILD_ID] -= 1
+			continue
+		var r := rng.next()
+		var cost := 1
+		for c in 5:
+			if r < odds[c]:
+				cost = c + 1
+				break
+			r -= odds[c]
+		var cands: Array = Defs.units.filter(func(d): return d.cost == cost and pool[d.id] > 0)
+		if cands.is_empty():
+			cands = Defs.units.filter(func(d): return pool[d.id] > 0 and d.cost <= cost)
+		if cands.is_empty():
+			out.append(null)
+			continue
+		var total := 0
+		for d in cands:
+			total += pool[d.id]
+		var w := rng.next() * total
+		var pick: Dictionary = cands[0]
+		for d in cands:
+			w -= pool[d.id]
+			if w <= 0:
+				pick = d
+				break
+		pool[pick.id] -= 1
+		out.append(pick.id)
+	return out
+
+func _return_shop(shop: Array) -> void:
+	for id in shop:
+		if id != null:
+			pool[id] = pool.get(id, 0) + 1
+
+func _return_unit(u: Dictionary) -> void:
+	var n := 1 if u.star == 1 else (3 if u.star == 2 else 9)
+	pool[u.def] = pool.get(u.def, 0) + n
+
+## 같은 유닛 3개 → 별 업그레이드 (연쇄)
+static func _try_merge(p: Dictionary) -> String:
+	var merged := ""
+	for guard in 4:
+		var groups := {}
+		for i in p.bench.size():
+			var u = p.bench[i]
+			if u != null and u.star < 3:
+				var k := "%s#%d" % [u.def, u.star]
+				if not groups.has(k): groups[k] = []
+				groups[k].append({"u": u, "where": "bench", "i": i})
+		for i in p.board.size():
+			var u: Dictionary = p.board[i].unit
+			if u.star < 3:
+				var k := "%s#%d" % [u.def, u.star]
+				if not groups.has(k): groups[k] = []
+				groups[k].append({"u": u, "where": "board", "i": i})
+		var g: Array = []
+		for k in groups:
+			if groups[k].size() >= 3:
+				g = groups[k]
+				break
+		if g.is_empty():
+			break
+		var three: Array = g.slice(0, 3)
+		three.sort_custom(func(a, b): return a.where == "board" and b.where != "board")
+		var keep: Dictionary = three[0]
+		var items: Array = []
+		for e in three:
+			items.append_array(e.u.items)
+		var up := make_unit(keep.u.def, keep.u.star + 1, items.slice(0, 3))
+		var remove := {}
+		for e in three:
+			remove[e.u.uid] = true
+		for i in p.bench.size():
+			if p.bench[i] != null and remove.has(p.bench[i].uid):
+				p.bench[i] = null
+		var keep_hex = p.board[keep.i].hex if keep.where == "board" else null
+		p.board = p.board.filter(func(b): return not remove.has(b.unit.uid))
+		if keep_hex != null:
+			p.board.append({"unit": up, "hex": keep_hex})
+		else:
+			p.bench[p.bench.find(null)] = up
+		merged = up.uid
+	return merged
+
+static func _add_unit(p: Dictionary, def_id: String) -> bool:
+	var slot: int = p.bench.find(null)
+	var inst := make_unit(def_id)
+	if slot < 0:
+		# 벤치가 가득 차도 합성 가능하면 허용
+		var same := 0
+		for u in p.bench:
+			if u != null and u.def == def_id and u.star == 1: same += 1
+		for b in p.board:
+			if b.unit.def == def_id and b.unit.star == 1: same += 1
+		if same < 2:
+			return false
+		p.bench.append(inst)
+		_try_merge(p)
+		p.bench = p.bench.filter(func(u): return u != null).slice(0, Defs.BENCH_SIZE)
+		while p.bench.size() < Defs.BENCH_SIZE:
+			p.bench.append(null)
+		return true
+	p.bench[slot] = inst
+	_try_merge(p)
+	return true
+
+static func _free_hex(p: Dictionary, prefer_front: bool) -> Variant:
+	var rows := [0, 1, 2, 3] if prefer_front else [3, 2, 1, 0]
+	for r in rows:
+		for c in [3, 2, 4, 1, 5, 0, 6]:
+			var taken := false
+			for b in p.board:
+				if b.hex == Vector2i(c, r):
+					taken = true
+					break
+			if not taken:
+				return Vector2i(c, r)
+	return null
+
+static func _is_front(def_id: String) -> bool:
+	var role: String = Defs.unit(def_id).role
+	return role == "tank" or role == "fighter"
+
+# ───────────────────────── 봇 AI ─────────────────────────
+const TARGET_LEVEL := [0, 3, 5, 6, 7, 8, 9, 9, 9]
+
+static func _bot_value(p: Dictionary, def_id: String) -> float:
+	var d: Dictionary = Defs.unit(def_id)
+	var v: float = d.cost
+	if d.suit == p.favor_suit: v += 3
+	if d.sector == p.favor_sector: v += 3
+	var owned := 0
+	for u in p.bench:
+		if u != null and u.def == def_id: owned += 1
+	for b in p.board:
+		if b.unit.def == def_id: owned += 1
+	v += owned * 2.5
+	if def_id == Defs.WILD_ID: v += 4
+	return v
+
+static func _bot_arrange(p: Dictionary) -> void:
+	var all: Array = []
+	for b in p.board: all.append(b.unit)
+	for u in p.bench:
+		if u != null: all.append(u)
+	var score := func(u): return Defs.unit(u.def).cost * u.star * u.star + _bot_value(p, u.def) * 0.1
+	all.sort_custom(func(a, b): return score.call(a) > score.call(b))
+	var on_board: Array = all.slice(0, p.level)
+	var rest: Array = all.slice(p.level)
+	p.board = []
+	for u in on_board:
+		var hx = _free_hex(p, _is_front(u.def))
+		if hx != null:
+			p.board.append({"unit": u, "hex": hx})
+	p.bench = []
+	for i in Defs.BENCH_SIZE:
+		p.bench.append(rest[i] if i < rest.size() else null)
+	while p.items.size() > 0 and p.board.size() > 0:
+		var carriers: Array = p.board.filter(func(b): return b.unit.items.size() < 3)
+		if carriers.is_empty():
+			break
+		carriers.sort_custom(func(a, b): return Defs.unit(a.unit.def).cost * a.unit.star > Defs.unit(b.unit.def).cost * b.unit.star)
+		carriers[0].unit.items.append(p.items.pop_front())
+
+func _bot_turn(p: Dictionary) -> void:
+	var target: int = TARGET_LEVEL[mini(stage, TARGET_LEVEL.size() - 1)]
+	while p.level < target and p.level < Defs.MAX_LEVEL and p.gold >= Defs.XP_COST + 2:
+		p.gold -= Defs.XP_COST
+		_gain_xp(p, 4)
+	for rolls in 6:
+		var buyable: Array = []
+		for i in p.shop.size():
+			var id = p.shop[i]
+			if id != null and Defs.unit(id).cost <= p.gold:
+				buyable.append({"id": id, "i": i})
+		buyable.sort_custom(func(a, b): return _bot_value(p, a.id) > _bot_value(p, b.id))
+		for x in buyable:
+			var d: Dictionary = Defs.unit(x.id)
+			var count: int = p.board.size() + p.bench.filter(func(u): return u != null).size()
+			if p.gold < d.cost:
+				continue
+			if count >= p.level + 4 and _bot_value(p, d.id) < 6:
+				continue
+			if _add_unit(p, d.id):
+				p.gold -= d.cost
+				p.shop[x.i] = null
+		var reserve := 10 if stage >= 4 else 30
+		if p.gold >= reserve + Defs.REROLL_COST and stage >= 3:
+			p.gold -= Defs.REROLL_COST
+			_return_shop(p.shop)
+			p.shop = _roll_shop(p)
+		else:
+			break
+	_bot_arrange(p)
+
+static func _gain_xp(p: Dictionary, n: int) -> void:
+	if p.level >= Defs.MAX_LEVEL:
+		return
+	p.xp += n
+	while p.level < Defs.MAX_LEVEL and p.xp >= Defs.XP_TO_NEXT[p.level]:
+		p.xp -= Defs.XP_TO_NEXT[p.level]
+		p.level += 1
+	if p.level >= Defs.MAX_LEVEL:
+		p.xp = 0
+
+# ───────────────────────── PvE 구성 ─────────────────────────
+static func creep_board(r: int) -> Array:
+	var lineups := {2: ["slime", "goblin"], 3: ["slime", "goblin", "skink"], 4: ["mummy", "goblin", "skink", "orc_kid"]}
+	var ids: Array = lineups.get(r, lineups[4])
+	var out: Array = []
+	var cols := [3, 2, 4, 3]
+	for i in ids.size():
+		out.append({"unit": make_unit(ids[i], 1, [], "c"), "hex": Vector2i(cols[i], 0 if i < 2 else 2)})
+	return out
+
+static func boss_board(b: Dictionary) -> Array:
+	var out: Array = [{"unit": make_unit(b.unit, 2, [], "b"), "hex": Vector2i(3, 1)}]
+	var spots := [Vector2i(1, 0), Vector2i(5, 0), Vector2i(2, 0), Vector2i(4, 0), Vector2i(0, 2), Vector2i(6, 2)]
+	for i in b.minions.size():
+		out.append({"unit": make_unit(b.minions[i], 2 if b.stage >= 4 else 1, [], "m"), "hex": spots[i % spots.size()]})
+	return out
+
+func _make_player(idx: int) -> Dictionary:
+	var prof: Dictionary
+	if idx == 0:
+		prof = {"key": "PLAYER_YOU", "icon": "🤖", "color": "#ff5fa2"}
+	else:
+		prof = Defs.RIVALS[idx - 1]
+	var bench: Array = []
+	bench.resize(Defs.BENCH_SIZE)
+	return {
+		"idx": idx, "name_key": prof.key, "icon": prof.icon, "color": prof.color, "human": idx == 0,
+		"hp": 100, "gold": 0, "level": 1, "xp": 0, "bench": bench, "board": [], "items": [], "augments": [],
+		"streak": 0, "alive": true, "place": 0, "shop": [], "locked": false,
+		"favor_suit": Defs.SUITS[rng.randi_below(4)], "favor_sector": Defs.SECTORS[rng.randi_below(5)],
+		"last_hand": "", "overload": 0, "last_result": "",
+	}
+
+static func team_of(p: Dictionary, opposing_boss: Dictionary = {}) -> Dictionary:
+	return {"placed": p.board, "augments": p.augments, "opposing_boss": opposing_boss, "overload": p.overload}
+
+static func _income(p: Dictionary, st: int) -> int:
+	var base := 3 if st == 1 else 5
+	var interest := mini(5, int(p.gold / 10))
+	var s := absi(p.streak)
+	var streak := 3 if s >= 5 else (2 if s >= 4 else (1 if s >= 2 else 0))
+	return base + interest + streak + (1 if p.last_result == "win" and st > 1 else 0)
+
+func my_hand() -> Dictionary:
+	var p := me()
+	return Synergy.compute_hand(p.board, {"merge_suits": "dyschromatopsia" in p.augments})
+
+func show_banner(title: String, sub := "", color := "", kind := "info", secs := 2.2) -> void:
+	banner.emit({"title": title, "sub": sub, "color": color, "kind": kind, "secs": secs})
+
+func set_screen(s: String) -> void:
+	screen = s
+	screen_changed.emit(s)
+	changed.emit()
+
+# ───────────────────────── 액션 ─────────────────────────
+func new_game(p_seed: int = -1) -> void:
+	seed = p_seed if p_seed >= 0 else randi()
+	rng = Rng.new(seed)
+	pool = _init_pool()
+	players = []
+	for i in 8:
+		players.append(_make_player(i))
+	stage = 1
+	round = 1
+	info = Defs.round_info(1, 1)
+	combat = null
+	opponent = null
+	boss = {}
+	enemy_board = []
+	augment_choices = []
+	selected = ""
+	combat_end_wait = -1.0
+	draft_wait = -1.0
+	set_screen("game")
+	_begin_round()
+
+func buy(slot: int) -> void:
+	var p := me()
+	var id = p.shop[slot]
+	if id == null:
+		return
+	var d: Dictionary = Defs.unit(id)
+	if p.gold < d.cost:
+		return
+	if not _add_unit(p, id):
+		show_banner(tr("MSG_BENCH_FULL"), "", "", "info", 1.2)
+		return
+	p.gold -= d.cost
+	p.shop[slot] = null
+	changed.emit()
+
+func reroll() -> void:
+	var p := me()
+	var free: bool = "prob_warp" in p.augments and rng.next() < 0.25
+	if not free and p.gold < Defs.REROLL_COST:
+		return
+	if not free:
+		p.gold -= Defs.REROLL_COST
+	_return_shop(p.shop)
+	p.shop = _roll_shop(p)
+	if free:
+		show_banner(tr("AUG_prob_warp"), tr("MSG_FREE_REROLL"), "#8a7aff", "info", 1.0)
+	changed.emit()
+
+func buy_xp() -> void:
+	var p := me()
+	if p.gold < Defs.XP_COST or p.level >= Defs.MAX_LEVEL:
+		return
+	p.gold -= Defs.XP_COST
+	_gain_xp(p, 4)
+	changed.emit()
+
+func toggle_lock() -> void:
+	me().locked = not me().locked
+	changed.emit()
+
+func sell(uid: String) -> void:
+	var p := me()
+	var f := find_unit(p, uid)
+	if f.is_empty():
+		return
+	if f.where == "board" and phase == "combat":
+		return
+	p.gold += sell_value(f.unit)
+	p.items.append_array(f.unit.items)
+	_return_unit(f.unit)
+	if f.where == "bench":
+		p.bench[f.index] = null
+	else:
+		p.board.remove_at(f.index)
+	if selected == uid:
+		selected = ""
+	changed.emit()
+
+## dest: {"kind":"board","hex":Vector2i} | {"kind":"bench","i":int}
+func move(uid: String, dest: Dictionary) -> void:
+	var p := me()
+	var f := find_unit(p, uid)
+	if f.is_empty():
+		return
+	var in_combat := phase == "combat"
+	if in_combat and (f.where == "board" or dest.kind == "board"):
+		return
+	if dest.kind == "board":
+		var hx: Vector2i = dest.hex
+		if hx.y < 0 or hx.y >= Defs.BOARD_ROWS or hx.x < 0 or hx.x >= Defs.BOARD_COLS:
+			return
+		var occ := -1
+		for i in p.board.size():
+			if p.board[i].hex == hx:
+				occ = i
+		if f.where == "board":
+			var mine: Dictionary = p.board[f.index]
+			if occ >= 0:
+				p.board[occ].hex = mine.hex
+			mine.hex = hx
+		else:
+			if occ >= 0:
+				var other: Dictionary = p.board[occ]
+				p.board[occ] = {"unit": f.unit, "hex": other.hex}
+				p.bench[f.index] = other.unit
+			else:
+				if p.board.size() >= p.level:
+					show_banner(tr("MSG_BOARD_LIMIT") % p.level, tr("MSG_BOARD_LIMIT_SUB"), "", "info", 1.4)
+					return
+				p.bench[f.index] = null
+				p.board.append({"unit": f.unit, "hex": hx})
+	else:
+		var i: int = dest.i
+		var target = p.bench[i]
+		if f.where == "bench":
+			p.bench[i] = f.unit
+			p.bench[f.index] = target
+		else:
+			var mine: Dictionary = p.board[f.index]
+			if target != null:
+				p.board[f.index] = {"unit": target, "hex": mine.hex}
+			else:
+				p.board.remove_at(f.index)
+			p.bench[i] = mine.unit
+	changed.emit()
+
+func equip(item_idx: int, uid: String) -> void:
+	var p := me()
+	var f := find_unit(p, uid)
+	if f.is_empty() or f.unit.items.size() >= 3 or item_idx >= p.items.size():
+		return
+	f.unit.items.append(p.items[item_idx])
+	p.items.remove_at(item_idx)
+	changed.emit()
+
+func select(uid: String) -> void:
+	selected = uid
+	changed.emit()
+
+func set_speed(v: float) -> void:
+	speed = v
+	changed.emit()
+
+func start_combat() -> void:
+	if phase != "planning":
+		return
+	for p in players:
+		if not p.human and p.alive:
+			_bot_turn(p)
+	var p := me()
+	# 보드가 비면 벤치에서 자동 배치
+	while p.board.size() < p.level and p.bench.any(func(u): return u != null):
+		var i: int = -1
+		for k in p.bench.size():
+			if p.bench[k] != null:
+				i = k
+				break
+		var u: Dictionary = p.bench[i]
+		var hx = _free_hex(p, _is_front(u.def))
+		if hx == null:
+			break
+		p.board.append({"unit": u, "hex": hx})
+		p.bench[i] = null
+	var enemy_setup: Dictionary
+	boss = {}
+	if info.kind == "creep":
+		enemy_board = creep_board(info.round)
+		opponent = "creep"
+		enemy_setup = {"placed": enemy_board, "augments": [], "creep": true}
+	elif info.kind == "boss":
+		boss = Defs.boss_for_stage(stage)
+		enemy_board = boss_board(boss)
+		opponent = "boss"
+		enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss}
+	else:
+		var others: Array = players.filter(func(q): return q.alive and not q.human)
+		var opp: Dictionary = others[rng.randi_below(others.size())]
+		opponent = opp.idx
+		enemy_board = opp.board
+		enemy_setup = team_of(opp)
+	combat = Combat.create(team_of(p, boss), enemy_setup, rng.randi_below(1000000000))
+	p.last_hand = combat.hands[0].type
+	phase = "combat"
+	selected = ""
+	combat_end_wait = -1.0
+	_accum = 0.0
+	combat_started.emit()
+	changed.emit()
+	if not boss.is_empty():
+		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
+	elif p.board.size() > 0:
+		var ht: String = combat.hands[0].type
+		show_banner(tr("HAND_" + ht), tr("HAND_" + ht + "_DESC"), Defs.HAND_BONUS[ht].color, "hand", 2.2)
+
+func _apply_result(p: Dictionary, r: String, survivors: int) -> void:
+	p.last_result = r
+	if r == "win":
+		p.streak = p.streak + 1 if p.streak > 0 else 1
+	else:
+		p.streak = p.streak - 1 if p.streak < 0 else -1
+		p.hp -= Defs.STAGE_DAMAGE[mini(stage, Defs.STAGE_DAMAGE.size() - 1)] + survivors
+
+func end_combat() -> void:
+	var c := combat
+	if c == null:
+		return
+	var p := me()
+	var my_win := c.winner == 0
+	_apply_result(p, "win" if my_win else ("loss" if c.winner == 1 else "draw"), 0 if my_win else c.survivors_damage(1))
+	p.gold += c.gold_earned
+	if info.kind == "pvp" and opponent is int:
+		var opp: Dictionary = players[opponent]
+		_apply_result(opp, "win" if c.winner == 1 else ("loss" if c.winner == 0 else "draw"), 0 if c.winner == 1 else c.survivors_damage(0))
+	if info.kind != "pvp" and my_win:
+		var drops := 2 if info.kind == "boss" else 1
+		for i in drops:
+			p.items.append(Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+		if info.kind == "boss":
+			p.gold += 5
+	if "overload" in p.augments:
+		p.overload = p.overload + 1 if p.last_hand == c.hands[0].type else 0
+	# 나머지 봇 헤드리스 전투
+	var fought := {0: true}
+	if opponent is int:
+		fought[opponent] = true
+	var rest: Array = rng.shuffle(players.filter(func(q): return q.alive and not fought.has(q.idx)))
+	if info.kind == "pvp":
+		var i := 0
+		while i < rest.size():
+			var a: Dictionary = rest[i]
+			var b: Dictionary
+			var paired := i + 1 < rest.size()
+			if paired:
+				b = rest[i + 1]
+			else:
+				b = players.filter(func(q): return q.alive and q.idx != a.idx)[0]
+			var r := Combat.create(team_of(a), team_of(b), rng.randi_below(1000000000)).run_to_end()
+			_apply_result(a, "win" if r.winner == 0 else ("loss" if r.winner == 1 else "draw"), 0 if r.winner == 0 else r.survivors_damage(1))
+			if paired:
+				_apply_result(b, "win" if r.winner == 1 else ("loss" if r.winner == 0 else "draw"), 0 if r.winner == 1 else r.survivors_damage(0))
+			i += 2
+	else:
+		for a in rest:
+			var enemy: Dictionary
+			if info.kind == "boss" and not boss.is_empty():
+				enemy = {"placed": boss_board(boss), "augments": [], "boss": boss}
+			else:
+				enemy = {"placed": creep_board(info.round), "augments": [], "creep": true}
+			var r := Combat.create(team_of(a, boss if info.kind == "boss" else {}), enemy, rng.randi_below(1000000000)).run_to_end()
+			if r.winner != 0:
+				a.hp -= Defs.STAGE_DAMAGE[stage] + r.survivors_damage(1)
+			else:
+				a.items.append(Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+	# 탈락 처리
+	var alive_n: int = players.filter(func(q): return q.alive and q.hp > 0).size()
+	var dying: Array = players.filter(func(q): return q.alive and q.hp <= 0)
+	dying.sort_custom(func(a, b): return a.hp < b.hp)
+	for k in dying.size():
+		var q: Dictionary = dying[k]
+		q.alive = false
+		q.place = alive_n + dying.size() - k
+		q.hp = 0
+		for b in q.board: _return_unit(b.unit)
+		for u in q.bench:
+			if u != null: _return_unit(u)
+	var living: Array = players.filter(func(q): return q.alive)
+	combat = null
+	combat_end_wait = -1.0
+	combat_finished.emit()
+	if not p.alive or living.size() <= 1:
+		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
+		for k in living.size():
+			living[k].place = k + 1
+		phase = "intro"
+		set_screen("result")
+		return
+	for q in living:
+		q.gold += _income(q, stage)
+		_gain_xp(q, 2)
+	var nr := Defs.next_round(stage, round)
+	stage = nr.x
+	round = nr.y
+	info = Defs.round_info(stage, round)
+	boss = {}
+	enemy_board = []
+	_begin_round()
+
+func choose_augment(id: String) -> void:
+	var p := me()
+	p.augments.append(id)
+	if id == "chip_invest": p.gold += 12
+	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
+	for q in players:
+		if not q.human and q.alive:
+			var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
+			q.augments.append(a)
+			if a == "chip_invest": q.gold += 12
+	augment_choices = []
+	_to_planning()
+
+func pick_draft(i: int) -> void:
+	if phase != "draft" or i < 0 or i >= draft.size() or draft[i].taken_by != null or draft_wait >= 0.0:
+		return
+	var opt: Dictionary = draft[i]
+	opt.taken_by = 0
+	var p := me()
+	if _add_unit(p, opt.def):
+		pool[opt.def] = maxi(0, pool.get(opt.def, 0) - 1)
+	p.items.append(opt.item)
+	var bots: Array = players.filter(func(q): return not q.human and q.alive)
+	bots.sort_custom(func(a, b): return a.hp < b.hp)
+	for b in bots:
+		var free: Array = draft.filter(func(d): return d.taken_by == null)
+		if free.is_empty():
+			break
+		free.sort_custom(func(x, y): return _bot_value(b, x.def) > _bot_value(b, y.def))
+		free[0].taken_by = b.idx
+		_add_unit(b, free[0].def)
+		b.items.append(free[0].item)
+	draft_wait = 1.4
+	changed.emit()
+
+func _finish_draft() -> void:
+	draft_wait = -1.0
+	var nr := Defs.next_round(stage, round)
+	stage = nr.x
+	round = nr.y
+	info = Defs.round_info(stage, round)
+	_begin_round()
+
+func _to_planning() -> void:
+	for p in players:
+		if not p.alive or (p.human and p.locked):
+			continue
+		_return_shop(p.shop)
+		p.shop = _roll_shop(p)
+	me().locked = false
+	phase = "planning"
+	timer = 20.0 if stage == 1 else 30.0
+	changed.emit()
+	var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
+	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
+
+func _begin_round() -> void:
+	if info.kind == "draft":
+		var cands: Array = rng.shuffle(Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1)))
+		draft = []
+		for d in cands.slice(0, 9):
+			draft.append({"def": d.id, "item": Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id, "taken_by": null})
+		phase = "draft"
+		changed.emit()
+		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "round", 1.8)
+		return
+	if info.augment:
+		var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
+		var mine: Array = me().augments
+		var a: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier == tier and not x.id in mine))
+		var b: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier != tier and not x.id in mine))
+		augment_choices = []
+		for x in (a + b).slice(0, 3):
+			augment_choices.append(x.id)
+		phase = "augment"
+		changed.emit()
+		return
+	_to_planning()
+
+# ───────────────────────── 프레임 진행 ─────────────────────────
+func _process(dt: float) -> void:
+	if screen != "game" or freeze:
+		return
+	advance(dt)
+
+## 실시간 진행 (테스트에서도 직접 호출 가능)
+func advance(dt: float) -> void:
+	if phase == "planning":
+		timer -= dt
+		if timer <= 0.0:
+			start_combat()
+	elif phase == "combat" and combat != null:
+		if not combat.over:
+			_accum += dt * speed
+			while _accum >= Combat.TICK and not combat.over:
+				combat.step()
+				_accum -= Combat.TICK
+		else:
+			if combat_end_wait < 0.0:
+				combat_end_wait = 2.6
+				var won := combat.winner == 0
+				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
+			combat_end_wait -= dt
+			if combat_end_wait <= 0.0:
+				end_combat()
+	elif phase == "draft" and draft_wait >= 0.0:
+		draft_wait -= dt
+		if draft_wait <= 0.0:
+			_finish_draft()

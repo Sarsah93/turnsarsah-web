@@ -1,0 +1,103 @@
+# 3D 위에 그리는 2D 오버레이: 별·체력/마나 바·아이템 아이콘·떠오르는 숫자
+# 매 프레임 _draw 로 한 번에 그린다(노드 수 최소화 → 모바일 친화).
+class_name Overlay
+extends Control
+
+var world: Node3D   # World
+var _floaters: Array = []   # {text, pos:Vector3, t, life, drift, color, size}
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+func floater(text: String, pos: Vector3, color: Color, size := 26, life := 0.9) -> void:
+	if _floaters.size() > 60:
+		_floaters.pop_front()
+	_floaters.append({"text": text, "pos": pos, "t": 0.0, "life": life, "drift": randf_range(-15.0, 15.0), "color": color, "size": size})
+
+func clear_floaters() -> void:
+	_floaters.clear()
+
+func _process(dt: float) -> void:
+	var i := _floaters.size() - 1
+	while i >= 0:
+		_floaters[i].t += dt
+		if _floaters[i].t >= _floaters[i].life:
+			_floaters.remove_at(i)
+		i -= 1
+	queue_redraw()
+
+func _draw() -> void:
+	if world == null or not world.visible:
+		return
+	var cam: Camera3D = world.cam
+	if cam == null:
+		return
+	var font := Style.font()
+	var combat: Combat = Game.combat if Game.screen == "game" else null
+	# 유닛 머리 위 정보
+	for v in world.all_views():
+		var uv: UnitView = v
+		if not uv.visible or uv.dead or uv.lifted or not uv.is_inside_tree():
+			continue
+		var top := uv.global_position + Vector3(0, uv.top_y() + 0.1, 0)
+		if cam.is_position_behind(top):
+			continue
+		var sp := cam.unproject_position(top)
+		var f: Combat.Fighter = uv.get_meta("fighter") if uv.has_meta("fighter") else null
+		var star_col: Color = [Color.WHITE, Color("#c8a27a"), Color("#c8d4e8"), Color("#ffd35c")][clampi(uv.star, 1, 3)]
+		var stars := "★".repeat(uv.star)
+		var y := sp.y
+		if f != null and combat != null:
+			# 체력바
+			var w := 64.0 if not f.is_boss else 110.0
+			var h := 9.0
+			var x0 := sp.x - w / 2
+			var ally := f.team == 0
+			draw_rect(Rect2(x0 - 2, y - 2, w + 4, h + 4), Style.INK)
+			draw_rect(Rect2(x0, y, w, h), Color("#3a2d4f").lightened(0.25))
+			var hp := clampf(f.hp / f.max_hp, 0.0, 1.0)
+			draw_rect(Rect2(x0, y, w * hp, h), Color("#6fe08a") if ally else Color("#ff6b7a"))
+			if f.shield > 0.0:
+				draw_rect(Rect2(x0, y, w * clampf(f.shield / f.max_hp, 0.0, 1.0), h * 0.45), Color(1, 1, 1, 0.85))
+			# 체력 눈금(300 단위)
+			var ticks := int(f.max_hp / 300.0)
+			for k in range(1, ticks + 1):
+				var tx := x0 + w * (k * 300.0 / f.max_hp)
+				if tx < x0 + w:
+					draw_line(Vector2(tx, y), Vector2(tx, y + h * 0.6), Style.INK, 1.0)
+			# 마나
+			if f.max_mana > 0:
+				draw_rect(Rect2(x0 - 2, y + h + 2, w + 4, 6), Style.INK)
+				draw_rect(Rect2(x0, y + h + 3, w * clampf(f.mana / f.max_mana, 0.0, 1.0), 4), Color("#5ac8ff"))
+			_text(font, Vector2(sp.x, y - 3), stars, 16, star_col)
+			if f.has_status("stun"):
+				_text(font, Vector2(sp.x + w / 2 + 10, y + 10), "💫", 18, Color.WHITE)
+		else:
+			_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
+			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
+			if not items.is_empty():
+				var s := ""
+				for it in items:
+					s += Defs.item_def(it).icon
+				_text(font, Vector2(sp.x, y + 26), s, 16, Color.WHITE, 0)
+	# 떠오르는 숫자
+	for e in _floaters:
+		var k: float = e.t / e.life
+		var p: Vector3 = e.pos
+		if cam.is_position_behind(p):
+			continue
+		var sp := cam.unproject_position(p)
+		sp.x += float(e.drift) * k
+		sp.y -= 46.0 * sqrt(k)
+		var sc := 0.6 + k * 4.0 if k < 0.15 else 1.2 - k * 0.3
+		var col: Color = e.color
+		col.a = (1.0 - k) / 0.3 if k > 0.7 else 1.0
+		_text(font, sp, e.text, int(float(e.size) * sc), col)
+
+func _text(font: Font, at: Vector2, s: String, size: int, col: Color, outline := 6) -> void:
+	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x
+	var p := Vector2(at.x - w / 2, at.y)
+	if outline > 0:
+		draw_string_outline(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, outline, Color(Style.INK, col.a))
+	draw_string(font, p, s, HORIZONTAL_ALIGNMENT_LEFT, -1, size, col)

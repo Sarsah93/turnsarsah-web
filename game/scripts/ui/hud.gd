@@ -1,0 +1,832 @@
+# 인게임 HUD: 라운드 트래커 · 시너지 · 족보 · 플레이어 목록 · 상점 · 전리품 · 유닛 정보 · 증강 · 드래프트 · 배너
+class_name Hud
+extends Control
+
+const SHOP_H := 176.0
+const SIDE_W := 268.0
+
+var world: World
+var tracker: PanelContainer
+var tracker_box: HBoxContainer
+var timer_bar: ProgressBar
+var timer_lbl: Label
+var fight_btn: Button
+var left_col: VBoxContainer
+var traits_panel: PanelContainer
+var hand_panel: PanelContainer
+var players_panel: PanelContainer
+var shop: PanelContainer
+var sell_hint: Label
+var inventory: HBoxContainer
+var unit_info: PanelContainer
+var combat_bar: HBoxContainer
+var modal: Control
+var draft_hint: PanelContainer
+var banner_box: PanelContainer
+var tooltip: PanelContainer
+var _banner_t := 0.0
+var _banner_life := 0.0
+var _pending_item := -1
+var _tip_pinned := false
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_build_static()
+	Game.changed.connect(refresh)
+	Game.banner.connect(show_banner)
+	if world:
+		world.slot_hover_changed.connect(_update_sell_hint)
+	refresh()
+
+# ───────────────────────── 골격 ─────────────────────────
+func _build_static() -> void:
+	# 상단 라운드 트래커
+	tracker = Style.panel(Style.PAPER, 20)
+	tracker.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	tracker.position.y = 12
+	tracker.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	add_child(tracker)
+	tracker_box = HBoxContainer.new()
+	tracker_box.add_theme_constant_override("separation", 10)
+	tracker.add_child(tracker_box)
+
+	combat_bar = HBoxContainer.new()
+	combat_bar.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	combat_bar.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	combat_bar.position.y = 84
+	combat_bar.alignment = BoxContainer.ALIGNMENT_CENTER
+	add_child(combat_bar)
+
+	# 좌측: 시너지 + 족보
+	left_col = VBoxContainer.new()
+	left_col.position = Vector2(14, 12)
+	left_col.custom_minimum_size.x = SIDE_W
+	left_col.add_theme_constant_override("separation", 10)
+	add_child(left_col)
+	hand_panel = Style.panel()
+	left_col.add_child(hand_panel)
+	traits_panel = Style.panel()
+	left_col.add_child(traits_panel)
+
+	# 우측: 플레이어
+	players_panel = Style.panel()
+	players_panel.set_anchors_and_offsets_preset(Control.PRESET_TOP_RIGHT)
+	players_panel.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	players_panel.offset_left = -14 - 236
+	players_panel.offset_right = -14
+	players_panel.offset_top = 12
+	players_panel.custom_minimum_size.x = 236
+	add_child(players_panel)
+
+	# 하단 상점
+	shop = Style.panel(Color("#fff7ec"), 24)
+	shop.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	shop.offset_top = -SHOP_H - 10
+	shop.offset_bottom = -10
+	shop.offset_left = 14
+	shop.offset_right = -14
+	add_child(shop)
+	sell_hint = Style.label("", 28, Color.WHITE, 8)
+	sell_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	sell_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	sell_hint.position.y = -SHOP_H - 60
+	sell_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	sell_hint.visible = false
+	add_child(sell_hint)
+
+	inventory = HBoxContainer.new()
+	inventory.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	inventory.position = Vector2(18, -SHOP_H - 74)
+	add_child(inventory)
+
+	unit_info = Style.panel()
+	unit_info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
+	unit_info.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	unit_info.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	unit_info.custom_minimum_size.x = 330
+	add_child(unit_info)
+
+	draft_hint = Style.panel(Color("#fff3c4"), 18)
+	draft_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
+	draft_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	draft_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	draft_hint.position.y = -SHOP_H - 90
+	add_child(draft_hint)
+
+	tooltip = Style.panel(Color("#fffdf8"), 14)
+	tooltip.visible = false
+	tooltip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(tooltip)
+
+	modal = Control.new()
+	modal.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(modal)
+
+	banner_box = Style.panel(Style.PINK, 26)
+	banner_box.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	banner_box.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	banner_box.grow_vertical = Control.GROW_DIRECTION_BOTH
+	banner_box.position.y -= 120
+	banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	banner_box.visible = false
+	add_child(banner_box)
+
+# ───────────────────────── 공용 위젯 ─────────────────────────
+static func clear(n: Node) -> void:
+	for c in n.get_children():
+		n.remove_child(c)
+		c.queue_free()
+
+static func mini_card(rank: int, suit: String, small := false, wild := false) -> PanelContainer:
+	var col := Color.html(Defs.SUIT_COLOR[suit])
+	var p := PanelContainer.new()
+	var sb := Style.box(Color.WHITE if not wild else Color("#f6eeff"), col, 8, 2 if small else 3, 0)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	p.add_theme_stylebox_override("panel", sb)
+	p.custom_minimum_size = Vector2(30, 40) if small else Vector2(40, 54)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -6)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	var r := Style.label("JK" if suit == "W" else Defs.rank_label(rank), 16 if small else 22, col)
+	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	var g := Style.label(Defs.SUIT_GLYPH[suit], 14 if small else 20, col)
+	g.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(r)
+	v.add_child(g)
+	p.add_child(v)
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
+static func thumb(def_id: String, size := 64) -> TextureRect:
+	var t := TextureRect.new()
+	t.texture = TexCache.thumb(def_id)
+	t.custom_minimum_size = Vector2(size, size)
+	t.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	t.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_CENTERED
+	t.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return t
+
+static func bar(frac: float, fg: Color, w := 120.0, h := 14.0, text := "") -> Control:
+	var c := Control.new()
+	c.custom_minimum_size = Vector2(w, h)
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", Style.box(Color("#efe6f5"), Style.INK, int(h / 2), 2, 0))
+	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(bg)
+	var fill := Panel.new()
+	var fs := Style.box(fg, Color(0, 0, 0, 0), int(h / 2), 0, 0)
+	fill.add_theme_stylebox_override("panel", fs)
+	fill.position = Vector2(2, 2)
+	fill.size = Vector2(maxf(0.0, (w - 4) * clampf(frac, 0.0, 1.0)), h - 4)
+	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.add_child(fill)
+	if text != "":
+		var l := Style.label(text, int(h * 0.9), Color.WHITE, 4)
+		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		c.add_child(l)
+	return c
+
+static func title(text: String, size := 18) -> Label:
+	return Style.label(text, size, Style.INK_SOFT)
+
+# ───────────────────────── 갱신 ─────────────────────────
+func refresh() -> void:
+	if Game.players.is_empty() or Game.screen != "game":
+		return
+	_build_tracker()
+	_build_combat_bar()
+	_build_traits()
+	_build_hand()
+	_build_players()
+	_build_shop()
+	_build_inventory()
+	_build_unit_info()
+	_build_modal()
+	_build_draft_hint()
+
+func _process(dt: float) -> void:
+	if Game.screen != "game" or Game.players.is_empty():
+		return
+	if timer_bar and is_instance_valid(timer_bar):
+		var total := 20.0 if Game.stage == 1 else 30.0
+		timer_bar.value = Game.timer / total * 100.0
+		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
+	if banner_box.visible:
+		_banner_t += dt
+		var k := _banner_t / _banner_life
+		var s := 1.0
+		if _banner_t < 0.18:
+			s = lerpf(0.6, 1.08, _banner_t / 0.18)
+		elif _banner_t < 0.3:
+			s = lerpf(1.08, 1.0, (_banner_t - 0.18) / 0.12)
+		banner_box.pivot_offset = banner_box.size / 2
+		banner_box.scale = Vector2(s, s)
+		banner_box.modulate.a = clampf((1.0 - k) / 0.15, 0.0, 1.0)
+		if k >= 1.0:
+			banner_box.visible = false
+	if tooltip.visible and not _tip_pinned:
+		tooltip.position = get_local_mouse_position() + Vector2(18, 10)
+
+func _build_tracker() -> void:
+	clear(tracker_box)
+	var chip := Style.chip("%d-%d" % [Game.stage, Game.round], Style.PINK, 24)
+	tracker_box.add_child(chip)
+	var pips := HBoxContainer.new()
+	pips.add_theme_constant_override("separation", 4)
+	for i in Defs.rounds_in_stage(Game.stage):
+		var inf := Defs.round_info(Game.stage, i + 1)
+		var icon: String = {"pvp": "⚔", "creep": "🐾", "boss": "👑", "draft": "🎁"}[inf.kind]
+		var now := i + 1 == Game.round
+		var done := i + 1 < Game.round
+		var bg := Style.GOLD if now else (Color("#e8e0ee") if done else Color.WHITE)
+		if inf.kind == "boss" and not done:
+			bg = Color("#ffd0d6") if not now else Style.RED
+		var p := Style.chip(icon, bg, 18 if now else 15, Style.INK)
+		if done:
+			p.modulate.a = 0.5
+		pips.add_child(p)
+	tracker_box.add_child(pips)
+	var ph := {"planning": "LBL_PLANNING", "combat": "LBL_COMBAT", "augment": "LBL_PICK_AUGMENT", "draft": "ROUND_DRAFT"}
+	var lab := Style.label(tr(ph.get(Game.phase, "LBL_PLANNING")), 20, Style.INK)
+	lab.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	tracker_box.add_child(lab)
+	timer_bar = null
+	if Game.phase == "planning":
+		var tb := VBoxContainer.new()
+		tb.alignment = BoxContainer.ALIGNMENT_CENTER
+		timer_bar = ProgressBar.new()
+		timer_bar.show_percentage = false
+		timer_bar.custom_minimum_size = Vector2(150, 14)
+		timer_bar.add_theme_stylebox_override("background", Style.box(Color("#efe6f5"), Style.INK, 7, 2, 0))
+		var fs := Style.box(Style.SKY, Color(0, 0, 0, 0), 7, 0, 0)
+		timer_bar.add_theme_stylebox_override("fill", fs)
+		tb.add_child(timer_bar)
+		tracker_box.add_child(tb)
+		timer_lbl = Style.label("", 22, Style.INK)
+		timer_lbl.custom_minimum_size.x = 30
+		tracker_box.add_child(timer_lbl)
+		fight_btn = Style.button(tr("BTN_FIGHT"), Style.PINK, 18, Game.start_combat)
+		tracker_box.add_child(fight_btn)
+	tracker.reset_size()
+	tracker.position.x = (size.x - tracker.get_combined_minimum_size().x) / 2
+
+func _build_combat_bar() -> void:
+	clear(combat_bar)
+	if Game.combat == null:
+		combat_bar.visible = false
+		return
+	combat_bar.visible = true
+	var opp := ""
+	if Game.opponent is int:
+		opp = tr(Game.players[Game.opponent].name_key)
+	elif Game.opponent == "boss" and not Game.boss.is_empty():
+		opp = Defs.unit_name(Game.boss.unit)
+	else:
+		opp = tr("LBL_WILD_PETS")
+	combat_bar.add_child(Style.chip(tr("MSG_VS") % opp, Style.INK, 18))
+	if not Game.boss.is_empty():
+		combat_bar.add_child(Style.chip("📜 " + tr("BOSS_RULE_" + Game.boss.rule), Style.RED, 16))
+	for sp in [1.0, 2.0, 4.0]:
+		var b := Style.button("x%d" % int(sp), Style.GOLD if Game.speed == sp else Style.PAPER, 16, Game.set_speed.bind(sp))
+		combat_bar.add_child(b)
+	combat_bar.reset_size()
+	combat_bar.position.x = (size.x - combat_bar.get_combined_minimum_size().x) / 2
+
+func _build_traits() -> void:
+	clear(traits_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	traits_panel.add_child(v)
+	v.add_child(title(tr("LBL_TRAITS")))
+	var me := Game.me()
+	var placed: Array = me.board
+	if Game.combat != null:
+		placed = me.board
+	var traits := Synergy.compute_traits(placed)
+	if traits.is_empty():
+		var e := Style.label(tr("LBL_NO_TRAITS"), 16, Style.INK_SOFT)
+		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		e.custom_minimum_size.x = SIDE_W - 30
+		v.add_child(e)
+		return
+	for t in traits.slice(0, 7):
+		var td: Dictionary = Defs.trait_def(t.id)
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_PASS
+		var on: bool = t.level > 0
+		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 18)
+		ic.custom_minimum_size = Vector2(36, 32)
+		row.add_child(ic)
+		var nm := Style.label(tr("TRAIT_" + t.id), 18, Style.INK if on else Style.INK_SOFT)
+		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		row.add_child(nm)
+		var cnt := HBoxContainer.new()
+		cnt.add_theme_constant_override("separation", 2)
+		for th in Defs.TRAIT_THRESHOLDS:
+			var hit: bool = t.count >= th
+			cnt.add_child(Style.label(str(th), 16, Style.INK if hit else Color("#c9bfd6")))
+			if th != 6:
+				cnt.add_child(Style.label("›", 14, Color("#c9bfd6")))
+		row.add_child(cnt)
+		var count_chip := Style.chip(str(t.count), Style.INK if on else Color("#b3a8c2"), 14)
+		row.add_child(count_chip)
+		var id: String = t.id
+		row.mouse_entered.connect(_show_trait_tip.bind(id, t.level))
+		row.mouse_exited.connect(_hide_tip)
+		v.add_child(row)
+
+func _show_trait_tip(id: String, level: int) -> void:
+	clear(tooltip)
+	var v := VBoxContainer.new()
+	var td: Dictionary = Defs.trait_def(id)
+	v.add_child(Style.label("%s %s" % [td.icon, tr("TRAIT_" + id)], 20, Color.html(td.color)))
+	var d := Style.label(tr("TRAIT_" + id + "_DESC"), 16, Style.INK)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = 300
+	v.add_child(d)
+	for i in 3:
+		var l := Style.label("(%d) %s" % [Defs.TRAIT_THRESHOLDS[i], tr("TRAIT_%s_L%d" % [id, i + 1])], 16, Style.INK if level == i + 1 else Style.INK_SOFT)
+		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		l.custom_minimum_size.x = 300
+		v.add_child(l)
+	tooltip.add_child(v)
+	tooltip.reset_size()
+	tooltip.visible = true
+
+func _hide_tip() -> void:
+	if not _tip_pinned:
+		tooltip.visible = false
+
+## 촬영용: 시너지 툴팁 고정 표시
+func pin_trait_tip(id: String) -> void:
+	var lv := Synergy.trait_level(Synergy.compute_traits(Game.me().board), id)
+	_show_trait_tip(id, lv)
+	_tip_pinned = true
+	await get_tree().process_frame
+	tooltip.position = Vector2(left_col.position.x + SIDE_W + 26, traits_panel.global_position.y + 40)
+
+func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
+	var v := VBoxContainer.new()
+	v.add_child(title(heading))
+	var col := Color.html(Defs.HAND_BONUS[hand.type].color)
+	var cards: Array = hand.cards
+	v.add_child(Style.label(tr("HAND_" + hand.type) if not cards.is_empty() else "—", 26, col.darkened(0.15), 0))
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 4)
+	for c in cards:
+		row.add_child(mini_card(c.rank, "W" if c.wild else c.suit, false, c.wild))
+	for i in maxi(0, 5 - cards.size()):
+		var g := PanelContainer.new()
+		g.add_theme_stylebox_override("panel", Style.box(Color(1, 1, 1, 0.3), Color("#d9cfe3"), 8, 2, 0))
+		g.custom_minimum_size = Vector2(40, 54)
+		row.add_child(g)
+	v.add_child(row)
+	var d := Style.label(tr("HAND_" + hand.type + "_DESC") if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 15, Style.INK_SOFT)
+	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	d.custom_minimum_size.x = SIDE_W - 30
+	v.add_child(d)
+	return v
+
+func _build_hand() -> void:
+	clear(hand_panel)
+	var hand: Dictionary = Game.combat.hands[0] if Game.combat != null else Game.my_hand()
+	var v := hand_box(hand, tr("LBL_HAND"))
+	if Game.combat != null and not Game.combat.hands[1].is_empty() and not Game.combat.hands[1].cards.is_empty():
+		var e: Dictionary = Game.combat.hands[1]
+		var row := HBoxContainer.new()
+		row.add_child(Style.label(tr("LBL_HAND_ENEMY"), 15, Style.INK_SOFT))
+		row.add_child(Style.chip(tr("HAND_" + e.type), Color.html(Defs.HAND_BONUS[e.type].color), 15))
+		v.add_child(row)
+	hand_panel.add_child(v)
+
+func _build_players() -> void:
+	clear(players_panel)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 5)
+	players_panel.add_child(v)
+	var ps: Array = Game.players.duplicate()
+	ps.sort_custom(func(a, b): return (a.alive and not b.alive) or (a.alive == b.alive and a.hp > b.hp))
+	for p in ps:
+		var row := HBoxContainer.new()
+		var av := Style.chip(p.icon, Color.html(p.color), 20)
+		av.custom_minimum_size = Vector2(42, 38)
+		row.add_child(av)
+		var info := VBoxContainer.new()
+		info.add_theme_constant_override("separation", 0)
+		info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		var nm := HBoxContainer.new()
+		nm.add_child(Style.label(tr(p.name_key), 17, Style.INK if p.alive else Style.INK_SOFT))
+		if Game.opponent is int and Game.opponent == p.idx:
+			nm.add_child(Style.chip("VS", Style.RED, 13))
+		info.add_child(nm)
+		info.add_child(bar(p.hp / 100.0, Style.PINK if p.human else Color("#7ad1a8"), 150, 16, str(maxi(0, p.hp))))
+		row.add_child(info)
+		if not p.alive:
+			row.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.INK_SOFT, 14))
+			row.modulate.a = 0.55
+		if p.human:
+			var hl := Style.panel(Color("#ffe8f3"), 12)
+			hl.add_child(row)
+			v.add_child(hl)
+		else:
+			v.add_child(row)
+
+func _owned(me: Dictionary, def_id: String) -> int:
+	var n := 0
+	for u in me.bench:
+		if u != null and u.def == def_id and u.star == 1:
+			n += 1
+	for b in me.board:
+		if b.unit.def == def_id and b.unit.star == 1:
+			n += 1
+	return n
+
+func _build_shop() -> void:
+	clear(shop)
+	var me := Game.me()
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 12)
+	shop.add_child(h)
+	# 왼쪽: 레벨/경험치 + 버튼
+	var left := VBoxContainer.new()
+	left.custom_minimum_size.x = 190
+	var lv := HBoxContainer.new()
+	lv.add_child(Style.label(tr("LBL_LEVEL") % me.level, 26, Style.INK))
+	var maxed: bool = me.level >= Defs.MAX_LEVEL
+	var need: int = Defs.XP_TO_NEXT[me.level]
+	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, 100, 18, "MAX" if maxed else "%d/%d" % [me.xp, need]))
+	left.add_child(lv)
+	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 18, Game.buy_xp)
+	xb.disabled = me.gold < Defs.XP_COST or maxed
+	xb.tooltip_text = "F"
+	left.add_child(xb)
+	var rb := Style.button("%s  🪙%d" % [tr("BTN_REROLL"), Defs.REROLL_COST], Color("#ffe6f1"), 18, Game.reroll)
+	rb.disabled = me.gold < Defs.REROLL_COST
+	rb.tooltip_text = "D"
+	left.add_child(rb)
+	h.add_child(left)
+	# 가운데: 카드 5장
+	var cards := HBoxContainer.new()
+	cards.add_theme_constant_override("separation", 10)
+	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	cards.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in me.shop.size():
+		cards.add_child(_shop_card(me, i))
+	h.add_child(cards)
+	# 오른쪽: 골드·잠금·연승
+	var right := VBoxContainer.new()
+	right.custom_minimum_size.x = 150
+	right.alignment = BoxContainer.ALIGNMENT_CENTER
+	var g := HBoxContainer.new()
+	g.add_child(Style.label("🪙", 30, Style.GOLD))
+	g.add_child(Style.label(str(me.gold), 40, Style.INK, 0))
+	right.add_child(g)
+	right.add_child(Style.label(tr("LBL_INTEREST") % mini(5, int(me.gold / 10)), 15, Style.INK_SOFT))
+	var lk := Style.button(("🔒 " + tr("BTN_UNLOCK")) if me.locked else ("🔓 " + tr("BTN_LOCK")), Style.GOLD if me.locked else Style.PAPER, 16, Game.toggle_lock)
+	right.add_child(lk)
+	var st: int = me.streak
+	if st > 1:
+		right.add_child(Style.label("🔥 " + tr("LBL_STREAK_WIN") % st, 15, Style.RED))
+	elif st < -1:
+		right.add_child(Style.label("💧 " + tr("LBL_STREAK_LOSS") % -st, 15, Style.SKY))
+	h.add_child(right)
+
+func _shop_card(me: Dictionary, i: int) -> Control:
+	var id = me.shop[i]
+	if id == null:
+		var e := PanelContainer.new()
+		e.add_theme_stylebox_override("panel", Style.box(Color(1, 1, 1, 0.35), Color("#e0d6e8"), 16, 2, 0))
+		e.custom_minimum_size = Vector2(196, 150)
+		return e
+	var d: Dictionary = Defs.unit(id)
+	var cc := Color.html(Defs.COST_COLOR[d.cost])
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(196, 150)
+	var sb := Style.box(Color.WHITE, cc, 16, 4, 4)
+	sb.set_content_margin_all(0)
+	b.add_theme_stylebox_override("normal", sb)
+	var sbh := sb.duplicate() as StyleBoxFlat
+	sbh.bg_color = Color("#fffbe8")
+	b.add_theme_stylebox_override("hover", sbh)
+	b.add_theme_stylebox_override("pressed", sbh)
+	b.add_theme_stylebox_override("disabled", sb)
+	b.pressed.connect(Game.buy.bind(i))
+	var afford: bool = me.gold >= d.cost
+	# 초상화 배경 (섹터 하늘색 → 섹터색)
+	var port := Panel.new()
+	var sec: Dictionary = Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff", "color": "#c8b8ff"})
+	var ps := Style.box(Color.html(sec.sky), Color(0, 0, 0, 0), 12, 0, 0)
+	ps.corner_radius_bottom_left = 0
+	ps.corner_radius_bottom_right = 0
+	port.add_theme_stylebox_override("panel", ps)
+	port.position = Vector2(4, 4)
+	port.size = Vector2(188, 100)
+	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(port)
+	var th := thumb(id, 112)
+	th.position = Vector2(40, -8)
+	th.size = Vector2(112, 112)
+	port.add_child(th)
+	var mc := mini_card(d.rank, d.suit, true)
+	mc.position = Vector2(6, 6)
+	port.add_child(mc)
+	var owned := _owned(me, id)
+	if owned > 0:
+		var oc := Style.chip(tr("LBL_MERGE") if owned >= 2 else tr("LBL_OWNED") % owned, Style.GOLD if owned >= 2 else Style.INK, 13)
+		oc.position = Vector2(110, 6)
+		port.add_child(oc)
+	var nm := Style.label(Defs.unit_name(id), 19, Style.INK)
+	nm.position = Vector2(10, 106)
+	nm.size = Vector2(130, 26)
+	nm.clip_text = true
+	b.add_child(nm)
+	var tags := Style.label("%s %s" % [Defs.SUIT_GLYPH[d.suit], tr("SECTOR_" + d.sector)], 13, Style.INK_SOFT)
+	tags.position = Vector2(10, 128)
+	b.add_child(tags)
+	var cost := Style.chip("🪙%d" % d.cost, cc, 17)
+	cost.position = Vector2(140, 112)
+	b.add_child(cost)
+	if not afford:
+		b.modulate = Color(1, 1, 1, 0.55)
+	if owned >= 2:
+		var glow := Style.box(Color(0, 0, 0, 0), Style.GOLD, 16, 5, 0)
+		var gp := Panel.new()
+		gp.add_theme_stylebox_override("panel", glow)
+		gp.set_anchors_preset(Control.PRESET_FULL_RECT)
+		gp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(gp)
+	return b
+
+func _build_inventory() -> void:
+	clear(inventory)
+	var me := Game.me()
+	if me.items.is_empty():
+		_pending_item = -1
+		return
+	inventory.add_child(Style.chip(tr("LBL_LOOT"), Style.INK, 16))
+	for i in me.items.size():
+		var it: Dictionary = Defs.item_def(me.items[i])
+		var b := Style.button(it.icon, Style.GOLD if _pending_item == i else Style.PAPER, 22, _toggle_item.bind(i))
+		b.tooltip_text = "%s: %s" % [tr("ITEM_" + it.id), tr("ITEM_" + it.id + "_DESC")]
+		inventory.add_child(b)
+	if _pending_item >= 0:
+		inventory.add_child(Style.chip(tr("LBL_EQUIP_HINT"), Style.PINK, 16))
+
+func _toggle_item(i: int) -> void:
+	_pending_item = -1 if _pending_item == i else i
+	if _pending_item >= 0 and Game.selected != "":
+		# 이미 선택된 유닛이 있으면 바로 장착
+		var uid := Game.selected
+		var it := _pending_item
+		_pending_item = -1
+		Game.equip(it, uid)
+		return
+	_build_inventory()
+
+func pending_item() -> int:
+	return _pending_item
+
+func clear_pending_item() -> void:
+	_pending_item = -1
+
+func _build_unit_info() -> void:
+	clear(unit_info)
+	unit_info.visible = false
+	if Game.selected == "":
+		return
+	var me := Game.me()
+	var f := Game.find_unit(me, Game.selected)
+	if f.is_empty():
+		return
+	unit_info.visible = true
+	var u: Dictionary = f.unit
+	var d: Dictionary = Defs.unit(u.def)
+	var sm: float = [0.0, 1.0, 1.8, 3.2][u.star]
+	var v := VBoxContainer.new()
+	unit_info.add_child(v)
+	var head := HBoxContainer.new()
+	var portrait := PanelContainer.new()
+	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky), Color.html(Defs.COST_COLOR[d.cost]), 14, 3, 0))
+	portrait.add_child(thumb(u.def, 84))
+	head.add_child(portrait)
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var nm := HBoxContainer.new()
+	nm.add_child(Style.label(Defs.unit_name(u.def), 24, Style.INK))
+	nm.add_child(Style.label("★".repeat(u.star), 20, Style.GOLD, 4))
+	hv.add_child(nm)
+	var tags := HBoxContainer.new()
+	tags.add_child(mini_card(d.rank, d.suit, true))
+	if d.suit != "W":
+		tags.add_child(Style.chip(tr("TRAIT_" + d.suit), Color.html(Defs.trait_def(d.suit).color), 14))
+		tags.add_child(Style.chip(tr("TRAIT_" + d.sector), Color.html(Defs.trait_def(d.sector).color), 14))
+	else:
+		tags.add_child(Style.chip(tr("LBL_WILD"), Color("#a35cff"), 14))
+	tags.add_child(Style.chip(tr("ROLE_" + d.role), Style.INK_SOFT, 14))
+	hv.add_child(tags)
+	hv.add_child(Style.label("🪙 " + tr("LBL_COST") % d.cost, 15, Style.INK_SOFT))
+	head.add_child(hv)
+	var close := Style.button("✕", Style.PAPER, 16, Game.select.bind(""))
+	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(close)
+	v.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 3
+	grid.add_theme_constant_override("h_separation", 6)
+	grid.add_theme_constant_override("v_separation", 4)
+	var stats := [["LBL_HP", str(roundi(d.hp * sm))], ["LBL_AD", str(roundi(d.ad * sm))], ["LBL_AS", "%.2f" % d["as"]],
+		["LBL_RANGE", str(d.range)], ["LBL_ARMOR", str(d.armor)], ["LBL_MR", str(d.mr)]]
+	for s in stats:
+		var cell := PanelContainer.new()
+		var cs := Style.box(Color("#f6f0fa"), Color(0, 0, 0, 0), 10, 0, 0)
+		cs.content_margin_top = 2
+		cs.content_margin_bottom = 2
+		cell.add_theme_stylebox_override("panel", cs)
+		cell.custom_minimum_size.x = 96
+		var cv := HBoxContainer.new()
+		var k := Style.label(tr(s[0]), 13, Style.INK_SOFT)
+		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		cv.add_child(k)
+		cv.add_child(Style.label(s[1], 17, Style.INK))
+		cell.add_child(cv)
+		grid.add_child(cell)
+	v.add_child(grid)
+	var ab := PanelContainer.new()
+	ab.add_theme_stylebox_override("panel", Style.box(Color("#f3ecff"), Color("#c4a8ff"), 12, 2, 0))
+	var av := VBoxContainer.new()
+	var an := HBoxContainer.new()
+	an.add_child(Style.label("✨ " + tr("UNIT_" + u.def + "_SKILL"), 18, Color("#7a4fd0")))
+	an.add_child(Style.label(tr("LBL_MANA") % d.mana, 14, Style.INK_SOFT))
+	av.add_child(an)
+	var desc := Style.label(tr("UNIT_" + u.def + "_SKILL_DESC"), 15, Style.INK)
+	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	desc.custom_minimum_size.x = 300
+	av.add_child(desc)
+	ab.add_child(av)
+	v.add_child(ab)
+	if not u.items.is_empty():
+		var ir := HBoxContainer.new()
+		for it in u.items:
+			ir.add_child(Style.chip("%s %s" % [Defs.item_def(it).icon, tr("ITEM_" + it)], Style.GOLD, 14, Style.INK))
+		v.add_child(ir)
+	if not (Game.phase == "combat" and f.where == "board"):
+		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
+	unit_info.reset_size()
+	unit_info.position = Vector2(size.x - unit_info.size.x - 14, size.y - SHOP_H - 24 - unit_info.size.y)
+
+func _build_modal() -> void:
+	clear(modal)
+	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if Game.phase != "augment" or Game.augment_choices.is_empty():
+		return
+	modal.mouse_filter = Control.MOUSE_FILTER_STOP
+	var dim := ColorRect.new()
+	dim.color = Color(0.16, 0.1, 0.24, 0.45)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(dim)
+	var center := CenterContainer.new()
+	center.set_anchors_preset(Control.PRESET_FULL_RECT)
+	modal.add_child(center)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 14)
+	v.alignment = BoxContainer.ALIGNMENT_CENTER
+	center.add_child(v)
+	var t := Style.label("🛕 " + tr("LBL_PICK_AUGMENT"), 40, Color.WHITE, 10)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var st := Style.label(tr("LBL_AUG_SUB") % Game.stage, 20, Color.WHITE, 6)
+	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(st)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 22)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	var tier_col := [Color.WHITE, Color("#c8d4e8"), Color("#ffd35c"), Color("#d6b8ff")]
+	for id in Game.augment_choices:
+		var a: Dictionary = Defs.augment_def(id)
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(280, 360)
+		var sb := Style.box(Color.WHITE, tier_col[a.tier].darkened(0.25), 24, 5, 6)
+		b.add_theme_stylebox_override("normal", sb)
+		var hv := sb.duplicate() as StyleBoxFlat
+		hv.bg_color = Color("#fffbe8")
+		b.add_theme_stylebox_override("hover", hv)
+		b.add_theme_stylebox_override("pressed", hv)
+		b.pressed.connect(Game.choose_augment.bind(id))
+		var cv := VBoxContainer.new()
+		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cv.offset_left = 18
+		cv.offset_right = -18
+		cv.offset_top = 16
+		cv.offset_bottom = -16
+		cv.add_theme_constant_override("separation", 10)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
+		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(tc)
+		var icon := Style.label(a.icon, 72, Style.INK, 0)
+		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		cv.add_child(icon)
+		var nm := Style.label(tr("AUG_" + id), 26, Style.INK)
+		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(nm)
+		var ds := Style.label(tr("AUG_" + id + "_DESC"), 17, Style.INK_SOFT)
+		ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(ds)
+		b.add_child(cv)
+		row.add_child(b)
+	v.add_child(row)
+
+func _build_draft_hint() -> void:
+	clear(draft_hint)
+	draft_hint.visible = Game.phase == "draft"
+	if not draft_hint.visible:
+		return
+	var v := VBoxContainer.new()
+	var t := Style.label("🎁 " + tr("ROUND_DRAFT") + " — " + tr("LBL_DRAFT_HINT"), 22, Style.INK)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for i in Game.draft.size():
+		var d: Dictionary = Game.draft[i]
+		var by = d.taken_by
+		var cell := PanelContainer.new()
+		var bc := Color.html(Defs.COST_COLOR[Defs.unit(d.def).cost])
+		cell.add_theme_stylebox_override("panel", Style.box(Color.WHITE if by == null else Color("#e8e0ee"), bc, 12, 3, 0))
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 0)
+		cv.add_child(thumb(d.def, 54))
+		cv.add_child(Style.label(Defs.item_def(d.item).icon + (" " + Game.players[by].icon if by != null else ""), 15, Style.INK))
+		cell.add_child(cv)
+		if by != null:
+			cell.modulate.a = 0.6
+		row.add_child(cell)
+	v.add_child(row)
+	draft_hint.add_child(v)
+	draft_hint.reset_size()
+	draft_hint.position = Vector2((size.x - draft_hint.size.x) / 2, size.y - SHOP_H - 30 - draft_hint.size.y)
+
+# ───────────────────────── 배너 ─────────────────────────
+func show_banner(b: Dictionary) -> void:
+	clear(banner_box)
+	var col := Color.html(b.color) if b.color != "" else Style.PINK
+	banner_box.add_theme_stylebox_override("panel", Style.box(col, Style.INK, 26, 4, 6))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 0)
+	var t := Style.label(b.title, 46 if b.kind != "round" else 38, Color.WHITE, 10)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	if b.sub != "":
+		var s := Style.label(b.sub, 20, Color.WHITE, 6)
+		s.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		s.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		s.custom_minimum_size.x = 420
+		v.add_child(s)
+	banner_box.add_child(v)
+	banner_box.reset_size()
+	banner_box.position = Vector2((size.x - banner_box.size.x) / 2, size.y * 0.3 - banner_box.size.y / 2)
+	_banner_t = 0.0
+	_banner_life = float(b.secs)
+	banner_box.visible = true
+	banner_box.modulate.a = 1.0
+
+func hide_banner() -> void:
+	banner_box.visible = false
+
+# ───────────────────────── 드래그 판매 ─────────────────────────
+func is_over_shop(sp: Vector2) -> bool:
+	return shop.get_global_rect().has_point(sp)
+
+func _update_sell_hint() -> void:
+	var u: Dictionary = world.dragging_unit() if world else {}
+	if u.is_empty():
+		sell_hint.visible = false
+		shop.modulate = Color.WHITE
+		return
+	sell_hint.visible = true
+	sell_hint.text = tr("LBL_SELL_HINT") % Game.sell_value(u)
+	shop.modulate = Color(1, 0.85, 0.88) if world.over_shop else Color(1, 1, 1)
+
+# ───────────────────────── 단축키 ─────────────────────────
+func _unhandled_key_input(e: InputEvent) -> void:
+	if Game.screen != "game" or not (e is InputEventKey) or not e.pressed or e.echo:
+		return
+	match (e as InputEventKey).keycode:
+		KEY_D: Game.reroll()
+		KEY_F: Game.buy_xp()
+		KEY_E:
+			if Game.selected != "": Game.sell(Game.selected)
+		KEY_SPACE: Game.start_combat()

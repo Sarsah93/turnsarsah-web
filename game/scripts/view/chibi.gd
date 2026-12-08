@@ -1,0 +1,544 @@
+# 귀여운 로우폴리 '핍킨' 캐릭터를 코드로 조립한다.
+# - 2~2.5등신 치비, 둥근 형태, 툰 셰이딩 + 외곽선
+# - 애니메이션 피벗(몸·머리·팔·날개)마다 파츠를 한 메시로 합쳐 모바일 드로우콜을 줄인다.
+#   (정점 색 = 파츠 색, 정점 알파 = 외곽선 여부, UV2.x = 발광)
+# - 모델은 +Z 방향을 바라본다.
+class_name Chibi
+extends RefCounted
+
+const TOON := preload("res://shaders/toon.gdshader")
+const OUTLINE := preload("res://shaders/outline.gdshader")
+
+# ───────────────────────── 기본 도형 (캐시) ─────────────────────────
+static var _geo := {}
+
+static func _arrays_of(m: PrimitiveMesh) -> Array:
+	var a := m.get_mesh_arrays()
+	return [a[Mesh.ARRAY_VERTEX], a[Mesh.ARRAY_NORMAL], a[Mesh.ARRAY_INDEX]]
+
+static func geo(kind: String) -> Array:
+	if _geo.has(kind):
+		return _geo[kind]
+	var g: Array
+	var parts := kind.split(":")
+	var seg := int(parts[1]) if parts.size() > 1 else 12
+	match parts[0]:
+		"sphere":
+			var m := SphereMesh.new()
+			m.radius = 1.0
+			m.height = 2.0
+			m.radial_segments = seg
+			m.rings = maxi(6, roundi(seg * 0.6))
+			g = _arrays_of(m)
+		"cone":
+			var m := CylinderMesh.new()
+			m.top_radius = 0.0
+			m.bottom_radius = 1.0
+			m.height = 1.0
+			m.radial_segments = seg
+			m.rings = 0
+			g = _arrays_of(m)
+		"cyl":
+			var m := CylinderMesh.new()
+			m.top_radius = 1.0
+			m.bottom_radius = 1.0
+			m.height = 1.0
+			m.radial_segments = seg
+			m.rings = 0
+			g = _arrays_of(m)
+		"capsule":
+			var m := CapsuleMesh.new()
+			m.radius = 1.0
+			m.height = 3.0
+			m.radial_segments = 10
+			m.rings = 4
+			g = _arrays_of(m)
+		"box":
+			var m := BoxMesh.new()
+			m.size = Vector3.ONE
+			g = _arrays_of(m)
+		"torus", "smile":
+			# Three.js 의 TorusGeometry 처럼 XY 평면에 눕힌 고리 (smile = 위쪽 반원)
+			var tube := 0.12 if parts[0] == "torus" else 0.28
+			var m := TorusMesh.new()
+			m.inner_radius = 1.0 - tube
+			m.outer_radius = 1.0 + tube
+			m.rings = 18
+			m.ring_segments = 6
+			var a := _arrays_of(m)
+			var rot := Basis(Vector3.RIGHT, PI / 2.0)
+			var v: PackedVector3Array = a[0]
+			var n: PackedVector3Array = a[1]
+			for i in v.size():
+				v[i] = rot * v[i]
+				n[i] = rot * n[i]
+			var idx: PackedInt32Array = a[2]
+			if parts[0] == "smile":
+				var keep := PackedInt32Array()
+				for t in range(0, idx.size(), 3):
+					if v[idx[t]].y >= -0.02 and v[idx[t + 1]].y >= -0.02 and v[idx[t + 2]].y >= -0.02:
+						keep.append_array([idx[t], idx[t + 1], idx[t + 2]])
+				idx = keep
+			g = [v, n, idx]
+		"octa":
+			var P := [Vector3(1, 0, 0), Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, -1, 0), Vector3(0, 0, 1), Vector3(0, 0, -1)]
+			var faces := [[2, 4, 0], [2, 0, 5], [2, 5, 1], [2, 1, 4], [3, 0, 4], [3, 5, 0], [3, 1, 5], [3, 4, 1]]
+			var v := PackedVector3Array()
+			var n := PackedVector3Array()
+			var idx := PackedInt32Array()
+			for f in faces:
+				var a: Vector3 = P[f[0]]
+				var b: Vector3 = P[f[1]]
+				var c: Vector3 = P[f[2]]
+				var nn := (a + b + c).normalized()
+				if (b - a).cross(c - a).dot(nn) > 0.0: # Godot 앞면 = 시계 방향
+					var t := b
+					b = c
+					c = t
+				var base := v.size()
+				v.append_array([a, b, c])
+				n.append_array([nn, nn, nn])
+				idx.append_array([base, base + 1, base + 2])
+			g = [v, n, idx]
+	_geo[kind] = g
+	return g
+
+# ───────────────────────── 조립 도구 ─────────────────────────
+## 가상 파츠 핸들: 실제 노드(group) + 그 안에서의 변환
+class P:
+	var g: Node3D
+	var xf: Transform3D
+	func _init(gg: Node3D, x: Transform3D = Transform3D.IDENTITY) -> void:
+		g = gg
+		xf = x
+
+var _surfaces := {}   # Node3D → {v, n, c, u2, i}
+var root: Node3D
+
+static func _euler(r: Vector3) -> Basis:
+	# Three.js 기본 XYZ 오일러와 동일한 행렬: Rx * Ry * Rz
+	return Basis(Vector3.RIGHT, r.x) * Basis(Vector3.UP, r.y) * Basis(Vector3.BACK, r.z)
+
+static func _local(o: Dictionary) -> Transform3D:
+	var b := _euler(o.get("rot", Vector3.ZERO))
+	var s = o.get("scale", Vector3.ONE)
+	if s is float or s is int:
+		s = Vector3.ONE * float(s)
+	b = b.scaled_local(s)
+	return Transform3D(b, o.get("pos", Vector3.ZERO))
+
+func _surf(g: Node3D) -> Dictionary:
+	if not _surfaces.has(g):
+		_surfaces[g] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "c": PackedColorArray(), "u2": PackedVector2Array(), "i": PackedInt32Array()}
+	return _surfaces[g]
+
+## 파츠 추가. o: {pos, rot, scale, outline(bool), emissive(bool)}
+func part(parent: P, kind: String, color: String, o: Dictionary = {}) -> P:
+	var xf := parent.xf * _local(o)
+	var gdata := geo(kind)
+	var s := _surf(parent.g)
+	var base: int = s.v.size()
+	var nb := xf.basis.inverse().transposed()
+	var col := Color.html(color)
+	col.a = 1.0 if o.get("outline", true) else 0.0
+	var emit := 1.0 if o.get("emissive", false) else 0.0
+	var vs: PackedVector3Array = gdata[0]
+	var ns: PackedVector3Array = gdata[1]
+	for k in vs.size():
+		s.v.append(xf * vs[k])
+		s.n.append((nb * ns[k]).normalized())
+		s.c.append(col)
+		s.u2.append(Vector2(emit, 0))
+	for k in gdata[2]:
+		s.i.append(base + k)
+	return P.new(parent.g, xf)
+
+## 애니메이션 피벗(실제 노드) 생성
+func group(parent: P, name: String, pos := Vector3.ZERO, rot := Vector3.ZERO, scale := 1.0) -> P:
+	var n := Node3D.new()
+	n.name = name
+	n.transform = parent.xf * Transform3D(_euler(rot).scaled_local(Vector3.ONE * scale), pos)
+	parent.g.add_child(n)
+	return P.new(n)
+
+func _commit(mat: ShaderMaterial) -> void:
+	for g in _surfaces:
+		var s: Dictionary = _surfaces[g]
+		if s.v.is_empty():
+			continue
+		var arr := []
+		arr.resize(Mesh.ARRAY_MAX)
+		arr[Mesh.ARRAY_VERTEX] = s.v
+		arr[Mesh.ARRAY_NORMAL] = s.n
+		arr[Mesh.ARRAY_COLOR] = s.c
+		arr[Mesh.ARRAY_TEX_UV2] = s.u2
+		arr[Mesh.ARRAY_INDEX] = s.i
+		var am := ArrayMesh.new()
+		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		var mi := MeshInstance3D.new()
+		mi.name = "Mesh"
+		mi.mesh = am
+		mi.material_override = mat
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+		g.add_child(mi)
+
+static func make_material(outline_width := 0.018) -> ShaderMaterial:
+	var m := ShaderMaterial.new()
+	m.shader = TOON
+	var o := ShaderMaterial.new()
+	o.shader = OUTLINE
+	o.set_shader_parameter("width", outline_width)
+	m.next_pass = o
+	return m
+
+# ───────────────────────── 얼굴·장식 ─────────────────────────
+func face(head: P, spec: Dictionary, r: float, y := 0.0, z := 0.0) -> void:
+	var style: String = spec.get("eyes", "big")
+	var eye_y := y - r * 0.02
+	var ex := r * 0.36
+	var ez := z + r * 0.86
+	var eye_color := "#7ff6ff" if style == "glow" else "#1d1630"
+	for sx in [-1.0, 1.0]:
+		if style == "sleepy":
+			part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, eye_y, ez), "scale": Vector3(r * 0.22, r * 0.05, r * 0.05), "outline": false})
+			continue
+		var size := 0.11 if style == "dot" else (0.15 if style == "angry" else 0.19)
+		var eye := part(head, "sphere:10", eye_color, {"pos": Vector3(sx * ex, eye_y, ez), "scale": Vector3(r * size, r * size * 1.25, r * size * 0.6), "outline": false, "emissive": style == "glow"})
+		if style != "glow":
+			part(eye, "sphere:6", "#ffffff", {"pos": Vector3(0.35, 0.4, 0.75), "scale": 0.38, "outline": false, "emissive": true})
+		if style == "angry":
+			part(head, "box", "#1d1630", {"pos": Vector3(sx * ex, eye_y + r * 0.25, ez - r * 0.02), "rot": Vector3(0, 0, sx * -0.45), "scale": Vector3(r * 0.3, r * 0.06, r * 0.06), "outline": false})
+	for sx in [-1.0, 1.0]:
+		part(head, "sphere:8", "#ff9bb5", {"pos": Vector3(sx * r * 0.58, eye_y - r * 0.24, z + r * 0.72), "scale": Vector3(r * 0.13, r * 0.07, r * 0.04), "outline": false})
+	part(head, "smile", "#5a2a3a", {"pos": Vector3(0, eye_y - r * 0.26, z + r * 0.94), "rot": Vector3(0, 0, PI), "scale": Vector3(r * 0.07, r * 0.05, r * 0.05), "outline": false})
+
+func ears(head: P, spec: Dictionary, r: float) -> void:
+	if not spec.has("ears"):
+		return
+	for sx in [-1.0, 1.0]:
+		match spec.ears:
+			"pointy":
+				part(head, "cone:6", spec.skin, {"pos": Vector3(sx * r * 1.12, r * 0.18, -r * 0.05), "rot": Vector3(0, sx * 0.25, sx * -1.15), "scale": Vector3(r * 0.3, r * 0.95, r * 0.14)})
+			"long":
+				part(head, "cone:6", spec.skin, {"pos": Vector3(sx * r * 1.15, -r * 0.02, 0), "rot": Vector3(0, 0, sx * -1.85), "scale": Vector3(r * 0.26, r * 1.0, r * 0.12)})
+			"round":
+				part(head, "sphere:10", spec.skin, {"pos": Vector3(sx * r * 0.72, r * 0.62, -r * 0.1), "scale": Vector3(r * 0.24, r * 0.24, r * 0.12)})
+			"fin":
+				part(head, "cone:4", spec.accent, {"pos": Vector3(sx * r * 0.8, r * 0.35, -r * 0.2), "rot": Vector3(0.3, 0, sx * -0.9), "scale": Vector3(r * 0.22, r * 0.5, r * 0.05)})
+
+func headwear(head: P, spec: Dictionary, r: float) -> void:
+	if spec.get("tusks", false):
+		for sx in [-1.0, 1.0]:
+			part(head, "cone:6", "#fffbe8", {"pos": Vector3(sx * r * 0.26, -r * 0.42, r * 0.78), "rot": Vector3(0.2, 0, sx * 0.15), "scale": Vector3(r * 0.07, r * 0.2, r * 0.07)})
+	if spec.has("horns"):
+		var big: bool = spec.horns == "big"
+		var crown: bool = spec.horns == "crown"
+		var n := 3 if crown else 2
+		for i in n:
+			var sx := float(i - 1) if n == 3 else (-1.0 if i == 0 else 1.0)
+			part(head, "cone:6", "#ffd35c" if crown else "#fff1d6", {
+				"pos": Vector3(sx * r * (0.35 if n == 3 else 0.5), r * 0.85, -r * 0.05), "rot": Vector3(-0.2, 0, sx * -0.35),
+				"scale": Vector3(r * (0.16 if big else 0.11), r * (0.55 if big else 0.36), r * (0.16 if big else 0.11))})
+	if spec.has("hood"):
+		part(head, "sphere:14", spec.hood, {"pos": Vector3(0, r * 0.08, -r * 0.12), "scale": Vector3(r * 1.08, r * 1.08, r * 1.0)})
+	match spec.get("hat", ""):
+		"crown":
+			var c := part(head, "cyl:10", "#ffd35c", {"pos": Vector3(0, r * 0.95, 0), "scale": Vector3(r * 0.42, r * 0.22, r * 0.42)})
+			for i in 5:
+				var a := i / 5.0 * TAU
+				part(c, "cone:4", "#ffd35c", {"pos": Vector3(cos(a) * 0.9, 0.85, sin(a) * 0.9), "scale": Vector3(0.22, 0.9, 0.22), "outline": false})
+			part(c, "sphere:6", "#ff5f8a", {"pos": Vector3(0, 0.1, 1), "scale": 0.22, "outline": false})
+		"helmet":
+			part(head, "sphere:14", "#b8c2d6", {"pos": Vector3(0, r * 0.22, -r * 0.02), "scale": Vector3(r * 1.06, r * 0.82, r * 1.06)})
+			part(head, "box", "#9aa3b5", {"pos": Vector3(0, r * 0.34, r * 0.95), "scale": Vector3(r * 0.12, r * 0.42, r * 0.1)})
+		"pharaoh":
+			part(head, "sphere:14", "#4a7fd1", {"pos": Vector3(0, r * 0.3, -r * 0.3), "scale": Vector3(r * 1.1, r * 0.9, r * 0.85)})
+			for sx in [-1.0, 1.0]:
+				part(head, "box", "#ffd35c", {"pos": Vector3(sx * r * 0.95, -r * 0.35, -r * 0.05), "scale": Vector3(r * 0.22, r * 0.75, r * 0.4)})
+			part(head, "sphere:8", "#ffd35c", {"pos": Vector3(0, r * 0.85, r * 0.72), "scale": r * 0.13})
+		"feather":
+			part(head, "torus", "#e0a040", {"pos": Vector3(0, r * 0.45, 0), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 0.92, r * 0.92, r * 1.4)})
+			part(head, "sphere:8", "#ff6b6b", {"pos": Vector3(r * 0.3, r * 1.15, -r * 0.2), "rot": Vector3(0, 0, -0.4), "scale": Vector3(r * 0.12, r * 0.42, r * 0.06)})
+			part(head, "sphere:8", "#4fd1c5", {"pos": Vector3(-r * 0.05, r * 1.2, -r * 0.25), "rot": Vector3(0, 0, 0.1), "scale": Vector3(r * 0.1, r * 0.38, r * 0.06)})
+	if spec.get("bandage", false):
+		for i in 3:
+			part(head, "torus", "#fffaf0", {"pos": Vector3(0, r * (0.35 - i * 0.32), 0), "rot": Vector3(PI / 2 + (i - 1) * 0.15, 0.1 * i, 0), "scale": Vector3(r, r, r * 0.9), "outline": false})
+
+func weapon(hand: P, kind: String) -> void:
+	match kind:
+		"sword":
+			part(hand, "box", "#e8eef8", {"pos": Vector3(0, 0.22, 0), "scale": Vector3(0.06, 0.38, 0.025)})
+			part(hand, "box", "#c49a5a", {"pos": Vector3(0, 0.02, 0), "scale": Vector3(0.18, 0.04, 0.05)})
+			part(hand, "cyl:6", "#7a5a3a", {"pos": Vector3(0, -0.06, 0), "scale": Vector3(0.025, 0.12, 0.025)})
+		"dagger":
+			part(hand, "cone:4", "#d8c8ff", {"pos": Vector3(0, 0.14, 0), "scale": Vector3(0.05, 0.22, 0.02)})
+			part(hand, "box", "#5a3d7a", {"pos": Vector3(0, 0.02, 0), "scale": Vector3(0.12, 0.03, 0.04)})
+		"staff":
+			part(hand, "cyl:6", "#8a6a4a", {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.025, 0.62, 0.025)})
+			part(hand, "sphere:10", "#c08cff", {"pos": Vector3(0, 0.48, 0), "scale": 0.085, "emissive": true})
+		"bow":
+			part(hand, "torus", "#a8783a", {"pos": Vector3(0, 0.1, 0), "rot": Vector3(0, PI / 2, 0), "scale": Vector3(0.22, 0.26, 0.22)})
+		"axe":
+			part(hand, "cyl:6", "#8a6a4a", {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.025, 0.5, 0.025)})
+			part(hand, "box", "#d8dee8", {"pos": Vector3(0.08, 0.32, 0), "scale": Vector3(0.16, 0.16, 0.03)})
+		"spear":
+			part(hand, "cyl:6", "#a8783a", {"pos": Vector3(0, 0.18, 0), "scale": Vector3(0.02, 0.75, 0.02)})
+			part(hand, "cone:4", "#e8eef8", {"pos": Vector3(0, 0.6, 0), "scale": Vector3(0.05, 0.14, 0.05)})
+		"club":
+			part(hand, "cone:8", "#a8783a", {"pos": Vector3(0, 0.2, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(0.09, 0.45, 0.09)})
+		"shield":
+			part(hand, "cyl:12", "#c49a5a", {"pos": Vector3(0, 0.05, 0.05), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(0.2, 0.04, 0.2)})
+			part(hand, "sphere:8", "#e8eef8", {"pos": Vector3(0, 0.05, 0.08), "scale": Vector3(0.07, 0.07, 0.04)})
+
+func tail(rootp: P, spec: Dictionary, y: float, z: float, s := 1.0) -> void:
+	if not spec.has("tail"):
+		return
+	if spec.tail == "stinger":
+		var prev := P.new(rootp.g, rootp.xf * Transform3D(Basis.IDENTITY, Vector3(0, y, z)))
+		for i in 4:
+			prev = P.new(prev.g, prev.xf * Transform3D(Basis(Vector3.RIGHT, -0.55), Vector3(0, 0.1 * s, -0.06 * s)))
+			part(prev, "sphere:8", spec.skin, {"scale": 0.08 * s})
+		part(prev, "cone:6", spec.accent, {"pos": Vector3(0, 0.06 * s, 0.05 * s), "rot": Vector3(1.9, 0, 0), "scale": Vector3(0.05 * s, 0.14 * s, 0.05 * s)})
+		return
+	var long: bool = spec.tail == "long"
+	part(rootp, "cone:8", spec.skin, {"pos": Vector3(0, y, z - (0.22 if long else 0.12) * s), "rot": Vector3(-PI / 2 - 0.25, 0, 0), "scale": Vector3(0.11 * s, (0.45 if long else 0.22) * s, 0.11 * s)})
+
+func wings(rootp: P, spec: Dictionary, y: float, z: float, s := 1.0) -> Array:
+	var out: Array = []
+	if not spec.has("wings"):
+		return out
+	for sx in [-1.0, 1.0]:
+		var w := group(rootp, "WingL" if sx < 0 else "WingR", Vector3(sx * 0.18 * s, y, z), Vector3(0, sx * 0.5, sx * -0.35))
+		w.g.set_meta("side", sx)
+		out.append(w.g)
+		if spec.wings == "feather":
+			part(w, "sphere:10", spec.skin, {"pos": Vector3(sx * 0.2 * s, 0, 0), "scale": Vector3(0.26 * s, 0.13 * s, 0.07 * s)})
+			part(w, "sphere:10", spec.accent, {"pos": Vector3(sx * 0.3 * s, -0.04 * s, 0.02 * s), "scale": Vector3(0.16 * s, 0.07 * s, 0.05 * s), "outline": false})
+		else:
+			var col: String = spec.skin if spec.wings == "bat" else spec.accent
+			for k in 3:
+				part(w, "cone:3", col, {"pos": Vector3(sx * (0.12 + k * 0.11) * s, 0.06 * s - k * 0.04 * s, 0), "rot": Vector3(PI / 2, 0, sx * (1.2 + k * 0.25)), "scale": Vector3(0.1 * s, 0.32 * s, 0.02 * s)})
+	return out
+
+func crystals(rootp: P, color: String, y: float, z: float, s := 1.0) -> void:
+	if color == "":
+		return
+	var spots := [Vector3(0, 0.12, -0.05), Vector3(-0.14, 0.05, -0.1), Vector3(0.14, 0.04, -0.1), Vector3(0.05, 0.0, -0.2)]
+	for i in spots.size():
+		var p: Vector3 = spots[i]
+		part(rootp, "octa", color, {"pos": Vector3(p.x * s, y + p.y * s, z + p.z * s), "rot": Vector3(0.3 * i, 0.5 * i, 0.2), "scale": Vector3(0.07 * s, (0.15 + (i % 2) * 0.05) * s, 0.07 * s), "emissive": true})
+
+# ───────────────────────── 몸체 타입별 ─────────────────────────
+## 결과: Node3D (메타: body, head, arm_l, arm_r, wings, height)
+static func build(spec: Dictionary, outline_width := 0.018) -> Node3D:
+	var b := Chibi.new()
+	return b._build(spec, outline_width)
+
+func _build(spec: Dictionary, outline_width: float) -> Node3D:
+	root = Node3D.new()
+	root.name = "Chibi"
+	var rp := P.new(root)
+	var body := group(rp, "Body")
+	var head: P = body
+	var arm_l: P = null
+	var arm_r: P = null
+	var wing_nodes: Array = []
+	var height := 1.1
+	var belly: String = spec.get("belly", "#fff6e0")
+	var finished := false
+	match spec.body:
+		"bean", "golem":
+			var golem: bool = spec.body == "golem"
+			var bw := 0.34 if golem else 0.24
+			var hr := 0.27 if golem else 0.31
+			if spec.has("mount"):
+				var mc: String = spec.mount
+				part(body, "sphere:14", mc, {"pos": Vector3(0, 0.26, 0), "scale": Vector3(0.26, 0.22, 0.38)})
+				part(body, "sphere:14", mc, {"pos": Vector3(0, 0.38, 0.34), "scale": 0.18})
+				for sx in [-1.0, 1.0]:
+					part(body, "cone:4", mc, {"pos": Vector3(sx * 0.09, 0.55, 0.32), "scale": Vector3(0.05, 0.12, 0.04)})
+					part(body, "sphere:6", "#1d1630", {"pos": Vector3(sx * 0.07, 0.42, 0.5), "scale": 0.025, "outline": false})
+					for fz in [-0.2, 0.2]:
+						part(body, "capsule", mc, {"pos": Vector3(sx * 0.15, 0.1, fz), "scale": Vector3(0.06, 0.08, 0.06)})
+				part(body, "sphere:6", "#1d1630", {"pos": Vector3(0, 0.36, 0.52), "scale": 0.035, "outline": false})
+				var rider := group(body, "Rider", Vector3(0, 0.32, -0.02), Vector3.ZERO, 0.78)
+				var torso := part(rider, "sphere:16", spec.skin, {"pos": Vector3(0, 0.32, 0), "scale": Vector3(bw, bw * 1.05, bw * 0.92)})
+				part(torso, "sphere:12", spec.accent, {"pos": Vector3(0, -0.1, 0.1), "scale": Vector3(1.02, 0.6, 0.95), "outline": false})
+				head = group(rider, "Head", Vector3(0, 0.32 + bw + hr * 0.78, 0.02))
+				part(head, "sphere:18", spec.skin, {"scale": Vector3(hr * 1.05, hr, hr)})
+				arm_r = group(rider, "ArmR", Vector3(bw * 0.95, 0.38, 0.05))
+				part(arm_r, "capsule", spec.skin, {"pos": Vector3(0, -0.06, 0), "scale": Vector3(0.06, 0.06, 0.06)})
+				height = 1.35
+			else:
+				for sx in [-1.0, 1.0]:
+					part(body, "sphere:10", spec.accent, {"pos": Vector3(sx * bw * 0.5, 0.05, 0.04), "scale": Vector3(bw * 0.38, bw * 0.26, bw * 0.48)})
+				var torso := part(body, "sphere:16", spec.skin, {"pos": Vector3(0, 0.07 + bw * 1.05, 0), "scale": Vector3(bw, bw * 1.1, bw * 0.92)})
+				part(torso, "sphere:12", belly, {"pos": Vector3(0, -0.08, 0.62), "scale": Vector3(0.62, 0.6, 0.42), "outline": false})
+				part(torso, "cyl:14", spec.accent, {"pos": Vector3(0, -0.32, 0), "scale": Vector3(1.01, 0.28, 1.01), "outline": false})
+				var arm_y := 0.07 + bw * 1.35
+				arm_l = group(body, "ArmL", Vector3(-bw * 1.02, arm_y, 0.02))
+				arm_r = group(body, "ArmR", Vector3(bw * 1.02, arm_y, 0.02))
+				var arm_s := 0.12 if golem else 0.07
+				part(arm_l, "sphere:10", spec.skin, {"pos": Vector3(0, -0.08, 0), "scale": Vector3(arm_s, arm_s * 1.5, arm_s)})
+				part(arm_r, "sphere:10", spec.skin, {"pos": Vector3(0, -0.08, 0), "scale": Vector3(arm_s, arm_s * 1.5, arm_s)})
+				head = group(body, "Head", Vector3(0, 0.07 + bw * 2.05 + hr * 0.72, 0.02))
+				part(head, "sphere:20", spec.skin, {"scale": Vector3(hr * 1.06, hr, hr * 0.98)})
+				height = head.g.position.y + hr + 0.1
+				tail(body, spec, 0.2, -bw * 0.8)
+				wing_nodes = wings(body, spec, arm_y + 0.05, -bw * 0.6)
+				crystals(body, spec.get("crystals", ""), arm_y + 0.02, -bw * 0.75)
+				if spec.get("shell", false):
+					part(body, "sphere:14", spec.accent, {"pos": Vector3(0, arm_y - 0.05, -bw * 0.55), "scale": Vector3(bw * 0.95, bw * 1.05, bw * 0.6)})
+		"blob":
+			var r := 0.42
+			part(body, "sphere:22", spec.skin, {"pos": Vector3(0, r * 0.78, 0), "scale": Vector3(r, r * 0.82, r * 0.95)})
+			part(body, "sphere:12", spec.accent, {"pos": Vector3(-r * 0.35, r * 1.25, r * 0.4), "scale": Vector3(r * 0.16, r * 0.09, r * 0.08), "outline": false})
+			if spec.has("hood"):
+				for i in 3:
+					part(body, "cone:8", spec.skin, {"pos": Vector3((i - 1) * r * 0.45, r * 0.12, -r * 0.1), "rot": Vector3(PI, 0, 0), "scale": Vector3(r * 0.22, r * 0.35, r * 0.22)})
+			head = group(body, "Head", Vector3(0, r * 0.82, 0))
+			face(head, spec, r * 0.62, 0.02, r * 0.42)
+			var hs := spec.duplicate()
+			hs.erase("hood")
+			hs.erase("bandage")
+			headwear(head, hs, r * 0.82)
+			height = r * 1.75 + 0.15
+			finished = true
+		"quad":
+			var L := 0.36
+			var torso := part(body, "sphere:16", spec.skin, {"pos": Vector3(0, 0.3, -0.05), "scale": Vector3(L * 0.72, L * 0.62, L)})
+			part(torso, "sphere:12", belly, {"pos": Vector3(0, -0.35, 0.1), "scale": Vector3(0.8, 0.5, 0.9), "outline": false})
+			for sx in [-1.0, 1.0]:
+				for fz in [-0.22, 0.14]:
+					part(body, "capsule", spec.skin, {"pos": Vector3(sx * L * 0.55, 0.1, fz), "scale": Vector3(0.07, 0.07, 0.07)})
+			head = group(body, "Head", Vector3(0, 0.52, 0.32))
+			var hr := 0.26
+			part(head, "sphere:18", spec.skin, {"scale": Vector3(hr * 1.05, hr * 0.92, hr)})
+			part(head, "sphere:12", spec.skin, {"pos": Vector3(0, -hr * 0.35, hr * 0.7), "scale": Vector3(hr * 0.62, hr * 0.38, hr * 0.55)})
+			tail(body, spec, 0.3, -L * 0.85, 1.2)
+			wing_nodes = wings(body, spec, 0.52, -0.05, 1.3)
+			crystals(body, spec.get("crystals", ""), 0.5, 0.02, 1.2)
+			if spec.get("shell", false):
+				var sh := part(body, "sphere:16", spec.accent, {"pos": Vector3(0, 0.42, -0.06), "scale": Vector3(L * 0.88, L * 0.62, L * 1.08)})
+				for i in 4:
+					part(sh, "cyl:6", "#a8885a", {"pos": Vector3(0.35 if i % 2 else -0.35, 0.75, 0.3 if i < 2 else -0.3), "rot": Vector3(0.4 * (1 if i < 2 else -1), 0, 0), "scale": Vector3(0.25, 0.05, 0.25), "outline": false})
+			height = 0.95
+		"serpent":
+			var n: int = spec.get("heads", 1)
+			for i in 3:
+				part(body, "torus", spec.skin, {"pos": Vector3(0, 0.08 + i * 0.11, 0), "rot": Vector3(PI / 2, 0, i), "scale": Vector3(0.3 - i * 0.06, 0.3 - i * 0.06, 0.9)})
+			part(body, "sphere:14", spec.skin, {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.28, 0.12, 0.28)})
+			var heads: Array = []
+			for k in n:
+				var ang := 0.0 if n == 1 else (k - (n - 1) / 2.0) * 0.75
+				var neck := group(body, "Neck%d" % k, Vector3(sin(ang) * 0.16, 0.35, 0.02), Vector3(0, 0, -ang * 0.9))
+				part(neck, "capsule", spec.skin, {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.08, 0.16, 0.08)})
+				var mid := absf(k - (n - 1) / 2.0) < 0.01
+				var h := group(neck, "Head%d" % k, Vector3(0, 0.36 + (0.06 if mid else 0.0), 0.05), Vector3(0, 0, ang * 0.6), 0.8 if n > 1 else 1.0)
+				part(h, "sphere:16", spec.skin, {"scale": Vector3(0.2, 0.17, 0.2)})
+				part(h, "sphere:10", spec.accent, {"pos": Vector3(0, -0.08, 0.1), "scale": Vector3(0.09, 0.035, 0.08), "outline": false})
+				face(h, spec, 0.19, 0.02, 0)
+				heads.append(h)
+			head = heads[n / 2]
+			height = 0.95
+			finished = true
+		"bird":
+			var r := 0.27
+			var torso := part(body, "sphere:18", spec.skin, {"pos": Vector3(0, 0.38, 0), "scale": Vector3(r, r * 1.05, r)})
+			part(torso, "sphere:12", spec.accent, {"pos": Vector3(0, -0.15, 0.6), "scale": Vector3(0.62, 0.6, 0.4), "outline": false})
+			for sx in [-1.0, 1.0]:
+				part(body, "cone:4", "#f0a040", {"pos": Vector3(sx * 0.08, 0.06, 0.04), "rot": Vector3(PI, 0, 0), "scale": Vector3(0.04, 0.14, 0.04)})
+			head = group(body, "Head", Vector3(0, 0.62, 0.04))
+			part(head, "sphere:16", spec.skin, {"scale": Vector3(0.2, 0.19, 0.19)})
+			part(head, "cone:6", "#f6b740", {"pos": Vector3(0, -0.04, 0.2), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(0.05, 0.1, 0.04)})
+			ears(head, spec, 0.2)
+			face(head, spec, 0.2)
+			wing_nodes = wings(body, spec, 0.42, -0.02, 1.4)
+			if spec.get("wings", "") == "bat":
+				body.g.position.y = 0.25
+			height = 1.05
+			finished = true
+		"spider":
+			var torso := part(body, "sphere:16", spec.skin, {"pos": Vector3(0, 0.3, -0.12), "scale": Vector3(0.27, 0.22, 0.3)})
+			part(torso, "sphere:8", spec.accent, {"pos": Vector3(0, 0.7, -0.2), "scale": Vector3(0.3, 0.2, 0.3), "outline": false})
+			var legs := 3 if spec.get("tail", "") == "stinger" else 4
+			for sx in [-1.0, 1.0]:
+				for i in legs:
+					var leg := P.new(body.g, body.xf * Transform3D(_euler(Vector3(0, sx * (0.6 - i * 0.35), sx * -0.9)), Vector3(sx * 0.18, 0.28, 0.05 - i * 0.1)))
+					part(leg, "capsule", spec.skin, {"pos": Vector3(0, -0.16, 0), "scale": Vector3(0.035, 0.14, 0.035)})
+			if spec.get("tail", "") == "stinger":
+				for sx in [-1.0, 1.0]:
+					part(body, "sphere:10", spec.accent, {"pos": Vector3(sx * 0.2, 0.28, 0.32), "scale": Vector3(0.09, 0.06, 0.12)})
+				tail(body, spec, 0.36, -0.32, 1.1)
+			head = group(body, "Head", Vector3(0, 0.36, 0.17))
+			part(head, "sphere:16", spec.skin, {"scale": Vector3(0.21, 0.19, 0.18)})
+			face(head, spec, 0.2, 0.03, 0)
+			height = 0.85
+			finished = true
+		"bot":
+			var torso := part(body, "capsule", spec.skin, {"pos": Vector3(0, 0.55, 0), "scale": Vector3(0.3, 0.16, 0.27)})
+			part(torso, "box", "#2a2340", {"pos": Vector3(0, 0.35, 0.78), "scale": Vector3(1.2, 1.1, 0.3), "outline": false})
+			for sx in [-1.0, 1.0]:
+				part(body, "sphere:10", "#7ff6ff", {"pos": Vector3(sx * 0.11, 0.62, 0.26), "scale": Vector3(0.05, 0.07, 0.02), "outline": false, "emissive": true})
+				part(body, "sphere:10", spec.accent, {"pos": Vector3(sx * 0.34, 0.52, 0), "scale": 0.08})
+			part(body, "sphere:8", "#ff9bb5", {"pos": Vector3(0, 0.5, 0.27), "scale": Vector3(0.05, 0.025, 0.02), "outline": false})
+			part(body, "cyl:6", "#c8c2e0", {"pos": Vector3(0, 0.98, 0), "scale": Vector3(0.015, 0.16, 0.015), "outline": false})
+			part(body, "sphere:10", spec.accent, {"pos": Vector3(0, 1.08, 0), "scale": 0.06, "emissive": true})
+			part(body, "cyl:14", "#c8c2e0", {"pos": Vector3(0, 0.16, 0), "scale": Vector3(0.16, 0.06, 0.16)})
+			part(body, "octa", "#ffd35c", {"pos": Vector3(0, 0.66, -0.3), "scale": Vector3(0.08, 0.12, 0.04), "emissive": true})
+			height = 1.2
+			finished = true
+
+	if not finished:
+		var hr2 := 0.27 if spec.body == "golem" else (0.26 if spec.body == "quad" else 0.31)
+		face(head, spec, hr2)
+		ears(head, spec, 0.27 if spec.body == "golem" else 0.31)
+		headwear(head, spec, hr2)
+		if spec.get("bandage", false) and spec.body != "quad":
+			for i in 3:
+				part(body, "torus", "#fffaf0", {"pos": Vector3(0, 0.2 + i * 0.13, 0), "rot": Vector3(PI / 2 + (i - 1) * 0.2, 0, 0), "scale": Vector3(0.25, 0.25, 0.8), "outline": false})
+		if spec.has("weapon"):
+			if spec.weapon == "shield" and arm_l != null:
+				weapon(arm_l, "shield")
+			elif arm_r != null:
+				var hand := P.new(arm_r.g, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.02, -0.14, 0.06)))
+				weapon(hand, spec.weapon)
+
+	var mat := make_material(outline_width)
+	_commit(mat)
+	root.set_meta("material", mat)
+	root.set_meta("body", body.g)
+	root.set_meta("head", head.g)
+	root.set_meta("arm_l", arm_l.g if arm_l else null)
+	root.set_meta("arm_r", arm_r.g if arm_r else null)
+	root.set_meta("wings", wing_nodes)
+	root.set_meta("height", height)
+	return root
+
+static func build_unit(def_id: String) -> Node3D:
+	var d: Dictionary = Defs.unit(def_id)
+	var n := build(d.model)
+	var s: float = d.model.get("scale", 1.0)
+	n.scale = Vector3.ONE * s
+	n.set_meta("height", float(n.get_meta("height")) * s)
+	return n
+
+## 플레이어 아바타 (가이드 봇 → 와일디)
+static func build_avatar(color := "#ff5fa2") -> Node3D:
+	return build({"body": "bot", "skin": "#f4f1ff", "accent": color, "eyes": "glow"})
+
+# ───────────────────────── 범용 툰 메시 빌더 (소품·섬 등) ─────────────────────────
+## 사용: var b := Chibi.new(); var p := b.begin(); b.part(p, ...); var node := b.finish()
+func begin(name := "Props") -> P:
+	root = Node3D.new()
+	root.name = name
+	return P.new(root)
+
+func finish(outline_width := 0.03, shadows := true) -> Node3D:
+	var mat := make_material(outline_width)
+	_commit(mat)
+	if not shadows:
+		for c in root.find_children("Mesh", "MeshInstance3D", true, false):
+			(c as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.set_meta("material", mat)
+	return root

@@ -1,0 +1,333 @@
+# 게임 데이터 정의 (오토로드: Defs)
+# - 유닛 41종(5섹터 × 8 + 와일드 봇), 시너지 9종, 족보 10종, 증강 14종, 아이템 8종, 보스 5종
+# - 표시 텍스트는 번역 키로만 참조한다. (i18n/strings.csv)
+#   유닛:  UNIT_<id>, UNIT_<id>_SKILL, UNIT_<id>_SKILL_DESC
+#   시너지: TRAIT_<id>, TRAIT_<id>_DESC, TRAIT_<id>_L1..L3
+#   족보:  HAND_<type>, HAND_<type>_DESC
+#   증강:  AUG_<id>, AUG_<id>_DESC / 아이템: ITEM_<id>, ITEM_<id>_DESC
+extends Node
+
+const SUITS := ["S", "H", "D", "C"]
+const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
+const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
+const SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
+const COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
+const STAR_MULT := {1: 1.0, 2: 1.8, 3: 3.2}
+
+static func rank_label(r: int) -> String:
+	match r:
+		0: return "★"
+		11: return "J"
+		12: return "Q"
+		13: return "K"
+		14: return "A"
+	return str(r)
+
+# ───────────────────────── 유닛 ─────────────────────────
+const COST_MULT := [1.0, 1.0, 1.15, 1.32, 1.55, 1.8]
+const ROLE_BASE := {
+	"tank": {"hp": 720, "ad": 48, "as": 0.6, "range": 1, "armor": 40, "mr": 40, "mana": 90, "start_mana": 30},
+	"fighter": {"hp": 620, "ad": 58, "as": 0.7, "range": 1, "armor": 30, "mr": 25, "mana": 70, "start_mana": 20},
+	"assassin": {"hp": 520, "ad": 66, "as": 0.8, "range": 1, "armor": 20, "mr": 20, "mana": 60, "start_mana": 10},
+	"ranged": {"hp": 470, "ad": 56, "as": 0.75, "range": 4, "armor": 15, "mr": 15, "mana": 60, "start_mana": 0},
+	"caster": {"hp": 470, "ad": 40, "as": 0.65, "range": 4, "armor": 15, "mr": 20, "mana": 50, "start_mana": 20},
+}
+
+static func cost_by_rank(r: int) -> int:
+	if r <= 4: return 1
+	if r <= 7: return 2
+	if r <= 10: return 3
+	if r <= 12: return 4
+	return 5
+
+# [id, sector, suit, rank, role, ability, model]
+# ability: kind, power, (status, duration, radius)
+const RAW_UNITS := [
+	# ── 초원 · 고블린 ──
+	["goblin", "meadow", "S", 2, "fighter", {"kind": "strike", "power": 1.8, "status": "bleed", "duration": 3.0},
+		{"body": "bean", "skin": "#8fd16a", "accent": "#b5835a", "ears": "pointy", "weapon": "sword", "eyes": "big"}],
+	["goblin_archer", "meadow", "D", 3, "ranged", {"kind": "bolt", "power": 120, "radius": 3},
+		{"body": "bean", "skin": "#9bd87a", "accent": "#5d8a4a", "ears": "pointy", "hood": "#5d8a4a", "weapon": "bow", "eyes": "dot"}],
+	["wolf_rider", "meadow", "C", 6, "fighter", {"kind": "leap", "power": 200, "status": "stun", "duration": 1.2},
+		{"body": "bean", "skin": "#8fd16a", "accent": "#c9a27a", "ears": "pointy", "mount": "#b9b4c9", "weapon": "spear", "eyes": "angry"}],
+	["hobgoblin", "meadow", "H", 5, "tank", {"kind": "shield", "power": 350, "duration": 4.0},
+		{"body": "bean", "skin": "#e89b5c", "accent": "#9aa3b5", "ears": "pointy", "hat": "helmet", "weapon": "shield", "eyes": "angry"}],
+	["goblin_shaman", "meadow", "D", 9, "caster", {"kind": "dot", "power": 260, "status": "poison", "duration": 4.0, "radius": 1},
+		{"body": "bean", "skin": "#a6dd88", "accent": "#b07cd8", "ears": "long", "hood": "#7f5aa8", "weapon": "staff", "eyes": "sleepy"}],
+	["golden_goblin", "meadow", "C", 8, "tank", {"kind": "gold", "power": 220},
+		{"body": "bean", "skin": "#ffd35c", "accent": "#ffb627", "ears": "pointy", "hat": "crown", "eyes": "big"}],
+	["troll", "meadow", "H", 12, "tank", {"kind": "heal", "power": 0.3, "status": "regen", "duration": 4.0},
+		{"body": "golem", "skin": "#9fb8a0", "accent": "#7d6a55", "ears": "round", "tusks": true, "weapon": "club", "eyes": "sleepy"}],
+	["goblin_lord", "meadow", "S", 14, "fighter", {"kind": "cleave", "power": 3.0, "status": "bleed", "duration": 4.0, "radius": 1},
+		{"body": "bean", "skin": "#8fd16a", "accent": "#d94f5c", "ears": "pointy", "hat": "crown", "weapon": "sword", "eyes": "angry"}],
+	# ── 사막 ──
+	["mummy", "desert", "H", 3, "tank", {"kind": "heal", "power": 0.25},
+		{"body": "bean", "skin": "#f2e6c9", "accent": "#d8c49a", "bandage": true, "eyes": "glow"}],
+	["sand_snake", "desert", "S", 4, "assassin", {"kind": "strike", "power": 2.2, "status": "poison", "duration": 3.0},
+		{"body": "serpent", "skin": "#e8c46a", "accent": "#c48a3a", "eyes": "big"}],
+	["vulture", "desert", "D", 5, "ranged", {"kind": "bolt", "power": 180, "radius": 1},
+		{"body": "bird", "skin": "#c9a27a", "accent": "#f4e3c6", "wings": "feather", "eyes": "big"}],
+	["scorpion", "desert", "C", 7, "fighter", {"kind": "stun", "power": 250, "duration": 1.5},
+		{"body": "spider", "skin": "#e0a458", "accent": "#a8652e", "tail": "stinger", "eyes": "dot"}],
+	["needle_lizard", "desert", "S", 10, "assassin", {"kind": "leap", "power": 3.0},
+		{"body": "quad", "skin": "#d9b48f", "accent": "#a87b55", "tail": "long", "crystals": "#c98f5a", "eyes": "angry"}],
+	["sand_golem", "desert", "C", 9, "tank", {"kind": "shield", "power": 500, "duration": 5.0},
+		{"body": "golem", "skin": "#e6c88f", "accent": "#c4a36a", "eyes": "glow"}],
+	["sphinx", "desert", "D", 11, "caster", {"kind": "stun", "power": 520, "duration": 2.0},
+		{"body": "quad", "skin": "#f0cf7a", "accent": "#4a7fd1", "hat": "pharaoh", "eyes": "glow"}],
+	["sand_dragon", "desert", "H", 13, "caster", {"kind": "cleave", "power": 420, "status": "burn", "duration": 3.0, "radius": 2},
+		{"body": "quad", "skin": "#f0b66a", "accent": "#e07a3a", "wings": "dragon", "horns": "big", "tail": "long", "eyes": "big"}],
+	# ── 깊은 숲 · 오크 ──
+	["orc_kid", "forest", "C", 2, "fighter", {"kind": "stun", "power": 200, "duration": 1.0},
+		{"body": "bean", "skin": "#7cb87a", "accent": "#8a6a4a", "ears": "round", "tusks": true, "eyes": "big"}],
+	["half_orc", "forest", "H", 4, "tank", {"kind": "shield", "power": 320, "duration": 4.0},
+		{"body": "bean", "skin": "#b5c98a", "accent": "#6b8bb5", "ears": "round", "tusks": true, "weapon": "shield", "eyes": "dot"}],
+	["orc_savage", "forest", "S", 6, "fighter", {"kind": "strike", "power": 2.5, "status": "bleed", "duration": 3.0},
+		{"body": "bean", "skin": "#6faa6a", "accent": "#c45a4a", "ears": "round", "tusks": true, "weapon": "axe", "eyes": "angry"}],
+	["orc_shaman", "forest", "D", 7, "caster", {"kind": "rally", "power": 0.35, "duration": 4.0, "radius": 2},
+		{"body": "bean", "skin": "#86b87e", "accent": "#e0a040", "ears": "round", "tusks": true, "hat": "feather", "weapon": "staff", "eyes": "sleepy"}],
+	["orc_warrior", "forest", "C", 10, "fighter", {"kind": "cleave", "power": 2.0, "radius": 1},
+		{"body": "bean", "skin": "#6a9e66", "accent": "#9aa3b5", "ears": "round", "tusks": true, "hat": "helmet", "weapon": "sword", "eyes": "angry"}],
+	["orc_assassin", "forest", "S", 8, "assassin", {"kind": "leap", "power": 2.8},
+		{"body": "bean", "skin": "#c46a6a", "accent": "#5a3d7a", "ears": "round", "tusks": true, "hood": "#3d2d55", "weapon": "dagger", "eyes": "glow"}],
+	["orc_chieftain", "forest", "H", 11, "tank", {"kind": "shield", "power": 700, "duration": 6.0},
+		{"body": "golem", "skin": "#78a870", "accent": "#d9a441", "ears": "round", "tusks": true, "horns": "small", "weapon": "axe", "eyes": "angry"}],
+	["orc_lord", "forest", "D", 13, "fighter", {"kind": "cleave", "power": 3.2, "status": "burn", "duration": 3.0, "radius": 2},
+		{"body": "golem", "skin": "#d0705a", "accent": "#5ab0e0", "ears": "round", "tusks": true, "horns": "crown", "weapon": "sword", "eyes": "glow"}],
+	# ── 동굴 ──
+	["slime", "cave", "H", 2, "tank", {"kind": "heal", "power": 0.2},
+		{"body": "blob", "skin": "#7cc8ff", "accent": "#bfe6ff", "eyes": "big"}],
+	["bat", "cave", "S", 3, "assassin", {"kind": "strike", "power": 2.0},
+		{"body": "bird", "skin": "#7a6a9e", "accent": "#f29bb2", "wings": "bat", "ears": "pointy", "eyes": "big"}],
+	["spider", "cave", "C", 5, "fighter", {"kind": "stun", "power": 160, "status": "poison", "duration": 1.2},
+		{"body": "spider", "skin": "#5a5470", "accent": "#a8f070", "eyes": "big"}],
+	["wraith", "cave", "D", 6, "caster", {"kind": "bolt", "power": 300, "radius": 1},
+		{"body": "blob", "skin": "#d8e6f5", "accent": "#8fb8e0", "hood": "#a9b8d8", "eyes": "glow"}],
+	["cave_bear", "cave", "H", 9, "tank", {"kind": "stun", "power": 200, "duration": 2.0},
+		{"body": "golem", "skin": "#9a7458", "accent": "#e8d2b8", "ears": "round", "eyes": "dot"}],
+	["crystal_golem", "cave", "C", 10, "tank", {"kind": "shield", "power": 600, "duration": 5.0},
+		{"body": "golem", "skin": "#8a8fb5", "accent": "#c4a8ff", "crystals": "#c4a8ff", "eyes": "glow"}],
+	["basilisk", "cave", "S", 12, "fighter", {"kind": "stun", "power": 300, "status": "petrify", "duration": 2.0, "radius": 1},
+		{"body": "quad", "skin": "#6fa8a0", "accent": "#c4a8ff", "crystals": "#a0e0ff", "tail": "long", "eyes": "glow"}],
+	["hydra", "cave", "D", 14, "caster", {"kind": "bolt", "power": 480, "status": "poison", "duration": 4.0, "radius": 3},
+		{"body": "serpent", "skin": "#6aa87a", "accent": "#c8e88a", "heads": 3, "eyes": "big"}],
+	# ── 늪 · 리자드 ──
+	["skink", "swamp", "D", 2, "ranged", {"kind": "bolt", "power": 160, "status": "slow", "duration": 3.0},
+		{"body": "bean", "skin": "#f0a05a", "accent": "#3aa0a0", "ears": "fin", "tail": "short", "weapon": "spear", "eyes": "big"}],
+	["turtle", "swamp", "C", 4, "tank", {"kind": "shield", "power": 380, "duration": 4.0},
+		{"body": "quad", "skin": "#7aa86a", "accent": "#8a6a4a", "shell": true, "eyes": "sleepy"}],
+	["lizardman", "swamp", "S", 5, "fighter", {"kind": "strike", "power": 2.2, "status": "slow", "duration": 3.0},
+		{"body": "bean", "skin": "#5ab07a", "accent": "#e0c060", "ears": "fin", "tail": "short", "weapon": "spear", "eyes": "dot"}],
+	["crocodile", "swamp", "H", 7, "tank", {"kind": "heal", "power": 0.15},
+		{"body": "quad", "skin": "#6a9a5a", "accent": "#f4e3a6", "tail": "long", "eyes": "big"}],
+	["slann", "swamp", "D", 8, "caster", {"kind": "cleave", "power": 340, "radius": 2},
+		{"body": "blob", "skin": "#f0b04a", "accent": "#a070e0", "hat": "crown", "eyes": "sleepy"}],
+	["saurus", "swamp", "H", 10, "fighter", {"kind": "cleave", "power": 2.2, "radius": 1},
+		{"body": "bean", "skin": "#4a90b0", "accent": "#e0c060", "ears": "fin", "tail": "long", "weapon": "club", "eyes": "angry"}],
+	["kroxigor", "swamp", "C", 11, "tank", {"kind": "stun", "power": 250, "duration": 1.5, "radius": 1},
+		{"body": "golem", "skin": "#4a8a6a", "accent": "#c48a4a", "ears": "fin", "tail": "short", "weapon": "club", "eyes": "dot"}],
+	["lizard_king", "swamp", "S", 13, "fighter", {"kind": "strike", "power": 4.5},
+		{"body": "bean", "skin": "#3a8a8a", "accent": "#ffd35c", "ears": "fin", "tail": "long", "hat": "crown", "weapon": "sword", "eyes": "glow"}],
+]
+
+const WILD_ID := "wild_bot"
+
+var units: Array = []          # 일반 유닛 40종 (Dictionary)
+var all_units: Array = []      # + 와일드 봇
+var unit_map: Dictionary = {}
+
+func _init() -> void:
+	for raw in RAW_UNITS:
+		var rank: int = raw[3]
+		var cost := cost_by_rank(rank)
+		var role: String = raw[4]
+		var b: Dictionary = ROLE_BASE[role]
+		var m: float = COST_MULT[cost]
+		var model: Dictionary = (raw[6] as Dictionary).duplicate()
+		if not model.has("scale"):
+			model["scale"] = 0.92 + cost * 0.06
+		var d := {
+			"id": raw[0], "sector": raw[1], "suit": raw[2], "rank": rank, "cost": cost, "role": role,
+			"hp": roundf(b.hp * m), "ad": roundf(b.ad * m), "as": b["as"], "range": b.range,
+			"armor": b.armor, "mr": b.mr, "mana": b.mana, "start_mana": b.start_mana,
+			"ability": raw[5], "model": model,
+		}
+		units.append(d)
+	var wild := {
+		"id": WILD_ID, "sector": "joker", "suit": "W", "rank": 0, "cost": 3, "role": "caster",
+		"hp": 560.0, "ad": 40.0, "as": 0.7, "range": 3, "armor": 25, "mr": 25, "mana": 60, "start_mana": 30,
+		"ability": {"kind": "heal", "power": 0.25},
+		"model": {"body": "bot", "skin": "#f4f1ff", "accent": "#ff5fa2", "eyes": "glow", "scale": 1.0},
+	}
+	all_units = units.duplicate()
+	all_units.append(wild)
+	for d in all_units:
+		unit_map[d.id] = d
+
+func unit(id: String) -> Dictionary:
+	return unit_map[id]
+
+func unit_name(id: String) -> String:
+	return tr("UNIT_" + id)
+
+# ───────────────────────── 시너지 ─────────────────────────
+# id, kind, color, icon
+const TRAITS := [
+	{"id": "S", "kind": "suit", "color": "#3b4a6b", "icon": "♠"},
+	{"id": "H", "kind": "suit", "color": "#e2475f", "icon": "♥"},
+	{"id": "D", "kind": "suit", "color": "#ff8a3d", "icon": "♦"},
+	{"id": "C", "kind": "suit", "color": "#2f9e6e", "icon": "♣"},
+	{"id": "meadow", "kind": "sector", "color": "#6cc04a", "icon": "🌿"},
+	{"id": "desert", "kind": "sector", "color": "#e0a03a", "icon": "🏜"},
+	{"id": "forest", "kind": "sector", "color": "#7a9a4a", "icon": "🪓"},
+	{"id": "cave", "kind": "sector", "color": "#8a7ae0", "icon": "🔮"},
+	{"id": "swamp", "kind": "sector", "color": "#3aa0a0", "icon": "🐊"},
+]
+const TRAIT_THRESHOLDS := [2, 4, 6]
+const TRAIT_VALUES := {
+	"S": {"ad": [0, 0.15, 0.3, 0.55], "crit": [0, 0.1, 0.2, 0.35]},
+	"H": {"hp": [0, 200, 450, 800], "regen": [0, 0.01, 0.02, 0.035]},
+	"D": {"ap": [0, 0.2, 0.45, 0.8], "mana_regen": [0, 2, 4, 7]},
+	"C": {"def": [0, 25, 55, 95]},
+	"meadow": {"chance": [0, 0.25, 0.45, 0.75]},
+	"desert": {"chance": [0, 0.25, 0.45, 0.75]},
+	"forest": {"lifesteal": [0, 0.15, 0.28, 0.45]},
+	"cave": {"chance": [0, 0.25, 0.4, 0.6]},
+	"swamp": {"slow": [0, 0.12, 0.22, 0.35]},
+}
+
+func trait_def(id: String) -> Dictionary:
+	for t in TRAITS:
+		if t.id == id:
+			return t
+	return {}
+
+# ───────────────────────── 족보 ─────────────────────────
+const HAND_ORDER := ["HIGH_CARD", "ONE_PAIR", "TWO_PAIR", "THREE_KIND", "STRAIGHT", "FLUSH", "FULL_HOUSE", "FOUR_KIND", "STRAIGHT_FLUSH", "ROYAL_FLUSH"]
+const HAND_BONUS := {
+	"HIGH_CARD": {"hp": 0.0, "ad": 0.1, "as": 0.0, "start_mana": 0, "color": "#9aa5b8"},
+	"ONE_PAIR": {"hp": 0.0, "ad": 0.0, "as": 0.2, "start_mana": 0, "color": "#7ad1a8"},
+	"TWO_PAIR": {"hp": 0.0, "ad": 0.1, "as": 0.2, "start_mana": 0, "color": "#5ac8e0"},
+	"THREE_KIND": {"hp": 0.0, "ad": 0.4, "as": 0.15, "start_mana": 0, "color": "#5a9bff"},
+	"STRAIGHT": {"hp": 0.0, "ad": 0.0, "as": 0.2, "start_mana": 40, "color": "#8a7aff"},
+	"FLUSH": {"hp": 0.25, "ad": 0.25, "as": 0.0, "start_mana": 0, "color": "#c157ff"},
+	"FULL_HOUSE": {"hp": 0.35, "ad": 0.3, "as": 0.1, "start_mana": 0, "color": "#ff5fa2"},
+	"FOUR_KIND": {"hp": 0.2, "ad": 0.1, "as": 0.0, "start_mana": 20, "double_cast": true, "color": "#ff7a3d"},
+	"STRAIGHT_FLUSH": {"hp": 0.5, "ad": 0.5, "as": 0.3, "start_mana": 40, "color": "#ffb21e"},
+	"ROYAL_FLUSH": {"hp": 0.8, "ad": 0.8, "as": 0.4, "start_mana": 50, "invuln": 3.0, "color": "#ffe14d"},
+}
+
+# ───────────────────────── 증강 / 아이템 ─────────────────────────
+const AUGMENTS := [
+	{"id": "prepper", "tier": 1, "icon": "🎒"},
+	{"id": "sharp_cards", "tier": 1, "icon": "🗡"},
+	{"id": "chip_invest", "tier": 1, "icon": "🪙"},
+	{"id": "utilization", "tier": 1, "icon": "🧪"},
+	{"id": "oneness", "tier": 2, "icon": "🍃"},
+	{"id": "biorhythm", "tier": 2, "icon": "💓"},
+	{"id": "gear", "tier": 2, "icon": "🛡"},
+	{"id": "dyschromatopsia", "tier": 2, "icon": "🌈"},
+	{"id": "bottom_deal", "tier": 2, "icon": "🃏"},
+	{"id": "prob_warp", "tier": 2, "icon": "🎲"},
+	{"id": "phase_shift", "tier": 3, "icon": "🌀"},
+	{"id": "pattern_jam", "tier": 3, "icon": "📈"},
+	{"id": "overload", "tier": 3, "icon": "⚡"},
+	{"id": "unstable_sync", "tier": 3, "icon": "💥"},
+]
+const ITEMS := [
+	{"id": "dagger", "icon": "🔪", "stats": {"ad": 0.15}},
+	{"id": "staff", "icon": "🪄", "stats": {"ap": 0.2}},
+	{"id": "vest", "icon": "🦺", "stats": {"armor": 25}},
+	{"id": "cloak", "icon": "🧣", "stats": {"mr": 25}},
+	{"id": "belt", "icon": "🎗", "stats": {"hp": 180}},
+	{"id": "feather", "icon": "🪶", "stats": {"as": 0.15}},
+	{"id": "tear", "icon": "💧", "stats": {"mana": 15}},
+	{"id": "coin", "icon": "🪙", "stats": {"crit": 0.15}},
+]
+
+func item_def(id: String) -> Dictionary:
+	for it in ITEMS:
+		if it.id == id:
+			return it
+	return {}
+
+func augment_def(id: String) -> Dictionary:
+	for a in AUGMENTS:
+		if a.id == id:
+			return a
+	return {}
+
+# ───────────────────────── 경제 ─────────────────────────
+const MAX_LEVEL := 9
+const XP_TO_NEXT := [0, 2, 2, 6, 10, 20, 36, 56, 80, 0]
+const SHOP_ODDS := [
+	[], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.75, 0.25, 0, 0, 0], [0.55, 0.3, 0.15, 0, 0], [0.45, 0.33, 0.2, 0.02, 0],
+	[0.3, 0.4, 0.25, 0.05, 0], [0.19, 0.3, 0.35, 0.15, 0.01], [0.18, 0.25, 0.32, 0.22, 0.03], [0.15, 0.2, 0.25, 0.3, 0.1],
+]
+const POOL_SIZE := [0, 18, 15, 13, 10, 9]
+const REROLL_COST := 2
+const XP_COST := 4
+const BENCH_SIZE := 9
+const BOARD_COLS := 7
+const BOARD_ROWS := 4
+const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150]
+
+# ───────────────────────── 라운드 ─────────────────────────
+static func round_info(stage: int, round: int) -> Dictionary:
+	if stage == 1:
+		return {"stage": stage, "round": round, "kind": "draft" if round == 1 else "creep", "augment": false}
+	var kind := "pvp"
+	if round == 4: kind = "draft"
+	elif round == 7: kind = "boss"
+	var aug := (stage == 2 and round == 1) or (stage == 3 and round == 2) or (stage == 4 and round == 2)
+	return {"stage": stage, "round": round, "kind": kind, "augment": aug}
+
+static func rounds_in_stage(stage: int) -> int:
+	return 4 if stage == 1 else 7
+
+static func next_round(stage: int, round: int) -> Vector2i:
+	if round >= rounds_in_stage(stage):
+		return Vector2i(stage + 1, 1)
+	return Vector2i(stage, round + 1)
+
+# ───────────────────────── 섹터 보스 ─────────────────────────
+const BOSSES := [
+	{"stage": 2, "unit": "goblin_lord", "sector": "meadow", "rule": "BAN_SUIT", "minions": ["goblin", "goblin_archer", "hobgoblin", "goblin"]},
+	{"stage": 3, "unit": "sphinx", "sector": "desert", "rule": "BLIND_HAND", "minions": ["mummy", "sand_snake", "scorpion", "vulture", "sand_golem"]},
+	{"stage": 4, "unit": "orc_lord", "sector": "forest", "rule": "BERSERK", "minions": ["orc_savage", "orc_warrior", "orc_shaman", "half_orc", "orc_assassin"]},
+	{"stage": 5, "unit": "hydra", "sector": "cave", "rule": "ECHO", "minions": ["crystal_golem", "wraith", "basilisk", "spider", "cave_bear", "bat"]},
+	{"stage": 6, "unit": "lizard_king", "sector": "swamp", "rule": "MUD", "minions": ["kroxigor", "slann", "saurus", "crocodile", "lizardman", "skink"]},
+]
+
+func boss_for_stage(stage: int) -> Dictionary:
+	for b in BOSSES:
+		if b.stage == stage:
+			return b
+	return BOSSES[BOSSES.size() - 1]
+
+# ───────────────────────── 섹터 표시 ─────────────────────────
+const SECTOR_INFO := {
+	"meadow": {"color": "#7ccf5a", "ground": "#a8e07a", "sky": "#bfe8ff", "accent": "#ffe08a"},
+	"desert": {"color": "#f0c070", "ground": "#f6d89a", "sky": "#ffe2c4", "accent": "#ff9f5a"},
+	"forest": {"color": "#5aa060", "ground": "#8cc47a", "sky": "#cdeccf", "accent": "#d9f08a"},
+	"cave": {"color": "#8a7ae0", "ground": "#b6a8e8", "sky": "#d8d0ff", "accent": "#9fe8ff"},
+	"swamp": {"color": "#3aa0a0", "ground": "#88c8b0", "sky": "#c8f0e8", "accent": "#d0f070"},
+}
+
+static func sector_for_stage(stage: int) -> String:
+	if stage <= 2: return "meadow"
+	if stage == 3: return "desert"
+	if stage == 4: return "forest"
+	if stage == 5: return "cave"
+	return "swamp"
+
+# 라이벌 7명 (이름은 번역 키 RIVAL_<n>)
+const RIVALS := [
+	{"key": "RIVAL_1", "icon": "🦊", "color": "#ff8a3d"},
+	{"key": "RIVAL_2", "icon": "🐰", "color": "#e2475f"},
+	{"key": "RIVAL_3", "icon": "🐻", "color": "#b5835a"},
+	{"key": "RIVAL_4", "icon": "🐸", "color": "#3fbf7f"},
+	{"key": "RIVAL_5", "icon": "🦄", "color": "#c157ff"},
+	{"key": "RIVAL_6", "icon": "🐧", "color": "#3a9bff"},
+	{"key": "RIVAL_7", "icon": "🐱", "color": "#ffb21e"},
+]
