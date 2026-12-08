@@ -12,7 +12,9 @@ const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
 const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
 const SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
 const COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
-const STAR_MULT := {1: 1.0, 2: 1.8, 3: 3.2}
+var STAR_MULT := {1: 1.0, 2: 1.65, 3: 2.7}
+var SPELL_STAR_MULT := {1: 1.0, 2: 1.5, 3: 2.3}
+var MERGE_COPIES := 2 # 같은 유닛 몇 개가 모이면 별이 오르나
 
 static func rank_label(r: int) -> String:
 	match r:
@@ -24,7 +26,8 @@ static func rank_label(r: int) -> String:
 	return str(r)
 
 # ───────────────────────── 유닛 ─────────────────────────
-const COST_MULT := [1.0, 1.0, 1.15, 1.32, 1.55, 1.8]
+var COST_MULT := [1.0, 1.0, 1.25, 1.55, 1.95, 2.2]
+var SPELL_COST_MULT := [1.0, 1.0, 1.15, 1.35, 1.6, 1.75] # 고정 수치 스킬(마법)의 코스트 배율
 const ROLE_BASE := {
 	"tank": {"hp": 720, "ad": 48, "as": 0.6, "range": 1, "armor": 40, "mr": 40, "mana": 90, "start_mana": 30},
 	"fighter": {"hp": 620, "ad": 58, "as": 0.7, "range": 1, "armor": 30, "mr": 25, "mana": 70, "start_mana": 20},
@@ -137,6 +140,11 @@ var all_units: Array = []      # + 와일드 봇
 var unit_map: Dictionary = {}
 
 func _init() -> void:
+	rebuild_units()
+
+## 유닛 표 다시 만들기(배율을 바꾼 뒤 밸런스 실험에서 호출)
+func rebuild_units() -> void:
+	units = []
 	for raw in RAW_UNITS:
 		var rank: int = raw[3]
 		var cost := cost_by_rank(rank)
@@ -155,7 +163,7 @@ func _init() -> void:
 		units.append(d)
 	var wild := {
 		"id": WILD_ID, "sector": "joker", "suit": "W", "rank": 0, "cost": 3, "role": "caster",
-		"hp": 580.0, "ad": 48.0, "as": 0.7, "range": 3, "armor": 22, "mr": 25, "mana": 60, "start_mana": 30,
+		"hp": roundf(580.0 / 1.32 * COST_MULT[3]), "ad": roundf(48.0 / 1.32 * COST_MULT[3]), "as": 0.7, "range": 3, "armor": 22, "mr": 25, "mana": 60, "start_mana": 30,
 		"ability": {"kind": "heal", "power": 0.25},
 		"model": {"body": "bot", "skin": "#f4f1ff", "accent": "#ff5fa2", "eyes": "glow", "scale": 1.0},
 	}
@@ -299,11 +307,12 @@ func augment_def(id: String) -> Dictionary:
 # ───────────────────────── 경제 ─────────────────────────
 const MAX_LEVEL := 9
 const XP_TO_NEXT := [0, 2, 2, 6, 10, 20, 36, 56, 80, 0]
+# 레벨별 상점 확률(1~5코). 고코스트가 판이 끝나기 전에 충분히 보이도록 앞당김
 const SHOP_ODDS := [
-	[], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.75, 0.25, 0, 0, 0], [0.55, 0.3, 0.15, 0, 0], [0.45, 0.33, 0.2, 0.02, 0],
-	[0.3, 0.4, 0.25, 0.05, 0], [0.19, 0.3, 0.35, 0.15, 0.01], [0.18, 0.25, 0.32, 0.22, 0.03], [0.15, 0.2, 0.25, 0.3, 0.1],
+	[], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.75, 0.25, 0, 0, 0], [0.5, 0.33, 0.17, 0, 0], [0.38, 0.35, 0.22, 0.05, 0],
+	[0.25, 0.35, 0.28, 0.1, 0.02], [0.16, 0.26, 0.32, 0.2, 0.06], [0.12, 0.2, 0.3, 0.27, 0.11], [0.1, 0.15, 0.25, 0.3, 0.2],
 ]
-const POOL_SIZE := [0, 18, 15, 13, 10, 9]
+const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
 const REROLL_COST := 2
 const XP_COST := 4
 const BENCH_SIZE := 9
@@ -330,12 +339,13 @@ static func next_round(stage: int, round: int) -> Vector2i:
 	return Vector2i(stage, round + 1)
 
 # ───────────────────────── 섹터 보스 ─────────────────────────
-const BOSSES := [
-	{"stage": 2, "unit": "goblin_lord", "sector": "meadow", "rule": "BAN_SUIT", "minions": ["goblin", "goblin_archer", "hobgoblin", "goblin"]},
-	{"stage": 3, "unit": "sphinx", "sector": "desert", "rule": "BLIND_HAND", "minions": ["mummy", "sand_snake", "scorpion", "vulture", "sand_golem"]},
-	{"stage": 4, "unit": "orc_lord", "sector": "forest", "rule": "BERSERK", "minions": ["orc_savage", "orc_warrior", "orc_shaman", "half_orc", "orc_assassin"]},
-	{"stage": 5, "unit": "hydra", "sector": "cave", "rule": "ECHO", "minions": ["crystal_golem", "wraith", "basilisk", "spider", "cave_bear", "bat"]},
-	{"stage": 6, "unit": "lizard_king", "sector": "swamp", "rule": "MUD", "minions": ["kroxigor", "slann", "saurus", "crocodile", "lizardman", "skink"]},
+# power: 보스 팀 체력·공격력 배율 — 시뮬레이션(econ_sim)으로 보스별 승률 ≈ 50% 에 맞춤
+var BOSSES := [
+	{"stage": 2, "unit": "goblin_lord", "power": 0.68, "sector": "meadow", "rule": "BAN_SUIT", "minions": ["goblin", "goblin_archer", "hobgoblin", "goblin"]},
+	{"stage": 3, "unit": "sphinx", "power": 1.1, "sector": "desert", "rule": "BLIND_HAND", "minions": ["mummy", "sand_snake", "scorpion", "vulture", "sand_golem"]},
+	{"stage": 4, "unit": "orc_lord", "power": 0.8, "sector": "forest", "rule": "BERSERK", "minions": ["orc_savage", "orc_warrior", "orc_shaman", "half_orc", "orc_assassin"]},
+	{"stage": 5, "unit": "hydra", "power": 0.97, "sector": "cave", "rule": "ECHO", "minions": ["crystal_golem", "wraith", "basilisk", "spider", "cave_bear", "bat"]},
+	{"stage": 6, "unit": "lizard_king", "power": 0.95, "sector": "swamp", "rule": "MUD", "minions": ["kroxigor", "slann", "saurus", "crocodile", "lizardman", "skink"]},
 ]
 
 func boss_for_stage(stage: int) -> Dictionary:

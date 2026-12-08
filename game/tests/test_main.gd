@@ -68,6 +68,23 @@ func _ready() -> void:
 	eq("full cannot take new", Game.can_equip(full, "staff"), false)
 	var pl2 := {"items": ["staff"]}
 	eq("give merges", Game.give_item(pl2, "staff"), ["staff@2"])
+	# ── 별 합성: 같은 유닛 2개 → ★2, ★2 둘 → ★3 ──
+	var mkp := func(n: int) -> Dictionary:
+		var bench: Array = []
+		for k in Defs.BENCH_SIZE:
+			bench.append(Game.make_unit("goblin", 1, ["vest"] if k == 0 else []) if k < n else null)
+		return {"bench": bench, "board": [], "items": []}
+	var two: Dictionary = mkp.call(2)
+	Game._try_merge(two)
+	var left: Array = two.bench.filter(func(u): return u != null)
+	eq("2 copies -> one unit", left.size(), 1)
+	eq("2 copies -> star 2", left[0].star, 2)
+	eq("merge keeps items", left[0].items, ["vest"])
+	var four: Dictionary = mkp.call(4)
+	Game._try_merge(four)
+	var left4: Array = four.bench.filter(func(u): return u != null)
+	eq("4 copies -> star 3", [left4.size(), left4[0].star], [1, 3])
+	eq("sell 2-star 1-cost", Game.sell_value({"def": "goblin", "star": 2}), 2 * Defs.unit("goblin").cost)
 	eq("merge suits flush", hand(["2H", "7D", "9H", "JD", "KH"], {"merge_suits": true}), "FLUSH")
 	eq("ban hearts", hand(["5H", "5S", "9D"], {"ban_suit": "H"}), "HIGH_CARD")
 	print("poker ms: ", Time.get_ticks_msec() - t0)

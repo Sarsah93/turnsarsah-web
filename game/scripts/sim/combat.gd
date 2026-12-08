@@ -202,6 +202,9 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		if setup.get("creep", false):
 			hp *= 0.55
 			ad *= 0.6
+		if not boss.is_empty(): # 보스 팀 전체 세기 조절(보스별)
+			hp *= boss.get("power", 1.0)
+			ad *= boss.get("power", 1.0)
 		var is_boss: bool = not boss.is_empty() and boss.unit == d.id and i == 0
 		if is_boss:
 			hp *= 3.2
@@ -277,7 +280,7 @@ func occupied(c: Vector2i) -> bool:
 	return false
 
 static func _star_pow(f: Fighter) -> float:
-	return [0.0, 1.0, 1.6, 2.6][f.star]
+	return [0.0, 1.0, Defs.SPELL_STAR_MULT[2], Defs.SPELL_STAR_MULT[3]][f.star]
 
 static func add_status(f: Fighter, kind: String, t: float, power: float = 0.0) -> void:
 	var ex := f.get_status(kind)
@@ -402,7 +405,7 @@ func _cast(f: Fighter) -> void:
 			ab.power = ab.power * MIMIC_POWER
 			_ev("mimic", {"src": f.id, "of": src.id})
 	var target := by_id(f.target)
-	var sp := _star_pow(f)
+	var sp: float = _star_pow(f) * Defs.SPELL_COST_MULT[Defs.unit(f.def).cost]
 	var power: float = ab.power
 	var is_magic := power >= 10.0
 	var status: String = ab.get("status", "")

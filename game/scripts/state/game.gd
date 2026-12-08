@@ -52,10 +52,9 @@ static func make_unit(def_id: String, star: int = 1, items: Array = [], prefix :
 
 static func sell_value(u: Dictionary) -> int:
 	var c: int = Defs.unit(u.def).cost
-	match int(u.star):
-		1: return c
-		2: return c * 3 - 1
-	return c * 9 - 2
+	# 들인 장수만큼 돌려주되 ★3 은 1 깎는다 (합성 2개 기준: ★2 = 2장, ★3 = 4장)
+	var copies := int(pow(Defs.MERGE_COPIES, int(u.star) - 1))
+	return c * copies - (1 if int(u.star) >= 3 else 0)
 
 func _init_pool() -> Dictionary:
 	var p := {}
@@ -109,7 +108,7 @@ func _return_unit(u: Dictionary) -> void:
 	var n := 1 if u.star == 1 else (3 if u.star == 2 else 9)
 	pool[u.def] = pool.get(u.def, 0) + n
 
-## 같은 유닛 3개 → 별 업그레이드 (연쇄)
+## 같은 유닛 MERGE_COPIES 개 → 별 업그레이드 (연쇄)
 static func _try_merge(p: Dictionary) -> String:
 	var merged := ""
 	for guard in 4:
@@ -128,12 +127,12 @@ static func _try_merge(p: Dictionary) -> String:
 				groups[k].append({"u": u, "where": "board", "i": i})
 		var g: Array = []
 		for k in groups:
-			if groups[k].size() >= 3:
+			if groups[k].size() >= Defs.MERGE_COPIES:
 				g = groups[k]
 				break
 		if g.is_empty():
 			break
-		var three: Array = g.slice(0, 3)
+		var three: Array = g.slice(0, Defs.MERGE_COPIES)
 		three.sort_custom(func(a, b): return a.where == "board" and b.where != "board")
 		var keep: Dictionary = three[0]
 		var items: Array = []

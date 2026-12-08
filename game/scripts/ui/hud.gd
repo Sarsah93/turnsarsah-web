@@ -622,7 +622,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	port.add_child(mc)
 	var owned := _owned(me, id)
 	if owned > 0:
-		var oc := Style.chip(tr("LBL_MERGE") if owned >= 2 else tr("LBL_OWNED") % owned, Style.GOLD if owned >= 2 else Style.INK, 13)
+		var will_merge := owned >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
+		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED") % owned, Style.GOLD if will_merge else Style.INK, 13)
 		oc.position = Vector2(110, 6) * k
 		port.add_child(oc)
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
@@ -640,7 +641,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	b.add_child(cost)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
-	if owned >= 2:
+	if owned >= Defs.MERGE_COPIES - 1:
 		var glow := Style.box(Color(0, 0, 0, 0), Style.GOLD, 16, 5, 0)
 		var gp := Panel.new()
 		gp.add_theme_stylebox_override("panel", glow)
