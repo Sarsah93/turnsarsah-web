@@ -171,22 +171,25 @@ AUG_overload,Overload,과부하,,,
 AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 연속 전투하면 피해 +10%씩 누적 (최대 +30%).,,,
 AUG_unstable_sync,Finisher,불안정 동조,,,
 AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력 50% 이하인 적에게 주는 피해 +20%.,,,
-ITEM_dagger,Goblin Dagger,고블린 단검,,,
-ITEM_dagger_DESC,+15% ATK,공격력 +15%,,,
-ITEM_staff,Hex Staff,주술 지팡이,,,
-ITEM_staff_DESC,+20% skill power,스킬 위력 +20%,,,
-ITEM_vest,Leather Vest,가죽 조끼,,,
-ITEM_vest_DESC,+25 armor,방어력 +25,,,
-ITEM_cloak,Felt Cloak,펠트 망토,,,
-ITEM_cloak_DESC,+25 magic resist,마법 저항 +25,,,
-ITEM_belt,Sturdy Belt,튼튼 허리띠,,,
-ITEM_belt_DESC,+180 HP,체력 +180,,,
-ITEM_feather,Wind Feather,바람 깃털,,,
-ITEM_feather_DESC,+15% attack speed,공격속도 +15%,,,
-ITEM_tear,Dewdrop,이슬 방울,,,
-ITEM_tear_DESC,+15 starting mana,시작 마나 +15,,,
-ITEM_coin,Lucky Chip,행운 칩,,,
-ITEM_coin_DESC,+15% crit chance,치명타 확률 +15%,,,
+ITEM_dagger,Goblin Dagger,고블린 단검,ゴブリンの短剣,哥布林短剑,哥布林短劍
+ITEM_dagger_DESC,+%d%% ATK,공격력 +%d%%,攻撃力 +%d%%,攻击力 +%d%%,攻擊力 +%d%%
+ITEM_staff,Hex Staff,주술 지팡이,まじないの杖,咒术法杖,咒術法杖
+ITEM_staff_DESC,+%d%% skill power,스킬 위력 +%d%%,スキル威力 +%d%%,技能威力 +%d%%,技能威力 +%d%%
+ITEM_vest,Leather Vest,가죽 조끼,革のベスト,皮革背心,皮革背心
+ITEM_vest_DESC,+%d armor,방어력 +%d,防御力 +%d,护甲 +%d,護甲 +%d
+ITEM_cloak,Felt Cloak,펠트 망토,フェルトのマント,毛毡斗篷,毛氈斗篷
+ITEM_cloak_DESC,+%d magic resist,마법 저항 +%d,魔法耐性 +%d,魔抗 +%d,魔抗 +%d
+ITEM_belt,Sturdy Belt,튼튼 허리띠,がんじょうベルト,结实腰带,結實腰帶
+ITEM_belt_DESC,+%d HP,체력 +%d,HP +%d,生命值 +%d,生命值 +%d
+ITEM_feather,Wind Feather,바람 깃털,風の羽根,疾风羽毛,疾風羽毛
+ITEM_feather_DESC,+%d%% attack speed,공격속도 +%d%%,攻撃速度 +%d%%,攻击速度 +%d%%,攻擊速度 +%d%%
+ITEM_tear,Dewdrop,이슬 방울,しずく,露珠,露珠
+ITEM_tear_DESC,+%d starting mana,시작 마나 +%d,初期マナ +%d,初始法力 +%d,初始法力 +%d
+ITEM_coin,Lucky Chip,행운 칩,ラッキーチップ,幸运筹码,幸運籌碼
+ITEM_coin_DESC,+%d%% crit chance,치명타 확률 +%d%%,クリティカル率 +%d%%,暴击率 +%d%%,暴擊率 +%d%%
+LBL_ITEM_UP_HINT,Two of the same item merge into a stronger one,같은 아이템 두 개가 모이면 더 강해져요,同じアイテムが2つそろうと強くなる,两个相同道具会合成更强的道具,兩個相同道具會合成更強的道具
+LBL_ITEM_FULL,No free item slot,아이템 칸이 꽉 찼어요,アイテム枠がいっぱい,道具栏已满,道具欄已滿
+LBL_ITEM_UP,Item upgraded!,아이템 강화!,アイテム強化！,道具强化！,道具強化！
 UNIT_goblin,Goblin Kid,꼬마 고블린,,,
 UNIT_goblin_SKILL,Toy Sword Swing,장난감 칼 휘두르기,,,
 UNIT_goblin_SKILL_DESC,Deal 180% ATK to the target and apply Bleed.,대상에게 공격력의 180% 피해를 주고 출혈을 부여합니다.,,,
@@ -361,7 +364,7 @@ TUT_PLAYERS,Lose a battle and your resolve (HP) drops. At 0 you're out. Last one
 TUT_DONE,That's the basics! The rest you'll learn by playing. Good luck at the table!,기본은 여기까지! 나머지는 하면서 금방 익숙해질 거야. 행운을 빌어!,基本はここまで！あとは遊びながらすぐ慣れるよ。幸運を！,基础就到这里！剩下的边玩边学很快就会了。祝你好运！,基礎就到這裡！剩下的邊玩邊學很快就會了。祝你好運！
 TIP_AUGMENT,A Boon! Pick one of three. Its effect lasts for the rest of this game.,은총이야! 셋 중 하나를 고르면 이번 판 내내 효과가 이어져.,恩寵だよ！3つから1つ選ぶと、このゲーム中ずっと効果が続く。,恩宠来了！三选一，效果会持续整局游戏。,恩寵來了！三選一，效果會持續整局遊戲。
 TIP_BOSS,Sovereign's day! Each sovereign brings a special rule. Check the banner and plan around it.,군주의 날이야! 군주마다 특별한 규칙이 있어. 배너를 확인하고 대비해.,君主の日！君主ごとに特別ルールがあるよ。バナーを見て備えよう。,君主之日！每位君主都有特殊规则，看看横幅提前准备。,君主之日！每位君主都有特殊規則，看看橫幅提前準備。
-TIP_LOOT,You got loot! Drag an item onto a Suitling to equip it.,전리품을 얻었어! 아이템을 슈틀링에게 끌어다 놓으면 장착돼.,戦利品をゲット！アイテムをスートリングへドラッグすると装備できるよ。,获得战利品！把道具拖到花色灵身上即可装备。,獲得戰利品！把道具拖到花色靈身上即可裝備。
+TIP_LOOT,"You got loot! Tap an item, then a Suitling to equip it. Two of the same item merge into a stronger one.",전리품을 얻었어! 아이템을 누르고 슈틀링을 누르면 장착돼. 같은 아이템 두 개가 모이면 더 강하게 합쳐져.,戦利品をゲット！アイテムをタップしてからスートリングをタップすると装備できるよ。同じアイテム2つで強化されるよ。,获得战利品！先点道具再点花色灵即可装备。两个相同道具会合成更强的道具。,獲得戰利品！先點道具再點花色靈即可裝備。兩個相同道具會合成更強的道具。
 TIP_DRAFT,"Shuffle Gate again! Whoever has the least HP picks first, so falling behind isn't the end.","다시 셔플 게이트! 체력이 낮은 순서로 고르니까, 뒤처져도 끝이 아니야.",またシャッフルゲート！体力が低い順に選べるから、負けていても終わりじゃない。,又是洗牌之门！生命越低越先选，落后也不是结束。,又是洗牌之門！生命越低越先選，落後也不是結束。
 BTN_NEXT,Next,다음,次へ,下一步,下一步
 BTN_SKIP_TUTORIAL,Skip tutorial,튜토리얼 건너뛰기,チュートリアルをスキップ,跳过教程,跳過教學

@@ -45,9 +45,9 @@ static func base_state(stage: int, round: int) -> void:
 	me.xp = 12
 	me.streak = 3
 	me.augments = ["dyschromatopsia"]
-	me.items = ["dagger", "tear"]
+	me.items = ["dagger@2", "tear", "coin"]
 	me.board = [
-		P(U("saurus", 2, ["belt"]), 3, 0),
+		P(U("saurus", 2, ["belt@3", "vest"]), 3, 0),
 		P(U("orc_warrior", 2, ["dagger", "feather"]), 2, 0),
 		P(U("crystal_golem", 1, ["vest"]), 4, 0),
 		P(U("hobgoblin", 2), 1, 1),
@@ -130,3 +130,8 @@ static func apply(id: String, main: Node) -> void:
 				P(U("orc_assassin", 2), 5, 1), P(U("bat", 3), 0, 2), P(U("wild_bot", 2), 3, 3), P(U("basilisk", 2), 6, 2),
 			]
 			Game.set_screen("result")
+		"11": # 아이템 합치기: 이슬 방울 두 개 → 이슬 방울+ (UP 딱지), 행운 칩 들고 장착 대기
+			base_state(3, 2)
+			Game._gain_item(Game.me(), "tear")
+			main.hud.hide_banner()
+			main.hud._toggle_item(Game.me().items.find("coin"))

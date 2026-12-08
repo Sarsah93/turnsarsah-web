@@ -234,22 +234,61 @@ const AUGMENTS := [
 	{"id": "overload", "tier": 3, "icon": "⚡"},
 	{"id": "unstable_sync", "tier": 3, "icon": "💥"},
 ]
+## 아이템: 같은 아이템(같은 단계) 두 개가 모이면 한 단계 위로 합쳐진다. id = "dagger"(1단계) / "dagger@2" / "dagger@3"
+const ITEM_MAX_TIER := 3
+const ITEM_TIER_MULT := [0.0, 1.0, 2.2, 4.5] # 단계별 능력치 배율 (두 개를 합치면 따로 끼는 것보다 조금 더 세고 칸도 아낀다)
 const ITEMS := [
-	{"id": "dagger", "icon": "🔪", "stats": {"ad": 0.15}},
-	{"id": "staff", "icon": "🪄", "stats": {"ap": 0.2}},
-	{"id": "vest", "icon": "🦺", "stats": {"armor": 25}},
-	{"id": "cloak", "icon": "🧣", "stats": {"mr": 25}},
-	{"id": "belt", "icon": "🎗", "stats": {"hp": 180}},
-	{"id": "feather", "icon": "🪶", "stats": {"as": 0.15}},
-	{"id": "tear", "icon": "💧", "stats": {"mana": 15}},
-	{"id": "coin", "icon": "🪙", "stats": {"crit": 0.15}},
+	{"id": "dagger", "color": "#ff6b7a", "stats": {"ad": 0.15}},
+	{"id": "staff", "color": "#b07cff", "stats": {"ap": 0.2}},
+	{"id": "vest", "color": "#f0a05a", "stats": {"armor": 25}},
+	{"id": "cloak", "color": "#6f86ff", "stats": {"mr": 25}},
+	{"id": "belt", "color": "#3fbf7f", "stats": {"hp": 180}},
+	{"id": "feather", "color": "#4fd1b0", "stats": {"as": 0.15}},
+	{"id": "tear", "color": "#3aa8ff", "stats": {"mana": 15}},
+	{"id": "coin", "color": "#ffb21e", "stats": {"crit": 0.15}},
 ]
+const PCT_STATS := ["ad", "ap", "as", "crit"]
+var _item_cache := {}
 
+static func item_base(id: String) -> String:
+	return id.get_slice("@", 0)
+
+static func item_tier(id: String) -> int:
+	return clampi(int(id.get_slice("@", 1)), 1, ITEM_MAX_TIER) if "@" in id else 1
+
+static func item_id(base: String, tier: int) -> String:
+	return base if tier <= 1 else "%s@%d" % [base, tier]
+
+## 단계가 반영된 아이템 정의: {id, base, tier, color, stats}
 func item_def(id: String) -> Dictionary:
+	if _item_cache.has(id):
+		return _item_cache[id]
+	var base := item_base(id)
+	var tier := item_tier(id)
 	for it in ITEMS:
-		if it.id == id:
-			return it
+		if it.id == base:
+			var d: Dictionary = it.duplicate(true)
+			d.id = id
+			d.base = base
+			d.tier = tier
+			for k in d.stats:
+				d.stats[k] = d.stats[k] * ITEM_TIER_MULT[tier]
+			_item_cache[id] = d
+			return d
 	return {}
+
+## 표시 이름: "고블린 단검", 2단계 "고블린 단검+", 3단계 "고블린 단검++"
+func item_name(id: String) -> String:
+	return tr("ITEM_" + item_base(id)) + "+".repeat(item_tier(id) - 1)
+
+## 효과 설명(단계 반영 수치)
+func item_desc(id: String) -> String:
+	var d := item_def(id)
+	if d.is_empty():
+		return ""
+	var k: String = d.stats.keys()[0]
+	var v: float = d.stats[k]
+	return tr("ITEM_" + d.base + "_DESC") % int(round(v * 100.0 if k in PCT_STATS else v))
 
 func augment_def(id: String) -> Dictionary:
 	for a in AUGMENTS:

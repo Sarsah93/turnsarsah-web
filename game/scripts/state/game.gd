@@ -8,6 +8,7 @@ signal screen_changed(screen: String)
 signal banner(data: Dictionary)      # {title, sub, color, kind, secs}
 signal combat_started
 signal combat_finished
+signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 합쳐짐
 
 var screen := "title"
 var phase := "intro"                 # planning | combat | augment | draft | intro
@@ -138,7 +139,11 @@ static func _try_merge(p: Dictionary) -> String:
 		var items: Array = []
 		for e in three:
 			items.append_array(e.u.items)
+		merge_items(items)
+		items.sort_custom(func(a, b): return Defs.item_tier(a) > Defs.item_tier(b))
 		var up := make_unit(keep.u.def, keep.u.star + 1, items.slice(0, 3))
+		for extra in items.slice(3): # 칸이 넘치는 아이템은 버리지 않고 전리품으로 돌려준다
+			give_item(p, extra)
 		var remove := {}
 		for e in three:
 			remove[e.u.uid] = true
@@ -153,6 +158,39 @@ static func _try_merge(p: Dictionary) -> String:
 			p.bench[p.bench.find(null)] = up
 		merged = up.uid
 	return merged
+
+## 같은 아이템(같은 단계) 두 개를 한 단계 위로 합친다(연쇄 포함). 배열을 직접 고치고, 새로 생긴 아이템 id 목록을 돌려준다.
+static func merge_items(arr: Array) -> Array:
+	var ups: Array = []
+	var again := true
+	while again:
+		again = false
+		for i in arr.size():
+			var t := Defs.item_tier(arr[i])
+			if t >= Defs.ITEM_MAX_TIER:
+				continue
+			var j := arr.find(arr[i], i + 1)
+			if j >= 0:
+				arr.remove_at(j)
+				arr[i] = Defs.item_id(Defs.item_base(arr[i]), t + 1)
+				ups.append(arr[i])
+				again = true
+				break
+	return ups
+
+## 전리품 받기: 가방에 넣고 짝이 맞으면 바로 합친다
+static func give_item(p: Dictionary, id: String) -> Array:
+	p.items.append(id)
+	return merge_items(p.items)
+
+## 유닛이 이 아이템을 더 낄 수 있나: 빈 칸이 있거나, 같은 아이템과 합쳐질 때
+static func can_equip(u: Dictionary, id: String) -> bool:
+	return u.items.size() < 3 or (Defs.item_tier(id) < Defs.ITEM_MAX_TIER and id in u.items)
+
+func _gain_item(p: Dictionary, id: String) -> void:
+	var ups := give_item(p, id)
+	if p.human and not ups.is_empty():
+		item_upgraded.emit(p.idx, ups[-1])
 
 static func _add_unit(p: Dictionary, def_id: String) -> bool:
 	var slot: int = p.bench.find(null)
@@ -227,12 +265,19 @@ static func _bot_arrange(p: Dictionary) -> void:
 	p.bench = []
 	for i in Defs.BENCH_SIZE:
 		p.bench.append(rest[i] if i < rest.size() else null)
+	merge_items(p.items)
 	while p.items.size() > 0 and p.board.size() > 0:
-		var carriers: Array = p.board.filter(func(b): return b.unit.items.size() < 3)
+		var id: String = p.items[0]
+		var carriers: Array = p.board.filter(func(b): return can_equip(b.unit, id))
 		if carriers.is_empty():
 			break
-		carriers.sort_custom(func(a, b): return Defs.unit(a.unit.def).cost * a.unit.star > Defs.unit(b.unit.def).cost * b.unit.star)
+		# 같은 아이템을 든 유닛이 있으면 그쪽에 합치고, 아니면 가장 비싼 유닛에게
+		carriers.sort_custom(func(a, b):
+			var sa: int = (1000 if id in a.unit.items else 0) + Defs.unit(a.unit.def).cost * a.unit.star
+			var sb: int = (1000 if id in b.unit.items else 0) + Defs.unit(b.unit.def).cost * b.unit.star
+			return sa > sb)
 		carriers[0].unit.items.append(p.items.pop_front())
+		merge_items(carriers[0].unit.items)
 
 func _bot_turn(p: Dictionary) -> void:
 	var target: int = TARGET_LEVEL[mini(stage, TARGET_LEVEL.size() - 1)]
@@ -403,7 +448,8 @@ func sell(uid: String) -> void:
 	if f.where == "board" and phase == "combat":
 		return
 	p.gold += sell_value(f.unit)
-	p.items.append_array(f.unit.items)
+	for it in f.unit.items:
+		_gain_item(p, it)
 	_return_unit(f.unit)
 	if f.where == "bench":
 		p.bench[f.index] = null
@@ -464,10 +510,18 @@ func move(uid: String, dest: Dictionary) -> void:
 func equip(item_idx: int, uid: String) -> void:
 	var p := me()
 	var f := find_unit(p, uid)
-	if f.is_empty() or f.unit.items.size() >= 3 or item_idx >= p.items.size():
+	if f.is_empty() or item_idx < 0 or item_idx >= p.items.size():
 		return
-	f.unit.items.append(p.items[item_idx])
+	var id: String = p.items[item_idx]
+	if not can_equip(f.unit, id):
+		show_banner(tr("LBL_ITEM_FULL"), "", "#7a6d8f", "round", 1.4)
+		return
+	f.unit.items.append(id)
 	p.items.remove_at(item_idx)
+	var ups := merge_items(f.unit.items)
+	if not ups.is_empty():
+		item_upgraded.emit(p.idx, ups[-1])
+		show_banner(tr("LBL_ITEM_UP"), Defs.item_name(ups[-1]), "#ffb21e", "round", 1.8)
 	changed.emit()
 
 func select(uid: String) -> void:
@@ -551,7 +605,7 @@ func end_combat() -> void:
 	if info.kind != "pvp" and my_win:
 		var drops := 2 if info.kind == "boss" else 1
 		for i in drops:
-			p.items.append(Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+			_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
 		if info.kind == "boss":
 			p.gold += 5
 	if "overload" in p.augments:
@@ -587,7 +641,7 @@ func end_combat() -> void:
 			if r.winner != 0:
 				a.hp -= Defs.STAGE_DAMAGE[stage] + r.survivors_damage(1)
 			else:
-				a.items.append(Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+				give_item(a, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
 	# 탈락 처리
 	var alive_n: int = players.filter(func(q): return q.alive and q.hp > 0).size()
 	var dying: Array = players.filter(func(q): return q.alive and q.hp <= 0)
@@ -643,7 +697,7 @@ func pick_draft(i: int) -> void:
 	var p := me()
 	if _add_unit(p, opt.def):
 		pool[opt.def] = maxi(0, pool.get(opt.def, 0) - 1)
-	p.items.append(opt.item)
+	_gain_item(p, opt.item)
 	var bots: Array = players.filter(func(q): return not q.human and q.alive)
 	bots.sort_custom(func(a, b): return a.hp < b.hp)
 	for b in bots:
@@ -653,7 +707,7 @@ func pick_draft(i: int) -> void:
 		free.sort_custom(func(x, y): return _bot_value(b, x.def) > _bot_value(b, y.def))
 		free[0].taken_by = b.idx
 		_add_unit(b, free[0].def)
-		b.items.append(free[0].item)
+		give_item(b, free[0].item)
 	draft_wait = 1.4
 	changed.emit()
 

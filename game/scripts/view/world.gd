@@ -31,7 +31,6 @@ var views := {}                 # uid → UnitView (내 보드/벤치)
 var fviews := {}                # fighter id → UnitView
 var preview: Array = []         # 상대 미리보기 UnitView
 var draft_views: Array = []     # 드래프트 UnitView (index 정렬)
-var draft_orbs: Array = []
 var ev_idx := 0
 var _combat_ref: Combat = null
 var _preview_key := ""
@@ -242,12 +241,10 @@ func _clear_views() -> void:
 	for v in fviews.values(): v.queue_free()
 	for v in preview: v.queue_free()
 	for v in draft_views: v.queue_free()
-	for o in draft_orbs: o.queue_free()
 	views.clear()
 	fviews.clear()
 	preview.clear()
 	draft_views.clear()
-	draft_orbs.clear()
 	_combat_ref = null
 	_preview_key = ""
 	drag_uid = ""
@@ -326,15 +323,11 @@ func _sync_preview() -> void:
 func _sync_draft() -> void:
 	if Game.phase != "draft":
 		for v in draft_views: v.queue_free()
-		for o in draft_orbs: o.queue_free()
 		draft_views.clear()
-		draft_orbs.clear()
 		return
 	if draft_views.size() != Game.draft.size():
 		for v in draft_views: v.queue_free()
-		for o in draft_orbs: o.queue_free()
 		draft_views.clear()
-		draft_orbs.clear()
 		var n: int = Game.draft.size()
 		for i in n:
 			var d: Dictionary = Game.draft[i]
@@ -345,20 +338,11 @@ func _sync_draft() -> void:
 			v.target = pos
 			v.facing = -pos.x * 0.08
 			draft_views.append(v)
-			var orb := Label3D.new()
-			orb.text = Defs.item_def(d.item).icon
-			orb.font = Style.font()
-			orb.font_size = 72
-			orb.pixel_size = 0.006
-			orb.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-			orb.position = pos + Vector3(0, 1.6, 0)
-			orb.outline_size = 0
-			units_root.add_child(orb)
-			draft_orbs.append(orb)
+			v.set_meta("items", [d.item]) # 아이템은 숫자표 옆 배지로 (보드 위 유닛과 같은 모양)
+			v.set_meta("item_px", 26.0)
 	for i in draft_views.size():
 		var taken = Game.draft[i].taken_by
 		draft_views[i].visible = taken == null
-		draft_orbs[i].visible = taken == null
 
 # ───────────────────────── 전투 ─────────────────────────
 func _on_combat_started() -> void:
@@ -510,7 +494,6 @@ func _process(dt: float) -> void:
 		for i in draft_views.size():
 			var v: UnitView = draft_views[i]
 			v.position.y = UNIT_Y + sin(t * 1.5) * 0.04
-			draft_orbs[i].position.y = 1.6 + UNIT_Y + sin(t * 3.0 + i) * 0.08
 		avatar.position.y = 0.15 + sin(t * 2.0) * 0.08
 		avatar.rotation.y = 0.5 + sin(t * 0.8) * 0.25
 		if opp_avatar:

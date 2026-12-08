@@ -38,6 +38,7 @@ var tooltip: PanelContainer
 var _banner_t := 0.0
 var _banner_life := 0.0
 var _pending_item := -1
+var _upgraded := {} # 아이템 id → 합쳐진 시각(ms)
 var _tip_pinned := false
 
 func _ready() -> void:
@@ -45,6 +46,7 @@ func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_static()
 	Game.changed.connect(refresh)
+	Game.item_upgraded.connect(func(_who, id): _upgraded[id] = Time.get_ticks_msec())
 	Game.banner.connect(show_banner)
 	if world:
 		world.slot_hover_changed.connect(_update_sell_hint)
@@ -654,13 +656,53 @@ func _build_inventory() -> void:
 		_pending_item = -1
 		return
 	inventory.add_child(Style.chip(tr("LBL_LOOT"), Style.INK, 14 if compact else 16))
+	var now := Time.get_ticks_msec()
 	for i in me.items.size():
-		var it: Dictionary = Defs.item_def(me.items[i])
-		var b := Style.button(it.icon, Style.GOLD if _pending_item == i else Style.PAPER, 18 if compact else 22, _toggle_item.bind(i))
-		b.tooltip_text = "%s: %s" % [tr("ITEM_" + it.id), tr("ITEM_" + it.id + "_DESC")]
+		var id: String = me.items[i]
+		var b := Style.button("", Style.GOLD if _pending_item == i else Style.PAPER, 18 if compact else 22, _toggle_item.bind(i))
+		var px := 40.0 if compact else 50.0
+		b.custom_minimum_size = Vector2(px + 8, px + 8)
+		b.tooltip_text = "%s: %s" % [Defs.item_name(id), Defs.item_desc(id)]
+		var ic := ItemIcon.make(id, px)
+		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in [SIDE_LEFT, SIDE_TOP]: ic.set_offset(side, 4)
+		for side in [SIDE_RIGHT, SIDE_BOTTOM]: ic.set_offset(side, -4)
+		b.add_child(ic)
+		if _upgraded.get(id, -100000) > now - 6000: # 방금 합쳐진 아이템: 금빛 테두리 + "UP" 딱지
+			var glow := Panel.new()
+			glow.add_theme_stylebox_override("panel", Style.box(Color(0, 0, 0, 0), Style.GOLD, 14, 4, 0))
+			glow.set_anchors_preset(Control.PRESET_FULL_RECT)
+			glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			b.add_child(glow)
+			var tag := Style.chip("UP", Style.PINK, 11)
+			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			tag.position = Vector2(px - 14, -10)
+			b.add_child(tag)
 		inventory.add_child(b)
-	if _pending_item >= 0:
-		inventory.add_child(Style.chip(tr("LBL_EQUIP_HINT"), Style.PINK, 16))
+	if _pending_item >= 0 and _pending_item < me.items.size():
+		var id: String = me.items[_pending_item]
+		var tip := Style.chip("%s · %s\n%s\n%s" % [Defs.item_name(id), Defs.item_desc(id), tr("LBL_EQUIP_HINT"), tr("LBL_ITEM_UP_HINT")], Style.PINK, 13 if compact else 15)
+		inventory.add_child(tip)
+	# 설명 말풍선이 커져도 아래(상점)로 밀리지 않게: 가운데 정렬 후 아래 기준으로 위치
+	for c in inventory.get_children():
+		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	inventory.reset_size()
+	inventory.position.y = size.y - shop_h - (14 if compact else 16) - inventory.size.y
+
+## 아이템 칩: 아이콘 + 이름(+단계) + 효과
+func _item_chip(id: String) -> PanelContainer:
+	var c := PanelContainer.new()
+	c.add_theme_stylebox_override("panel", Style.box(Color("#fff3d6"), Style.GOLD, 12, 2, 0))
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 4)
+	h.add_child(ItemIcon.make(id, 26))
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", -4)
+	v.add_child(Style.label(Defs.item_name(id), 13, Style.INK))
+	v.add_child(Style.label(Defs.item_desc(id), 11, Style.INK_SOFT))
+	h.add_child(v)
+	c.add_child(h)
+	return c
 
 func _toggle_item(i: int) -> void:
 	_pending_item = -1 if _pending_item == i else i
@@ -757,7 +799,7 @@ func _build_unit_info() -> void:
 	if not u.items.is_empty():
 		var ir := HBoxContainer.new()
 		for it in u.items:
-			ir.add_child(Style.chip("%s %s" % [Defs.item_def(it).icon, tr("ITEM_" + it)], Style.GOLD, 14, Style.INK))
+			ir.add_child(_item_chip(it))
 		v.add_child(ir)
 	if not (Game.phase == "combat" and f.where == "board"):
 		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
@@ -856,7 +898,13 @@ func _build_draft_hint() -> void:
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
 		cv.add_child(thumb(d.def, 42 if compact else 54))
-		cv.add_child(Style.label(Defs.item_def(d.item).icon + (" " + Game.players[by].icon if by != null else ""), 13 if compact else 15, Style.INK))
+		var ir := HBoxContainer.new()
+		ir.alignment = BoxContainer.ALIGNMENT_CENTER
+		ir.add_theme_constant_override("separation", 2)
+		ir.add_child(ItemIcon.make(d.item, 22 if compact else 28))
+		if by != null:
+			ir.add_child(Style.label(Game.players[by].icon, 13 if compact else 15, Style.INK))
+		cv.add_child(ir)
 		cell.add_child(cv)
 		if by != null:
 			cell.modulate.a = 0.6

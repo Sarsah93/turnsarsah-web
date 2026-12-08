@@ -50,6 +50,24 @@ func _ready() -> void:
 	eq("joker picks suit that reaches 4", Synergy.joker_suit(pl.call(ids)), "S")
 	eq("joker trait count", Synergy.compute_traits(pl.call(ids)).filter(func(t): return t.id == "S")[0].count, 4)
 	eq("no joker no suit", Synergy.joker_suit(pl.call(ids.slice(0, 4))), "")
+	# ── 아이템 합치기 ──
+	var inv := ["dagger", "vest", "dagger"]
+	eq("merge pair", Game.merge_items(inv), ["dagger@2"])
+	eq("merge result", inv, ["dagger@2", "vest"])
+	var chain := ["tear@2", "tear", "tear"]
+	Game.merge_items(chain)
+	eq("merge chain to tier3", chain, ["tear@3"])
+	var cap := ["coin@3", "coin@3"]
+	Game.merge_items(cap)
+	eq("tier3 stays", cap, ["coin@3", "coin@3"])
+	eq("tier stats", Defs.item_def("belt@2").stats.hp, 180.0 * 2.2)
+	eq("tier1 stats", Defs.item_def("belt").stats.hp, 180.0)
+	eq("item name tier", Defs.item_tier("feather@3"), 3)
+	var full := {"items": ["vest", "cloak", "belt"]}
+	eq("full can stack same", Game.can_equip(full, "cloak"), true)
+	eq("full cannot take new", Game.can_equip(full, "staff"), false)
+	var pl2 := {"items": ["staff"]}
+	eq("give merges", Game.give_item(pl2, "staff"), ["staff@2"])
 	eq("merge suits flush", hand(["2H", "7D", "9H", "JD", "KH"], {"merge_suits": true}), "FLUSH")
 	eq("ban hearts", hand(["5H", "5S", "9D"], {"ban_suit": "H"}), "HIGH_CARD")
 	print("poker ms: ", Time.get_ticks_msec() - t0)

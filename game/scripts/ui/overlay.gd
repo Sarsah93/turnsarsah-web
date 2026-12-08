@@ -78,11 +78,15 @@ func _draw() -> void:
 				_rank_tag(font, Vector2(sp.x, y - 14), uv.def_id)
 			_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
 			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
-			if not items.is_empty():
-				var s := ""
+			if not items.is_empty(): # 숫자표 오른쪽에 작은 배지로 (얼굴을 가리지 않게)
+				var isz: float = uv.get_meta("item_px", 19.0)
+				var tagged := UnitView.card_style == "tag" and uv.show_card
+				var x := sp.x + (_tag_w(font, uv.def_id) / 2.0 + 1.0 if tagged else 12.0)
+				var iy := y - 23.0 if tagged else y - 4.0
+				x += maxf(0.0, isz - 19.0) * 0.5
 				for it in items:
-					s += Defs.item_def(it).icon
-				_text(font, Vector2(sp.x, y + 26), s, 16, Color.WHITE, 0)
+					ItemIcon.paint(self, it, Rect2(x, iy - isz / 2.0, isz, isz))
+					x += isz - 3
 	# 떠오르는 숫자
 	for e in _floaters:
 		var k: float = e.t / e.life
@@ -98,10 +102,14 @@ func _draw() -> void:
 		_text(font, sp, e.text, int(float(e.size) * sc), col)
 
 ## 머리 위 작은 숫자표: 흰 알약 + 숫자·문양(문양 색)
+func _tag_w(font: Font, def_id: String) -> float:
+	var d: Dictionary = Defs.unit(def_id)
+	return font.get_string_size(Defs.rank_label(d.rank) + Defs.SUIT_GLYPH[d.suit], HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 14
+
 func _rank_tag(font: Font, at: Vector2, def_id: String) -> void:
 	var d: Dictionary = Defs.unit(def_id)
 	var s: String = Defs.rank_label(d.rank) + Defs.SUIT_GLYPH[d.suit]
-	var w := font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17).x + 14
+	var w := _tag_w(font, def_id)
 	var r := Rect2(at.x - w / 2, at.y - 20, w, 22)
 	var sb := Style.box(Color.WHITE, Style.INK, 11, 2, 0)
 	draw_style_box(sb, r)
