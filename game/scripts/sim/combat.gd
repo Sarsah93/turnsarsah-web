@@ -280,7 +280,7 @@ func occupied(c: Vector2i) -> bool:
 	return false
 
 static func _star_pow(f: Fighter) -> float:
-	return [0.0, 1.0, Defs.SPELL_STAR_MULT[2], Defs.SPELL_STAR_MULT[3]][f.star]
+	return Defs.SPELL_STAR_MULT[f.star]
 
 static func add_status(f: Fighter, kind: String, t: float, power: float = 0.0) -> void:
 	var ex := f.get_status(kind)

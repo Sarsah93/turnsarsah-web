@@ -45,7 +45,7 @@ func _draw() -> void:
 			continue
 		var sp := cam.unproject_position(top)
 		var f: Combat.Fighter = uv.get_meta("fighter") if uv.has_meta("fighter") else null
-		var star_col: Color = [Color.WHITE, Color("#c8a27a"), Color("#c8d4e8"), Color("#ffd35c")][clampi(uv.star, 1, 3)]
+		var star_col: Color = [Color.WHITE, Color("#c8a27a"), Color("#c8d4e8"), Color("#ffd35c"), Color("#ff7ad9")][clampi(uv.star, 1, 4)]
 		var stars := "★".repeat(uv.star)
 		var y := sp.y
 		if f != null and combat != null:

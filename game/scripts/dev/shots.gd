@@ -133,5 +133,7 @@ static func apply(id: String, main: Node) -> void:
 		"11": # 아이템 합치기: 이슬 방울 두 개 → 이슬 방울+ (UP 딱지), 행운 칩 들고 장착 대기
 			base_state(3, 2)
 			Game._gain_item(Game.me(), "tear")
+			Game.me().board[3].unit.star = 4 # ★4 표시 확인용
+			Game.changed.emit()
 			main.hud.hide_banner()
 			main.hud._toggle_item(Game.me().items.find("coin"))

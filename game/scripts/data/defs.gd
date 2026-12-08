@@ -12,8 +12,9 @@ const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
 const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
 const SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
 const COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
-var STAR_MULT := {1: 1.0, 2: 1.65, 3: 2.7}
-var SPELL_STAR_MULT := {1: 1.0, 2: 1.5, 3: 2.3}
+const MAX_STAR := 4
+var STAR_MULT := {1: 1.0, 2: 1.65, 3: 2.7, 4: 4.3}
+var SPELL_STAR_MULT := {1: 1.0, 2: 1.5, 3: 2.3, 4: 3.4}
 var MERGE_COPIES := 2 # 같은 유닛 몇 개가 모이면 별이 오르나
 
 static func rank_label(r: int) -> String:

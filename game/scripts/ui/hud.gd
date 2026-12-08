@@ -733,7 +733,7 @@ func _build_unit_info() -> void:
 	unit_info.visible = true
 	var u: Dictionary = f.unit
 	var d: Dictionary = Defs.unit(u.def)
-	var sm: float = [0.0, 1.0, 1.8, 3.2][u.star]
+	var sm: float = Defs.STAR_MULT[u.star]
 	var v := VBoxContainer.new()
 	unit_info.add_child(v)
 	var head := HBoxContainer.new()

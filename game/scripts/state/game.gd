@@ -116,17 +116,17 @@ func _return_unit(u: Dictionary) -> void:
 ## 같은 유닛 MERGE_COPIES 개 → 별 업그레이드 (연쇄)
 static func _try_merge(p: Dictionary) -> String:
 	var merged := ""
-	for guard in 4:
+	for guard in 16: # 8장 → ★4 까지 연쇄 합성(최대 7번)
 		var groups := {}
 		for i in p.bench.size():
 			var u = p.bench[i]
-			if u != null and u.star < 3:
+			if u != null and u.star < Defs.MAX_STAR:
 				var k := "%s#%d" % [u.def, u.star]
 				if not groups.has(k): groups[k] = []
 				groups[k].append({"u": u, "where": "bench", "i": i})
 		for i in p.board.size():
 			var u: Dictionary = p.board[i].unit
-			if u.star < 3:
+			if u.star < Defs.MAX_STAR:
 				var k := "%s#%d" % [u.def, u.star]
 				if not groups.has(k): groups[k] = []
 				groups[k].append({"u": u, "where": "board", "i": i})
@@ -732,7 +732,7 @@ func _to_planning() -> void:
 		p.shop = _roll_shop(p)
 	me().locked = false
 	phase = "planning"
-	timer = 20.0 if stage == 1 else 30.0
+	timer = 30.0 if stage == 1 else 40.0
 	changed.emit()
 	var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
 	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)

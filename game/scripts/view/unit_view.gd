@@ -2,7 +2,7 @@
 class_name UnitView
 extends Node3D
 
-const STAR_SCALE := [1.0, 1.0, 1.2, 1.37]
+const STAR_SCALE := [1.0, 1.0, 1.2, 1.37, 1.52]
 ## 카드 표시 방식(시안 비교용): "floor" = 발 앞 바닥에 눕힌 카드, "tag" = 머리 위 작은 숫자표(오버레이), "side" = 옆에 세운 카드(이전)
 static var card_style := "tag"
 
@@ -44,7 +44,7 @@ func setup(p_uid: String, p_def: String, p_star: int) -> UnitView:
 	name = "U_" + uid
 	model = Chibi.build_unit(def_id)
 	add_child(model)
-	var s: float = STAR_SCALE[clampi(star, 1, 3)]
+	var s: float = STAR_SCALE[clampi(star, 1, 4)]
 	base_scale = float(Defs.unit(def_id).model.get("scale", 1.0)) * s
 	model.scale = Vector3.ONE * base_scale
 	height = float(model.get_meta("height")) * s

@@ -84,6 +84,10 @@ func _ready() -> void:
 	Game._try_merge(four)
 	var left4: Array = four.bench.filter(func(u): return u != null)
 	eq("4 copies -> star 3", [left4.size(), left4[0].star], [1, 3])
+	var eight: Dictionary = mkp.call(8)
+	Game._try_merge(eight)
+	var left8: Array = eight.bench.filter(func(u): return u != null)
+	eq("8 copies -> star 4", [left8.size(), left8[0].star], [1, 4])
 	var gc: int = Defs.unit("goblin").cost
 	eq("sell 2-star with bonus", Game.sell_value({"def": "goblin", "star": 2}), 2 * gc + 1)
 	eq("sell 3-star with bonus", Game.sell_value({"def": "goblin", "star": 3}), 4 * gc + 2)
