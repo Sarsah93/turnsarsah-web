@@ -12,6 +12,7 @@ const GREEN := Color("#3fbf7f")
 const RED := Color("#ff5f6d")
 
 static var _font: Font
+const EMOJI_BASELINE := -0.08 # 글꼴 크기 대비 비율, 음수 = 위로
 static var _font_locale := ""
 
 ## 언어별 폰트: 기본 Jua(한글+라틴) + Fredoka(영문 둥근 서체). 일본어/중국어 폰트는 추후 추가.
@@ -23,7 +24,10 @@ static func font() -> Font:
 	var fredoka: FontFile = load("res://assets/fonts/Fredoka.ttf")
 	# 기호(→ ✕ ♠ 등)와 이모지는 웹/일부 기기에 시스템 글꼴이 없으므로 게임에 쓰는 글자만 담은 작은 글꼴을 함께 넣는다.
 	var sym: FontFile = load("res://assets/fonts/Symbols-DejaVuSubset.ttf")
-	var emoji: FontFile = load("res://assets/fonts/NotoColorEmoji-Subset.ttf")
+	var emoji := FontVariation.new()
+	emoji.base_font = load("res://assets/fonts/NotoColorEmoji-Subset.ttf")
+	# 컬러 이모지는 글자보다 아래로 처져 있다(잉크 -72..+16) → 위로 올려 글자(-72..0)와 가운데를 맞춤
+	emoji.baseline_offset = EMOJI_BASELINE
 	var f := FontVariation.new()
 	if loc.begins_with("en"):
 		f.base_font = fredoka

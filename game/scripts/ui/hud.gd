@@ -150,7 +150,7 @@ static func mini_card(rank: int, suit: String, small := false, wild := false) ->
 	p.add_theme_stylebox_override("panel", sb)
 	p.custom_minimum_size = Vector2(30, 40) if small else Vector2(40, 54)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", -6)
+	v.add_theme_constant_override("separation", -10 if not small else -7)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	var r := Style.label("JK" if suit == "W" else Defs.rank_label(rank), 16 if small else 22, col)
 	r.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -175,21 +175,30 @@ static func bar(frac: float, fg: Color, w := 120.0, h := 14.0, text := "") -> Co
 	var c := Control.new()
 	c.custom_minimum_size = Vector2(w, h)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	c.size_flags_vertical = Control.SIZE_SHRINK_CENTER # 부모가 세로로 늘려도 바 높이 유지(채움이 위로 붙던 문제)
 	var bg := Panel.new()
 	bg.add_theme_stylebox_override("panel", Style.box(Color("#efe6f5"), Style.INK, int(h / 2), 2, 0))
 	bg.set_anchors_preset(Control.PRESET_FULL_RECT)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(bg)
 	var fill := Panel.new()
-	var fs := Style.box(fg, Color(0, 0, 0, 0), int(h / 2), 0, 0)
+	# 채움: 테두리(2px) 안쪽에 딱 맞게. 폭이 높이보다 작으면 둥근 모서리가 깨지므로 최소 폭 = 높이(동그란 알약)
+	var ih := h - 6.0
+	var fw := (w - 6.0) * clampf(frac, 0.0, 1.0)
+	if fw > 0.0:
+		fw = maxf(fw, ih)
+	var fs := Style.box(fg, Color(0, 0, 0, 0), int(ih / 2), 0, 0)
 	fill.add_theme_stylebox_override("panel", fs)
-	fill.position = Vector2(2, 2)
-	fill.size = Vector2(maxf(0.0, (w - 4) * clampf(frac, 0.0, 1.0)), h - 4)
+	fill.position = Vector2(3, 3)
+	fill.size = Vector2(fw, ih)
+	fill.visible = fw > 0.0
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.add_child(fill)
 	if text != "":
-		var l := Style.label(text, int(h * 0.9), Color.WHITE, 4)
+		var l := Style.label(text, int(h * 0.82), Color.WHITE, 4)
 		l.set_anchors_preset(Control.PRESET_FULL_RECT)
+		l.offset_top = -2.0   # 줄 상자 아래 여백(디센더) 때문에 숫자가 살짝 처져 보이는 것 보정
+		l.offset_bottom = -2.0
 		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		c.add_child(l)
