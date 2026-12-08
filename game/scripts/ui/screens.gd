@@ -63,6 +63,13 @@ func _menu_text(text: String, size_px: int, cb: Callable) -> Button:
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	b.add_theme_font_size_override("font_size", size_px)
+	# 영어 글꼴(Fredoka)은 한글 글꼴보다 가늘고 작아 보여서, 메뉴에서만 조금 굵고 크게
+	if TranslationServer.get_locale().begins_with("en"):
+		var f := FontVariation.new()
+		f.base_font = load("res://assets/fonts/Fredoka.ttf")
+		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		b.add_theme_font_override("font", f)
+		b.add_theme_font_size_override("font_size", size_px + 4)
 	b.add_theme_color_override("font_color", Color.WHITE)
 	b.add_theme_color_override("font_hover_color", Style.GOLD)
 	b.add_theme_color_override("font_pressed_color", Style.GOLD)
