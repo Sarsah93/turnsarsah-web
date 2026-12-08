@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#cdeffd">
+<title>$GODOT_PROJECT_NAME</title>
+<!-- 웹 로딩 화면: 엔진(약 45MB)을 받는 동안 로고·카드 부채꼴·진행률·팁을 보여 준다. 글꼴 파일 없이 SVG·시스템 글꼴만 사용. -->
+<style>
+html, body, #canvas { margin: 0; padding: 0; border: 0; }
+body { background: #cdeffd; overflow: hidden; touch-action: none; }
+#canvas { display: block; }
+#canvas:focus { outline: none; }
+#status {
+	position: absolute; inset: 0; z-index: 10;
+	display: flex; flex-direction: column; align-items: center; justify-content: center;
+	background:
+		radial-gradient(ellipse 28% 14% at 18% 22%, rgba(255,255,255,.9), rgba(255,255,255,0) 70%),
+		radial-gradient(ellipse 24% 12% at 82% 30%, rgba(255,255,255,.85), rgba(255,255,255,0) 70%),
+		radial-gradient(ellipse 80% 40% at 50% 112%, #b6e39a 0 60%, rgba(182,227,154,0) 61%),
+		linear-gradient(#cdeffd, #eaf7ff 55%, #fff3e6);
+	color: #3a2d4f;
+	font-family: ui-rounded, "SF Pro Rounded", system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", "Hiragino Maru Gothic ProN", "PingFang SC", sans-serif;
+	transition: opacity .5s ease;
+}
+#status.done { opacity: 0; pointer-events: none; }
+.load { width: min(560px, 86vw); display: flex; flex-direction: column; align-items: center; }
+/* 카드 높이 ≈ 폭의 9%, 바깥 카드는 반지름 7장 높이에서 36° 기울어 ≈ 폭의 12% 내려온다 → 부채꼴 상자 = 폭의 23% */
+.fan { position: relative; width: 100%; aspect-ratio: 100 / 23; }
+.card {
+	position: absolute; left: 50%; top: 2%; width: 6.2%; aspect-ratio: 30 / 44;
+	margin-left: -3.1%; transform-origin: 50% 700%;
+	background: #fffdf8; border: 3px solid #3a2d4f; border-radius: 6px; box-sizing: border-box;
+	opacity: .28; transition: opacity .35s ease;
+}
+.card::after {
+	content: ""; position: absolute; left: 50%; top: 50%; width: 38%; aspect-ratio: 1;
+	transform: translate(-50%, -40%); border-radius: 50%; background: var(--c);
+}
+.card.on { opacity: 1; animation: bob 1.6s ease-in-out infinite; animation-delay: var(--d); }
+.card.gap { background: rgba(255, 230, 140, .25); border: 3px dashed #ffc640; opacity: 1; animation: glow 1.4s ease-in-out infinite; }
+.card.gap::after { display: none; }
+@keyframes bob { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+@keyframes glow { 0%, 100% { border-color: rgba(255,198,64,.45); } 50% { border-color: #ffc640; } }
+.word { width: min(400px, 66vw); height: auto; margin-top: 2px; overflow: visible; }
+.word path { fill: #fff; stroke: #3a2d4f; stroke-width: 46; stroke-linejoin: round; paint-order: stroke; }
+.bar {
+	position: relative; width: min(380px, 72vw); height: 18px; margin-top: 22px;
+	background: #efe6f5; border: 3px solid #3a2d4f; border-radius: 12px; overflow: hidden; box-shadow: 0 4px 0 #3a2d4f;
+}
+.fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: #5ac8e0; border-radius: 9px; transition: width .25s ease; }
+.bar.busy .fill {
+	width: 100% !important;
+	background: repeating-linear-gradient(-45deg, #5ac8e0 0 14px, #8fdcec 14px 28px);
+	background-size: 40px 40px; animation: stripes .8s linear infinite;
+}
+@keyframes stripes { to { background-position: 40px 0; } }
+.meta { margin-top: 12px; font-size: 15px; font-weight: 700; color: #7a6d8f; min-height: 20px; letter-spacing: .02em; }
+.tip {
+	margin-top: 14px; max-width: min(520px, 86vw); text-align: center; font-size: 15px; line-height: 1.5;
+	background: rgba(255, 253, 248, .85); border: 2px solid #3a2d4f; border-radius: 14px; padding: 8px 14px;
+	transition: opacity .4s ease; min-height: 22px;
+}
+.tip b { color: #ff5fa2; margin-right: 6px; }
+#status-notice {
+	display: none; margin: 18px 2rem 0; max-width: 520px; padding: 12px 16px; text-align: center; line-height: 1.4;
+	background: #fff0f2; color: #3a2d4f; border: 3px solid #ff5f6d; border-radius: 14px;
+}
+@media (max-height: 420px) {
+	.load { width: min(420px, 60vw); }
+	.word { width: min(300px, 46vw); }
+	.bar { margin-top: 14px; height: 14px; }
+	.meta, .tip { font-size: 13px; }
+	.tip { margin-top: 10px; padding: 6px 12px; }
+}
+</style>
+$GODOT_HEAD_INCLUDE
+</head>
+<body>
+<canvas id="canvas">Your browser does not support the canvas tag.</canvas>
+<noscript>Your browser does not support JavaScript.</noscript>
+<div id="status">
+	<div class="load">
+		<div class="fan" id="fan"></div>
+		<svg class="word" viewBox="-60 -40 3392 1140" aria-label="Gapday"><path d="M569 562Q569 592 566 622Q563 653 554 682Q545 710 527 736Q509 761 478 780Q463 790 442 796Q422 803 400 808Q377 812 355 814Q333 815 314 814Q224 811 168 770Q113 730 84 670Q54 610 46 540Q37 469 42 405Q45 367 56 323Q66 279 86 238Q107 197 138 164Q168 131 210 114Q249 98 296 94Q342 89 388 97Q433 105 472 126Q512 147 535 182Q551 208 560 245Q569 282 563 316Q558 346 542 358Q526 369 507 366Q488 364 470 350Q453 337 447 316Q440 293 430 274Q420 254 399 241Q375 226 348 224Q322 222 298 230Q273 238 252 255Q230 272 216 294Q199 319 190 348Q181 378 177 410Q173 441 174 472Q176 504 182 533Q193 582 216 625Q225 641 240 654Q256 666 275 674Q294 681 315 683Q336 685 355 680Q382 673 399 662Q416 650 426 634Q436 618 440 599Q443 580 443 559V558Q430 558 420 558Q410 557 405 557Q383 557 362 549Q344 543 335 530Q325 519 325 503Q325 497 326 492Q326 486 327 480Q330 472 340 460Q346 455 359 452Q365 450 371 448Q377 447 385 446Q391 445 398 445Q405 445 412 445H503Q514 444 528 448Q543 451 551 458Q554 462 557 466Q560 470 562 475Q566 486 567 497Q568 503 568 510Q569 516 569 521Z M766 379Q796 364 829 358Q862 351 894 354Q927 358 957 372Q987 385 1013 410Q1039 436 1053 467Q1067 498 1073 536Q1077 562 1086 584Q1095 606 1106 628Q1116 650 1126 672Q1135 694 1141 718Q1146 741 1138 762Q1129 784 1103 789Q1088 792 1074 786Q1061 781 1050 770Q1039 760 1030 748Q1022 735 1015 724Q992 754 965 770Q938 787 900 792Q868 796 839 794Q810 792 777 783Q734 772 706 744Q679 717 664 680Q650 644 649 602Q648 560 659 519Q673 465 701 431Q729 397 766 379ZM791 496Q777 510 769 529Q761 548 760 569Q758 590 763 611Q768 632 779 648Q789 662 813 672Q837 681 863 683Q893 685 916 667Q938 649 950 622Q961 594 960 562Q959 531 943 505Q931 486 912 477Q892 468 870 468Q848 467 826 474Q805 482 791 496Z M1504 350Q1533 362 1557 384Q1581 407 1598 436Q1616 465 1626 498Q1635 532 1635 566Q1636 617 1612 662Q1587 707 1532 731Q1490 748 1446 756Q1401 765 1353 768V951Q1353 957 1352 962Q1350 967 1350 972Q1348 982 1346 990Q1343 998 1339 1007Q1335 1013 1331 1018Q1327 1023 1322 1028Q1298 1040 1272 1033Q1256 1032 1246 1023Q1237 1014 1233 1004Q1229 994 1226 981Q1225 976 1224 972Q1224 967 1224 962V405Q1224 399 1224 392Q1225 386 1226 379Q1227 367 1232 355Q1241 330 1269 321Q1297 312 1332 313Q1356 314 1382 318Q1407 322 1430 328Q1454 333 1473 339Q1492 345 1504 350ZM1506 566Q1510 538 1500 518Q1489 499 1470 486Q1451 474 1426 467Q1402 460 1378 457Q1375 456 1368 456Q1362 456 1354 456Q1354 488 1354 518Q1355 547 1354 581V648Q1377 647 1402 643Q1428 639 1450 630Q1472 621 1488 606Q1503 591 1506 566Z M2028 101Q2047 96 2062 100Q2076 103 2086 113Q2097 123 2102 138Q2108 153 2108 171Q2109 221 2108 249Q2108 277 2108 298V605Q2108 659 2108 695Q2108 731 2104 754Q2101 776 2092 787Q2084 798 2067 802Q2050 807 2022 807Q1995 807 1954 807Q1846 807 1784 756Q1721 705 1717 594Q1715 546 1729 506Q1743 466 1770 438Q1798 409 1838 394Q1879 378 1931 379H1986V200Q1986 184 1986 168Q1986 153 1989 140Q1992 126 2001 116Q2010 106 2028 101ZM1854 656Q1875 685 1930 688Q1941 689 1951 688Q1961 688 1969 686Q1978 685 1986 683V498Q1951 492 1922 490Q1894 489 1866 511Q1851 523 1843 542Q1835 560 1834 580Q1833 601 1838 621Q1843 641 1854 656Z M2306 379Q2336 364 2369 358Q2402 351 2434 354Q2467 358 2497 372Q2527 385 2553 410Q2579 436 2593 467Q2607 498 2613 536Q2617 562 2626 584Q2635 606 2646 628Q2656 650 2666 672Q2675 694 2681 718Q2686 741 2678 762Q2669 784 2643 789Q2628 792 2614 786Q2601 781 2590 770Q2579 760 2570 748Q2562 735 2555 724Q2532 754 2505 770Q2478 787 2440 792Q2408 796 2379 794Q2350 792 2317 783Q2274 772 2246 744Q2219 717 2204 680Q2190 644 2189 602Q2188 560 2199 519Q2213 465 2241 431Q2269 397 2306 379ZM2331 496Q2317 510 2309 529Q2301 548 2300 569Q2298 590 2303 611Q2308 632 2319 648Q2329 662 2353 672Q2377 681 2403 683Q2433 685 2456 667Q2478 649 2490 622Q2501 594 2500 562Q2499 531 2483 505Q2471 486 2452 477Q2432 468 2410 468Q2388 467 2366 474Q2345 482 2331 496Z M3223 354Q3232 368 3231 384Q3231 407 3223 424Q3221 429 3218 437Q3214 445 3210 454Q3207 463 3203 471Q3199 479 3197 483L3195 488Q3181 519 3168 548Q3155 577 3139 610Q3123 642 3108 672Q3094 703 3080 732Q3076 740 3073 748Q3070 755 3065 763L3017 866Q3004 892 2992 917Q2981 942 2967 967Q2964 972 2962 976Q2959 981 2957 986Q2950 998 2936 1010Q2923 1021 2908 1022Q2881 1024 2861 1006Q2849 999 2842 986Q2838 977 2838 963Q2839 957 2840 952Q2840 946 2841 941Q2843 936 2844 931Q2845 926 2847 923Q2850 915 2852 915L2925 757Q2920 746 2915 734Q2910 723 2906 714Q2893 683 2878 648Q2864 614 2849 580Q2834 545 2818 512Q2802 479 2786 449Q2780 439 2775 428Q2770 416 2767 404Q2764 393 2765 381Q2766 369 2774 357Q2782 342 2795 336Q2808 329 2822 330Q2837 330 2850 336Q2863 342 2871 352Q2888 370 2898 392Q2908 414 2917 437Q2936 477 2956 521Q2976 565 2996 607L3048 497Q3056 481 3062 466Q3069 451 3076 437Q3084 420 3092 402Q3099 384 3109 369Q3111 365 3113 362Q3115 359 3117 355Q3126 343 3133 336Q3138 332 3142 330Q3145 327 3150 326Q3157 324 3164 324Q3170 323 3176 324Q3186 327 3200 333Q3215 339 3223 354Z"/></svg>
+		<div class="bar" id="bar"><div class="fill" id="fill"></div></div>
+		<div class="meta" id="meta"></div>
+		<div class="tip" id="tip"></div>
+	</div>
+	<div id="status-notice"></div>
+</div>
+<script src="$GODOT_URL"></script>
+<script>
+const GODOT_CONFIG = $GODOT_CONFIG;
+const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
+const engine = new Engine(GODOT_CONFIG);
+
+(function () {
+	const L = (navigator.language || 'en').toLowerCase();
+	const lang = L.startsWith('ko') ? 'ko' : L.startsWith('ja') ? 'ja'
+		: (L.startsWith('zh') ? ((L.includes('tw') || L.includes('hk') || L.includes('hant')) ? 'zh_TW' : 'zh_CN') : 'en');
+	const T = {
+		en: { load: 'Shuffling the deck…', start: 'Dealing the first hand…', tip: 'Tip', err: 'Could not start the game.',
+			tips: ['Three of the same Suitling merge into a ★2.', 'The cards on your board form a poker hand.',
+				'Every 10 chips saved earn +1 interest (up to +5).', 'Win or lose streaks pay bonus chips.',
+				'Drag a Suitling onto the shop to sell it.'] },
+		ko: { load: '카드를 섞는 중…', start: '첫 패를 나누는 중…', tip: '팁', err: '게임을 시작하지 못했어요.',
+			tips: ['같은 슈틀링 셋이 모이면 ★2로 합쳐져요.', '보드 위 슈틀링의 카드로 포커 족보가 만들어져요.',
+				'모아 둔 칩 10개마다 이자 +1 (최대 +5).', '연승이나 연패가 이어지면 보너스 칩을 받아요.',
+				'슈틀링을 상점으로 끌어다 놓으면 팔 수 있어요.'] },
+		ja: { load: 'カードをシャッフル中…', start: '最初の手札を配っています…', tip: 'ヒント', err: 'ゲームを開始できませんでした。',
+			tips: ['同じスートリングが3体そろうと★2に合体。', 'ボード上のカードでポーカーの役ができる。',
+				'貯めたチップ10枚ごとに利子+1（最大+5）。', '連勝・連敗が続くとボーナスチップ。',
+				'スートリングをショップへドラッグすると売却。'] },
+		zh_CN: { load: '正在洗牌…', start: '正在发第一手牌…', tip: '提示', err: '无法启动游戏。',
+			tips: ['三个相同的花色灵会合成★2。', '棋盘上的卡牌会组成扑克牌型。',
+				'每存10枚筹码获得+1利息（最多+5）。', '连胜或连败都会获得额外筹码。',
+				'把花色灵拖到商店即可出售。'] },
+		zh_TW: { load: '正在洗牌…', start: '正在發第一手牌…', tip: '提示', err: '無法啟動遊戲。',
+			tips: ['三隻相同的花色靈會合成★2。', '棋盤上的卡牌會組成撲克牌型。',
+				'每存10枚籌碼獲得+1利息（最多+5）。', '連勝或連敗都會獲得額外籌碼。',
+				'把花色靈拖到商店即可出售。'] },
+	}[lang];
+	document.documentElement.lang = lang.replace('_', '-');
+
+	const status = document.getElementById('status');
+	const bar = document.getElementById('bar');
+	const fill = document.getElementById('fill');
+	const meta = document.getElementById('meta');
+	const tip = document.getElementById('tip');
+	const notice = document.getElementById('status-notice');
+
+	// 13장 부채꼴: 가운데(7번째)는 비어 있는 '틈새' 자리. 받은 양만큼 카드가 한 장씩 켜진다.
+	const SEASON = ['#ff6f91', '#ffb21e', '#3fbf7f', '#5b8def'];
+	const fan = document.getElementById('fan');
+	const cards = [];
+	for (let i = 0; i < 13; i++) {
+		const c = document.createElement('div');
+		c.className = 'card' + (i === 6 ? ' gap' : '');
+		c.style.transform = 'rotate(' + (-36 + i * 6) + 'deg)';
+		c.style.setProperty('--c', SEASON[i % 4]);
+		c.style.setProperty('--d', (i * 0.09) + 's');
+		fan.appendChild(c);
+		if (i !== 6) cards.push(c);
+	}
+	function setFrac(f) {
+		fill.style.width = (Math.max(0, Math.min(1, f)) * 100).toFixed(1) + '%';
+		const n = Math.round(f * cards.length);
+		cards.forEach((c, i) => c.classList.toggle('on', i < n));
+	}
+
+	let ti = Math.floor(Math.random() * T.tips.length);
+	function showTip() {
+		tip.style.opacity = 0;
+		setTimeout(() => { tip.innerHTML = '<b>' + T.tip + '</b>' + T.tips[ti]; tip.style.opacity = 1; ti = (ti + 1) % T.tips.length; }, 300);
+	}
+	showTip();
+	const tipTimer = setInterval(showTip, 4500);
+	meta.textContent = T.load;
+
+	let finished = false;
+	function busy() { bar.classList.add('busy'); meta.textContent = T.start; cards.forEach((c) => c.classList.add('on')); }
+	function done() {
+		finished = true;
+		clearInterval(tipTimer);
+		status.classList.add('done');
+		setTimeout(() => status.remove(), 600);
+	}
+	function fail(err) {
+		console.error(err);
+		finished = true;
+		clearInterval(tipTimer);
+		bar.style.display = 'none';
+		meta.textContent = '';
+		tip.style.display = 'none';
+		notice.textContent = T.err + '\n' + (err instanceof Error ? err.message : (typeof err === 'string' ? err : ''));
+		notice.style.whiteSpace = 'pre-line';
+		notice.style.display = 'block';
+	}
+
+	const missing = Engine.getMissingFeatures({ threads: GODOT_THREADS_ENABLED });
+	if (missing.length !== 0) {
+		fail('Missing browser features:\n' + missing.join('\n'));
+		return;
+	}
+	const MB = (b) => (b / 1048576).toFixed(1);
+	engine.startGame({
+		onProgress: function (current, total) {
+			if (finished) return;
+			if (current > 0 && total > 0) {
+				if (current >= total) { busy(); return; }
+				setFrac(current / total);
+				meta.textContent = T.load + '  ' + MB(current) + ' / ' + MB(total) + ' MB';
+			}
+		},
+	}).then(done, fail);
+}());
+</script>
+</body>
+</html>

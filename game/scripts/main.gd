@@ -44,6 +44,7 @@ func _ready() -> void:
 	ui_root.add_child(screens)
 	Game.screen_changed.connect(_on_screen)
 	get_viewport().size_changed.connect(_on_resized)
+	_apply_ui_scale()
 	_apply_safe_area()
 	var shot := _arg("shot")
 	if shot != "":
@@ -93,9 +94,51 @@ func _on_resized() -> void:
 	_resize_pending = true
 	await get_tree().process_frame
 	_resize_pending = false
+	_apply_ui_scale()
 	_apply_safe_area()
 	if Game.screen != "game":
 		screens.show_screen(Game.screen) # 타이틀/지도/결과는 크기에 맞춰 다시 배치
+	else:
+		hud.refresh()
+
+# ───── 폰 UI 크기 ─────
+# 1600x900 기준 레이아웃을 6인치 폰에 그대로 줄이면 글자가 1~2mm까지 작아진다.
+# 화면 짧은 변의 실제 길이(인치)로 UI 배율을 정한다: 폰 ≈1.5배(캔버스 높이 600), 큰 태블릿·PC 1배.
+var ui_scale := 1.0
+
+func _apply_ui_scale() -> void:
+	var f := _wanted_ui_scale()
+	if absf(f - ui_scale) < 0.01 and absf(get_tree().root.content_scale_factor - f) < 0.01:
+		return
+	ui_scale = f
+	get_tree().root.content_scale_factor = f
+
+func _wanted_ui_scale() -> float:
+	var forced := _arg("uiscale")
+	if forced != "":
+		return clampf(forced.to_float(), 0.75, 2.0)
+	var short_in := _short_side_inches()
+	if short_in <= 0.0:
+		return 1.0
+	# 짧은 변 2.8인치(폰) → 1.5배, 5.5인치(큰 태블릿) 이상 → 1배
+	return clampf(remap(short_in, 2.8, 5.5, 1.5, 1.0), 1.0, 1.5)
+
+## 화면 짧은 변의 대략적인 실제 길이(인치). 모르면 0(배율 1).
+func _short_side_inches() -> float:
+	if OS.has_feature("web"):
+		var js := "(function(){var c=window.matchMedia&&matchMedia('(pointer: coarse)').matches;" \
+			+ "return c?Math.min(innerWidth,innerHeight):0;})()"
+		var css = JavaScriptBridge.eval(js, true)
+		if css == null or float(css) <= 0.0:
+			return 0.0 # 마우스 기기(PC)
+		return float(css) / 150.0 # 폰·태블릿 CSS px ≈ 150/인치
+	if OS.has_feature("mobile"):
+		var dpi := DisplayServer.screen_get_dpi()
+		var sz := DisplayServer.screen_get_size()
+		if dpi <= 0:
+			return 0.0
+		return minf(sz.x, sz.y) / float(dpi)
+	return 0.0
 
 ## 안전 영역 여백(캔버스 단위): 왼·위·오른·아래. 테스트용으로 --safe=l,t,r,b (캔버스 px) 지정 가능.
 func safe_insets() -> Array[float]:

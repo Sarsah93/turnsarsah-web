@@ -14,6 +14,10 @@ func _ready() -> void:
 func _area() -> Vector2:
 	return size if size.x > 0 and size.y > 0 else get_viewport_rect().size
 
+## 폰처럼 낮은 캔버스(UI 배율을 키운 경우): 글자·카드를 조금씩 줄여 한 화면에 들어가게
+func _compact() -> bool:
+	return _area().y < 720.0
+
 func show_screen(s: String) -> void:
 	Hud.clear(self)
 	visible = s != "game"
@@ -25,10 +29,11 @@ func show_screen(s: String) -> void:
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
 	var vp := _area()
-	var logo := GapdayLogo.new(112)
+	var c := _compact()
+	var logo := GapdayLogo.new(92 if c else 112)
 	add_child(logo)
 	logo.reset_size()
-	logo.position = Vector2((vp.x - logo.size.x) / 2, 24)
+	logo.position = Vector2((vp.x - logo.size.x) / 2, 14 if c else 24)
 	# 메뉴 글자가 잔디 위에서도 잘 읽히도록 아래쪽만 살짝 어둡게
 	var shade := TextureRect.new()
 	var g := Gradient.new()
@@ -49,11 +54,13 @@ func _title() -> void:
 	add_child(shade)
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 2)
-	for item in [["BTN_START", Game.set_screen.bind("map"), 46], ["BTN_CODEX", Callable(), 30], ["BTN_SETTINGS", Callable(), 30]]:
+	for item in [["BTN_START", Game.set_screen.bind("map"), 40 if c else 46], ["BTN_CODEX", Callable(), 25 if c else 30], ["BTN_SETTINGS", Callable(), 25 if c else 30]]:
 		menu.add_child(_menu_text(tr(item[0]), item[2], item[1]))
+	if c:
+		menu.add_theme_constant_override("separation", -4)
 	add_child(menu)
 	menu.reset_size()
-	menu.position = Vector2((vp.x - menu.size.x) / 2, vp.y - menu.size.y - 56)
+	menu.position = Vector2((vp.x - menu.size.x) / 2, vp.y - menu.size.y - (18 if c else 56))
 	var lang := _lang_button()
 	add_child(lang)
 	lang.reset_size()
@@ -127,8 +134,9 @@ func _map() -> void:
 	top.add_child(Style.chip("🗺 " + tr("LBL_CHOOSE_MAP"), Style.INK, 22))
 	add_child(top)
 	# 하단: 모드 카드
+	var c := _compact()
 	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 18)
+	row.add_theme_constant_override("separation", 14 if c else 18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var modes := [["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
 		["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, false],
@@ -136,7 +144,7 @@ func _map() -> void:
 	for m in modes:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(330, 150)
+		b.custom_minimum_size = Vector2(300, 110) if c else Vector2(330, 150)
 		var col: Color = m[3]
 		b.add_theme_stylebox_override("normal", Style.box(Color.WHITE, col, 22, 5, 6))
 		b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), col, 22, 5, 6))
@@ -149,14 +157,14 @@ func _map() -> void:
 		var cv := VBoxContainer.new()
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
 		cv.offset_left = 18
-		cv.offset_top = 14
+		cv.offset_top = 8 if c else 14
 		cv.offset_right = -18
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := HBoxContainer.new()
-		h.add_child(Style.label(m[2], 40, Style.INK, 0))
-		h.add_child(Style.label(tr(m[0]), 30, Style.INK))
+		h.add_child(Style.label(m[2], 30 if c else 40, Style.INK, 0))
+		h.add_child(Style.label(tr(m[0]), 24 if c else 30, Style.INK))
 		cv.add_child(h)
-		var d := Style.label(tr(m[1]), 17, Style.INK_SOFT)
+		var d := Style.label(tr(m[1]), 15 if c else 17, Style.INK_SOFT)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(d)
 		var tg := Style.chip(tr("TAG_PLAY") if m[4] else tr("TAG_SOON"), col if m[4] else Style.INK_SOFT, 15)
@@ -169,29 +177,30 @@ func _map() -> void:
 	add_child(row)
 	row.reset_size()
 	var vs := _area()
-	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - 34)
+	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (16 if c else 34))
 
 func _result() -> void:
 	var me := Game.me()
 	var vs := _area()
+	var c := _compact()
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
 	var first: bool = me.place == 1
-	var t := Style.label(tr("MSG_FIRST") if first else tr("LBL_YOU_PLACED"), 40, Color.WHITE, 12)
+	var t := Style.label(tr("MSG_FIRST") if first else tr("LBL_YOU_PLACED"), 30 if c else 40, Color.WHITE, 12)
 	t.add_theme_color_override("font_outline_color", Style.INK)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var big := Style.label(tr("LBL_PLACE") % me.place, 120, Style.GOLD if me.place <= 4 else Color.WHITE, 24)
+	var big := Style.label(tr("LBL_PLACE") % me.place, 80 if c else 120, Style.GOLD if me.place <= 4 else Color.WHITE, 24)
 	big.add_theme_color_override("font_outline_color", Style.INK)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(big)
-	var sub := Style.label(tr("MSG_RESULT_SUB") if me.place <= 4 else tr("MSG_RESULT_SUB_LOSE"), 22, Color.WHITE, 8)
+	var sub := Style.label(tr("MSG_RESULT_SUB") if me.place <= 4 else tr("MSG_RESULT_SUB_LOSE"), 17 if c else 22, Color.WHITE, 8)
 	sub.add_theme_color_override("font_outline_color", Style.INK)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
 	add_child(v)
 	v.reset_size()
-	v.position = Vector2((vs.x - v.size.x) / 2, 20)
+	v.position = Vector2((vs.x - v.size.x) / 2, 8 if c else 20)
 	# 좌측: 순위표
 	var board := Style.panel()
 	var bv := VBoxContainer.new()
@@ -200,12 +209,14 @@ func _result() -> void:
 	ps.sort_custom(func(a, b): return a.place < b.place)
 	for p in ps:
 		var r := HBoxContainer.new()
-		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 16, Style.INK))
-		r.add_child(Style.chip(p.icon, Color.html(p.color), 18))
-		r.add_child(Style.label(tr(p.name_key), 20, Style.PINK if p.human else Style.INK))
+		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 14 if c else 16, Style.INK))
+		r.add_child(Style.chip(p.icon, Color.html(p.color), 15 if c else 18))
+		r.add_child(Style.label(tr(p.name_key), 16 if c else 20, Style.PINK if p.human else Style.INK))
 		bv.add_child(r)
 	board.add_child(bv)
-	board.position = Vector2(24, 200)
+	if c:
+		bv.add_theme_constant_override("separation", 2)
+	board.position = Vector2(24, 140 if c else 200)
 	add_child(board)
 	# 우측: 최종 라인업
 	var lu := Style.panel()
@@ -220,14 +231,14 @@ func _result() -> void:
 		# 칸 폭을 고정하고 별·이름을 두 줄로 → 긴 이름끼리 붙어 보이던 문제
 		var cell := VBoxContainer.new()
 		cell.add_theme_constant_override("separation", -2)
-		cell.custom_minimum_size.x = 104
-		cell.add_child(Hud.thumb(b.unit.def, 72))
+		cell.custom_minimum_size.x = 90 if c else 104
+		cell.add_child(Hud.thumb(b.unit.def, 52 if c else 72))
 		var stars := Style.label("★".repeat(b.unit.star), 13, Style.GOLD.darkened(0.15))
 		stars.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cell.add_child(stars)
-		var nm := Style.label(Defs.unit_name(b.unit.def), 14, Style.INK)
+		var nm := Style.label(Defs.unit_name(b.unit.def), 13 if c else 14, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		nm.custom_minimum_size.x = 104
+		nm.custom_minimum_size.x = 90 if c else 104
 		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		cell.add_child(nm)
 		grid.add_child(cell)
@@ -240,16 +251,16 @@ func _result() -> void:
 	lu.add_child(lv)
 	add_child(lu)
 	lu.reset_size()
-	lu.position = Vector2(vs.x - lu.size.x - 24, 200)
+	lu.position = Vector2(vs.x - lu.size.x - 24, 140 if c else 200)
 	# 하단 버튼
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var again := Style.button("🔁 " + tr("BTN_AGAIN"), Style.PINK, 30, func(): Game.new_game())
-	again.custom_minimum_size = Vector2(280, 76)
+	var again := Style.button("🔁 " + tr("BTN_AGAIN"), Style.PINK, 24 if c else 30, func(): Game.new_game())
+	again.custom_minimum_size = Vector2(230, 56) if c else Vector2(280, 76)
 	row.add_child(again)
-	var home := Style.button("🏠 " + tr("BTN_TITLE"), Style.PAPER, 30, Game.set_screen.bind("title"))
-	home.custom_minimum_size = Vector2(220, 76)
+	var home := Style.button("🏠 " + tr("BTN_TITLE"), Style.PAPER, 24 if c else 30, Game.set_screen.bind("title"))
+	home.custom_minimum_size = Vector2(180, 56) if c else Vector2(220, 76)
 	row.add_child(home)
 	add_child(row)
 	row.reset_size()
-	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - 34)
+	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (18 if c else 34))

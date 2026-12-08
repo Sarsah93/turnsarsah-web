@@ -2,8 +2,15 @@
 class_name Hud
 extends Control
 
-const SHOP_H := 176.0
+const SHOP_H := 176.0      # 기본(PC·태블릿) 상점 높이
 const SIDE_W := 268.0
+const SHOP_H_COMPACT := 132.0
+const SIDE_W_COMPACT := 228.0
+
+## 폰처럼 화면 높이가 낮은 캔버스(UI 배율을 키운 경우)에서 쓰는 촘촘한 배치
+var compact := false
+var shop_h := SHOP_H
+var side_w := SIDE_W
 
 var world: World
 var tracker: PanelContainer
@@ -65,7 +72,6 @@ func _build_static() -> void:
 	# 좌측: 시너지 + 족보
 	left_col = VBoxContainer.new()
 	left_col.position = Vector2(14, 12)
-	left_col.custom_minimum_size.x = SIDE_W
 	left_col.add_theme_constant_override("separation", 10)
 	add_child(left_col)
 	hand_panel = Style.panel()
@@ -86,7 +92,6 @@ func _build_static() -> void:
 	# 하단 상점
 	shop = Style.panel(Color("#fff7ec"), 24)
 	shop.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
-	shop.offset_top = -SHOP_H - 10
 	shop.offset_bottom = -10
 	shop.offset_left = 14
 	shop.offset_right = -14
@@ -94,14 +99,12 @@ func _build_static() -> void:
 	sell_hint = Style.label("", 28, Color.WHITE, 8)
 	sell_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	sell_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	sell_hint.position.y = -SHOP_H - 60
 	sell_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sell_hint.visible = false
 	add_child(sell_hint)
 
 	inventory = HBoxContainer.new()
 	inventory.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
-	inventory.position = Vector2(18, -SHOP_H - 74)
 	add_child(inventory)
 
 	unit_info = Style.panel()
@@ -115,7 +118,6 @@ func _build_static() -> void:
 	draft_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER_BOTTOM)
 	draft_hint.grow_horizontal = Control.GROW_DIRECTION_BOTH
 	draft_hint.grow_vertical = Control.GROW_DIRECTION_BEGIN
-	draft_hint.position.y = -SHOP_H - 90
 	add_child(draft_hint)
 
 	modal = Control.new()
@@ -215,9 +217,27 @@ static func title(text: String, size := 18) -> Label:
 	return Style.label(text, size, Style.INK_SOFT)
 
 # ───────────────────────── 갱신 ─────────────────────────
+## 화면 높이에 따라 기본/촘촘한 배치를 고르고, 높이에 묶인 위치들을 다시 잡는다
+func _layout() -> void:
+	compact = size.y < 760.0 or size.x < 1440.0 # 상점 기본 폭(≈1410)이 안 들어가도 촘촘하게
+	shop_h = SHOP_H_COMPACT if compact else SHOP_H
+	side_w = SIDE_W_COMPACT if compact else SIDE_W
+	left_col.custom_minimum_size.x = side_w
+	left_col.size.x = side_w
+	left_col.add_theme_constant_override("separation", 6 if compact else 10)
+	shop.offset_top = -shop_h - 10
+	sell_hint.offset_top = -shop_h - 60
+	sell_hint.offset_bottom = -shop_h - 60
+	inventory.position = Vector2(18, size.y - shop_h - (62 if compact else 74))
+	var pw := 196.0 if compact else 236.0
+	players_panel.offset_left = -14 - pw
+	players_panel.custom_minimum_size.x = pw
+	unit_info.custom_minimum_size.x = 300 if compact else 330
+
 func refresh() -> void:
 	if Game.players.is_empty() or Game.screen != "game":
 		return
+	_layout()
 	_build_tracker()
 	_build_combat_bar()
 	_build_traits()
@@ -320,9 +340,9 @@ func _build_combat_bar() -> void:
 func _build_traits() -> void:
 	clear(traits_panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 4)
+	v.add_theme_constant_override("separation", 2 if compact else 4)
 	traits_panel.add_child(v)
-	v.add_child(title(tr("LBL_TRAITS")))
+	v.add_child(title(tr("LBL_TRAITS"), 15 if compact else 18))
 	var me := Game.me()
 	var placed: Array = me.board
 	if Game.combat != null:
@@ -331,34 +351,38 @@ func _build_traits() -> void:
 	if traits.is_empty():
 		var e := Style.label(tr("LBL_NO_TRAITS"), 16, Style.INK_SOFT)
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		e.custom_minimum_size.x = SIDE_W - 30
+		e.custom_minimum_size.x = side_w - 30
 		v.add_child(e)
 		return
-	for t in traits.slice(0, 7):
+	var max_rows := 6 if compact else 7
+	for t in traits.slice(0, max_rows):
 		var td: Dictionary = Defs.trait_def(t.id)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		var on: bool = t.level > 0
-		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 18)
-		ic.custom_minimum_size = Vector2(36, 32)
+		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 15 if compact else 18)
+		ic.custom_minimum_size = Vector2(30, 27) if compact else Vector2(36, 32)
 		row.add_child(ic)
-		var nm := Style.label(tr("TRAIT_" + t.id), 18, Style.INK if on else Style.INK_SOFT)
+		var nm := Style.label(tr("TRAIT_" + t.id), 15 if compact else 18, Style.INK if on else Style.INK_SOFT)
+		nm.clip_text = true
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(nm)
 		var cnt := HBoxContainer.new()
 		cnt.add_theme_constant_override("separation", 2)
 		for th in Defs.TRAIT_THRESHOLDS:
 			var hit: bool = t.count >= th
-			cnt.add_child(Style.label(str(th), 16, Style.INK if hit else Color("#c9bfd6")))
+			cnt.add_child(Style.label(str(th), 13 if compact else 16, Style.INK if hit else Color("#c9bfd6")))
 			if th != 6:
-				cnt.add_child(Style.label("›", 14, Color("#c9bfd6")))
+				cnt.add_child(Style.label("›", 12 if compact else 14, Color("#c9bfd6")))
 		row.add_child(cnt)
-		var count_chip := Style.chip(str(t.count), Style.INK if on else Color("#b3a8c2"), 14)
+		var count_chip := Style.chip(str(t.count), Style.INK if on else Color("#b3a8c2"), 12 if compact else 14)
 		row.add_child(count_chip)
 		var id: String = t.id
 		row.mouse_entered.connect(_show_trait_tip.bind(id, t.level))
 		row.mouse_exited.connect(_hide_tip)
 		v.add_child(row)
+	if traits.size() > max_rows:
+		v.add_child(Style.label("+%d" % (traits.size() - max_rows), 14, Style.INK_SOFT))
 
 func _show_trait_tip(id: String, level: int) -> void:
 	clear(tooltip)
@@ -388,27 +412,39 @@ func pin_trait_tip(id: String) -> void:
 	_show_trait_tip(id, lv)
 	_tip_pinned = true
 	await get_tree().process_frame
-	tooltip.position = Vector2(left_col.position.x + SIDE_W + 26, traits_panel.global_position.y - global_position.y + 40)
+	tooltip.position = Vector2(left_col.position.x + side_w + 26, traits_panel.global_position.y - global_position.y + 40)
 
 func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 	var v := VBoxContainer.new()
-	v.add_child(title(heading))
 	var col := Color.html(Defs.HAND_BONUS[hand.type].color)
 	var cards: Array = hand.cards
-	v.add_child(Style.label(tr("HAND_" + hand.type) if not cards.is_empty() else "—", 26, col.darkened(0.15), 0))
+	var name := tr("HAND_" + hand.type) if not cards.is_empty() else "—"
+	if compact:
+		# 촘촘: 제목과 족보 이름을 한 줄에
+		v.add_theme_constant_override("separation", 2)
+		var hr := HBoxContainer.new()
+		hr.add_child(title(heading, 15))
+		var hn := Style.label(name, 19, col.darkened(0.15), 0)
+		hn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		hn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+		hr.add_child(hn)
+		v.add_child(hr)
+	else:
+		v.add_child(title(heading))
+		v.add_child(Style.label(name, 26, col.darkened(0.15), 0))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	for c in cards:
-		row.add_child(mini_card(c.rank, "W" if c.wild else c.suit, false, c.wild))
+		row.add_child(mini_card(c.rank, "W" if c.wild else c.suit, compact, c.wild))
 	for i in maxi(0, 5 - cards.size()):
 		var g := PanelContainer.new()
 		g.add_theme_stylebox_override("panel", Style.box(Color(1, 1, 1, 0.3), Color("#d9cfe3"), 8, 2, 0))
-		g.custom_minimum_size = Vector2(40, 54)
+		g.custom_minimum_size = Vector2(30, 40) if compact else Vector2(40, 54)
 		row.add_child(g)
 	v.add_child(row)
-	var d := Style.label(tr("HAND_" + hand.type + "_DESC") if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 15, Style.INK_SOFT)
+	var d := Style.label(tr("HAND_" + hand.type + "_DESC") if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 13 if compact else 15, Style.INK_SOFT)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = SIDE_W - 30
+	d.custom_minimum_size.x = side_w - 30
 	v.add_child(d)
 	return v
 
@@ -427,7 +463,7 @@ func _build_hand() -> void:
 func _build_players() -> void:
 	clear(players_panel)
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 3)
+	v.add_theme_constant_override("separation", 1 if compact else 3)
 	players_panel.add_child(v)
 	var ps: Array = Game.players.duplicate()
 	ps.sort_custom(func(a, b): return (a.alive and not b.alive) or (a.alive == b.alive and a.hp > b.hp))
@@ -443,8 +479,8 @@ func _build_players() -> void:
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var av := Style.chip(p.icon, Color.html(p.color), 19)
-		av.custom_minimum_size = Vector2(38, 32)
+		var av := Style.chip(p.icon, Color.html(p.color), 16 if compact else 19)
+		av.custom_minimum_size = Vector2(32, 27) if compact else Vector2(38, 32)
 		row.add_child(av)
 		var info := VBoxContainer.new()
 		info.add_theme_constant_override("separation", 0)
@@ -452,17 +488,17 @@ func _build_players() -> void:
 		# 1줄: 이름(+VS) ……… 체력 숫자 / 2줄: 체력 바 (줄 높이를 아껴 8명이 한 패널에 들어가게)
 		var nm := HBoxContainer.new()
 		nm.add_theme_constant_override("separation", 4)
-		var nl := Style.label(tr(p.name_key), 16, Style.INK if p.alive else Style.INK_SOFT)
+		var nl := Style.label(tr(p.name_key), 14 if compact else 16, Style.INK if p.alive else Style.INK_SOFT)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
 		nm.add_child(nl)
 		if Game.opponent is int and Game.opponent == p.idx:
 			nm.add_child(Style.chip("VS", Style.RED, 13))
-		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 15, Style.INK if p.alive else Style.INK_SOFT)
+		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 13 if compact else 15, Style.INK if p.alive else Style.INK_SOFT)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		nm.add_child(n)
 		info.add_child(nm)
-		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if p.human else Color("#7ad1a8"), 140, 10)
+		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if p.human else Color("#7ad1a8"), 120 if compact else 140, 8 if compact else 10)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(b)
 		row.add_child(info)
@@ -489,30 +525,30 @@ func _build_shop() -> void:
 	shop.add_child(h)
 	# 왼쪽: 레벨/경험치 + 버튼
 	var left := VBoxContainer.new()
-	left.custom_minimum_size.x = 190
+	left.custom_minimum_size.x = 150 if compact else 190
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
-	left.add_theme_constant_override("separation", 8)
+	left.add_theme_constant_override("separation", 4 if compact else 8)
 	var lv := HBoxContainer.new()
-	lv.add_child(Style.label(tr("LBL_LEVEL") % me.level, 26, Style.INK))
+	lv.add_child(Style.label(tr("LBL_LEVEL") % me.level, 21 if compact else 26, Style.INK))
 	var maxed: bool = me.level >= Defs.MAX_LEVEL
 	var need: int = Defs.XP_TO_NEXT[me.level]
-	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, 100, 18, "MAX" if maxed else "%d/%d" % [me.xp, need]))
+	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, 70 if compact else 100, 16 if compact else 18, "MAX" if maxed else "%d/%d" % [me.xp, need]))
 	left.add_child(lv)
-	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 18, Game.buy_xp)
+	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 16 if compact else 18, Game.buy_xp)
 	xb.disabled = me.gold < Defs.XP_COST or maxed
 	xb.tooltip_text = "F"
-	xb.custom_minimum_size.y = 44
+	xb.custom_minimum_size.y = 38 if compact else 44
 	left.add_child(xb)
-	var rb := Style.button("%s  🪙%d" % [tr("BTN_REROLL"), Defs.REROLL_COST], Color("#ffe6f1"), 18, Game.reroll)
+	var rb := Style.button("%s  🪙%d" % [tr("BTN_REROLL"), Defs.REROLL_COST], Color("#ffe6f1"), 16 if compact else 18, Game.reroll)
 	rb.disabled = me.gold < Defs.REROLL_COST
 	rb.tooltip_text = "D"
-	rb.custom_minimum_size.y = 44
+	rb.custom_minimum_size.y = 38 if compact else 44
 	left.add_child(rb)
 	h.add_child(left)
 	shop_left = left
 	# 가운데: 카드 5장
 	var cards := HBoxContainer.new()
-	cards.add_theme_constant_override("separation", 10)
+	cards.add_theme_constant_override("separation", 8 if compact else 10)
 	cards.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	cards.alignment = BoxContainer.ALIGNMENT_CENTER
 	for i in me.shop.size():
@@ -521,14 +557,14 @@ func _build_shop() -> void:
 	shop_cards = cards
 	# 오른쪽: 골드·잠금·연승
 	var right := VBoxContainer.new()
-	right.custom_minimum_size.x = 150
+	right.custom_minimum_size.x = 112 if compact else 150
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	var g := HBoxContainer.new()
-	g.add_child(Style.label("🪙", 30, Style.GOLD))
-	g.add_child(Style.label(str(me.gold), 40, Style.INK, 0))
+	g.add_child(Style.label("🪙", 24 if compact else 30, Style.GOLD))
+	g.add_child(Style.label(str(me.gold), 32 if compact else 40, Style.INK, 0))
 	right.add_child(g)
-	right.add_child(Style.label(tr("LBL_INTEREST") % mini(5, int(me.gold / 10)), 15, Style.INK_SOFT))
-	var lk := Style.button(("🔒 " + tr("BTN_UNLOCK")) if me.locked else ("🔓 " + tr("BTN_LOCK")), Style.GOLD if me.locked else Style.PAPER, 16, Game.toggle_lock)
+	right.add_child(Style.label(tr("LBL_INTEREST") % mini(5, int(me.gold / 10)), 13 if compact else 15, Style.INK_SOFT))
+	var lk := Style.button(("🔒 " + tr("BTN_UNLOCK")) if me.locked else ("🔓 " + tr("BTN_LOCK")), Style.GOLD if me.locked else Style.PAPER, 14 if compact else 16, Game.toggle_lock)
 	right.add_child(lk)
 	var st: int = me.streak
 	if st > 1:
@@ -543,13 +579,15 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	if id == null:
 		var e := PanelContainer.new()
 		e.add_theme_stylebox_override("panel", Style.box(Color(1, 1, 1, 0.35), Color("#e0d6e8"), 16, 2, 0))
-		e.custom_minimum_size = Vector2(196, 150)
+		e.custom_minimum_size = Vector2(148, 110) if compact else Vector2(196, 150)
 		return e
 	var d: Dictionary = Defs.unit(id)
 	var cc := Color.html(Defs.COST_COLOR[d.cost])
 	var b := Button.new()
 	b.focus_mode = Control.FOCUS_NONE
-	b.custom_minimum_size = Vector2(196, 150)
+	# 촘촘 배치에서는 카드 전체를 비율대로 줄인다(기준 196x150)
+	var k := 0.755 if compact else 1.0
+	b.custom_minimum_size = Vector2(196, 150) * k
 	var sb := Style.box(Color.WHITE, cc, 16, 4, 4)
 	sb.set_content_margin_all(0)
 	b.add_theme_stylebox_override("normal", sb)
@@ -568,31 +606,35 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	ps.corner_radius_bottom_right = 0
 	port.add_theme_stylebox_override("panel", ps)
 	port.position = Vector2(4, 4)
-	port.size = Vector2(188, 100)
+	port.size = Vector2(188 * k, 100 * k - (2 if compact else 0))
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(port)
-	var th := thumb(id, 112)
-	th.position = Vector2(40, -8)
-	th.size = Vector2(112, 112)
+	var th := thumb(id, int(112 * k))
+	th.position = Vector2(40, -8) * k
+	th.size = Vector2(112, 112) * k
 	port.add_child(th)
 	var mc := mini_card(d.rank, d.suit, true)
-	mc.position = Vector2(6, 6)
+	mc.position = Vector2(5, 5)
+	if compact:
+		mc.scale = Vector2(0.8, 0.8)
 	port.add_child(mc)
 	var owned := _owned(me, id)
 	if owned > 0:
 		var oc := Style.chip(tr("LBL_MERGE") if owned >= 2 else tr("LBL_OWNED") % owned, Style.GOLD if owned >= 2 else Style.INK, 13)
-		oc.position = Vector2(110, 6)
+		oc.position = Vector2(110, 6) * k
 		port.add_child(oc)
-	var nm := Style.label(Defs.unit_name(id), 19, Style.INK)
-	nm.position = Vector2(10, 106)
-	nm.size = Vector2(130, 26)
+	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
+	nm.position = Vector2(8, 104 * k)
+	nm.size = Vector2(130 * k - 2, 26 * k)
 	nm.clip_text = true
 	b.add_child(nm)
-	var tags := Style.label("%s %s" % [Defs.SUIT_GLYPH[d.suit], tr("SECTOR_" + d.sector)], 13, Style.INK_SOFT)
-	tags.position = Vector2(10, 128)
+	var tags := Style.label("%s %s" % [Defs.SUIT_GLYPH[d.suit], tr("SECTOR_" + d.sector)], 11 if compact else 13, Style.INK_SOFT)
+	tags.position = Vector2(8, 127 * k)
+	tags.size = Vector2(180 * k, 16)
+	tags.clip_text = true
 	b.add_child(tags)
-	var cost := Style.chip("🪙%d" % d.cost, cc, 17)
-	cost.position = Vector2(140, 112)
+	var cost := Style.chip("🪙%d" % d.cost, cc, 14 if compact else 17)
+	cost.position = Vector2(140, 112) * k
 	b.add_child(cost)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
@@ -611,10 +653,10 @@ func _build_inventory() -> void:
 	if me.items.is_empty():
 		_pending_item = -1
 		return
-	inventory.add_child(Style.chip(tr("LBL_LOOT"), Style.INK, 16))
+	inventory.add_child(Style.chip(tr("LBL_LOOT"), Style.INK, 14 if compact else 16))
 	for i in me.items.size():
 		var it: Dictionary = Defs.item_def(me.items[i])
-		var b := Style.button(it.icon, Style.GOLD if _pending_item == i else Style.PAPER, 22, _toggle_item.bind(i))
+		var b := Style.button(it.icon, Style.GOLD if _pending_item == i else Style.PAPER, 18 if compact else 22, _toggle_item.bind(i))
 		b.tooltip_text = "%s: %s" % [tr("ITEM_" + it.id), tr("ITEM_" + it.id + "_DESC")]
 		inventory.add_child(b)
 	if _pending_item >= 0:
@@ -655,7 +697,7 @@ func _build_unit_info() -> void:
 	var head := HBoxContainer.new()
 	var portrait := PanelContainer.new()
 	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky), Color.html(Defs.COST_COLOR[d.cost]), 14, 3, 0))
-	portrait.add_child(thumb(u.def, 76))
+	portrait.add_child(thumb(u.def, 60 if compact else 76))
 	head.add_child(portrait)
 	var hv := VBoxContainer.new()
 	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -721,7 +763,7 @@ func _build_unit_info() -> void:
 		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
 	unit_info.reset_size()
 	var ux := size.x - unit_info.size.x - 14
-	var uy := size.y - SHOP_H - 24 - unit_info.size.y
+	var uy := size.y - shop_h - 24 - unit_info.size.y
 	var pb := players_panel.position.y + players_panel.size.y + 8
 	if uy < pb: # 플레이어 목록과 겹치면 목록 왼쪽으로 비켜 선다(작은 화면·긴 설명)
 		ux = players_panel.position.x - unit_info.size.x - 10
@@ -745,10 +787,10 @@ func _build_modal() -> void:
 	v.add_theme_constant_override("separation", 14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(v)
-	var t := Style.label("🛕 " + tr("LBL_PICK_AUGMENT"), 40, Color.WHITE, 10)
+	var t := Style.label("🛕 " + tr("LBL_PICK_AUGMENT"), 30 if compact else 40, Color.WHITE, 10)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var st := Style.label(tr("LBL_AUG_SUB") % Game.stage, 20, Color.WHITE, 6)
+	var st := Style.label(tr("LBL_AUG_SUB") % Game.stage, 16 if compact else 20, Color.WHITE, 6)
 	st.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(st)
 	var row := HBoxContainer.new()
@@ -759,7 +801,7 @@ func _build_modal() -> void:
 		var a: Dictionary = Defs.augment_def(id)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(280, 320)
+		b.custom_minimum_size = Vector2(250, 250) if compact else Vector2(280, 320)
 		var sb := Style.box(Color.WHITE, tier_col[a.tier].darkened(0.25), 24, 5, 6)
 		b.add_theme_stylebox_override("normal", sb)
 		var hv := sb.duplicate() as StyleBoxFlat
@@ -779,14 +821,14 @@ func _build_modal() -> void:
 		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
 		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(tc)
-		var icon := Style.label(a.icon, 72, Style.INK, 0)
+		var icon := Style.label(a.icon, 52 if compact else 72, Style.INK, 0)
 		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		cv.add_child(icon)
-		var nm := Style.label(tr("AUG_" + id), 26, Style.INK)
+		var nm := Style.label(tr("AUG_" + id), 22 if compact else 26, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(nm)
-		var ds := Style.label(tr("AUG_" + id + "_DESC"), 17, Style.INK_SOFT)
+		var ds := Style.label(tr("AUG_" + id + "_DESC"), 15 if compact else 17, Style.INK_SOFT)
 		ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(ds)
@@ -800,7 +842,7 @@ func _build_draft_hint() -> void:
 	if not draft_hint.visible:
 		return
 	var v := VBoxContainer.new()
-	var t := Style.label("🎁 " + tr("ROUND_DRAFT") + " — " + tr("LBL_DRAFT_HINT"), 22, Style.INK)
+	var t := Style.label("🎁 " + tr("ROUND_DRAFT") + " — " + tr("LBL_DRAFT_HINT"), 17 if compact else 22, Style.INK)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var row := HBoxContainer.new()
@@ -813,8 +855,8 @@ func _build_draft_hint() -> void:
 		cell.add_theme_stylebox_override("panel", Style.box(Color.WHITE if by == null else Color("#e8e0ee"), bc, 12, 3, 0))
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
-		cv.add_child(thumb(d.def, 54))
-		cv.add_child(Style.label(Defs.item_def(d.item).icon + (" " + Game.players[by].icon if by != null else ""), 15, Style.INK))
+		cv.add_child(thumb(d.def, 42 if compact else 54))
+		cv.add_child(Style.label(Defs.item_def(d.item).icon + (" " + Game.players[by].icon if by != null else ""), 13 if compact else 15, Style.INK))
 		cell.add_child(cv)
 		if by != null:
 			cell.modulate.a = 0.6
@@ -822,7 +864,7 @@ func _build_draft_hint() -> void:
 	v.add_child(row)
 	draft_hint.add_child(v)
 	draft_hint.reset_size()
-	draft_hint.position = Vector2((size.x - draft_hint.size.x) / 2, size.y - SHOP_H - 30 - draft_hint.size.y)
+	draft_hint.position = Vector2((size.x - draft_hint.size.x) / 2, size.y - shop_h - 24 - draft_hint.size.y)
 
 # ───────────────────────── 배너 ─────────────────────────
 func show_banner(b: Dictionary) -> void:

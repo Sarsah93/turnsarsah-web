@@ -291,7 +291,7 @@ func _place_bubble() -> void:
 	var p := Vector2((vs.x - bs.x) / 2, vs.y * 0.16)
 	if not _dim and _hole.size.x == 0:
 		# 막 없이 띄우는 말(전투 중 등): 화면 가운데 위 배너를 가리지 않게 왼쪽 아래, 상점 위
-		p = Vector2(16, vs.y - Hud.SHOP_H - bs.y - 40)
+		p = Vector2(16, vs.y - hud.shop_h - bs.y - 40)
 	elif _hole.size.x > 0:
 		var cx := clampf(_hole.get_center().x - bs.x / 2, 16, vs.x - bs.x - 16)
 		if _hole.position.y > bs.y + 40:
