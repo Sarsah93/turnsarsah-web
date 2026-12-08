@@ -3,6 +3,8 @@ class_name Screens
 extends Control
 
 signal locale_requested(loc: String)
+signal settings_requested
+signal codex_requested
 
 const LOCALES := [["en", "EN"], ["ko", "한국어"], ["ja", "日本語"], ["zh_CN", "简体"], ["zh_TW", "繁體"]]
 
@@ -54,7 +56,7 @@ func _title() -> void:
 	add_child(shade)
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 2)
-	for item in [["BTN_START", Game.set_screen.bind("map"), 40 if c else 46], ["BTN_CODEX", Callable(), 25 if c else 30], ["BTN_SETTINGS", Callable(), 25 if c else 30]]:
+	for item in [["BTN_START", Game.set_screen.bind("map"), 40 if c else 46], ["BTN_CODEX", func(): codex_requested.emit(), 25 if c else 30], ["BTN_SETTINGS", func(): settings_requested.emit(), 25 if c else 30]]:
 		menu.add_child(_menu_text(tr(item[0]), item[2], item[1]))
 	if c:
 		menu.add_theme_constant_override("separation", -4)

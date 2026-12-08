@@ -130,6 +130,13 @@ static func apply(id: String, main: Node) -> void:
 				P(U("orc_assassin", 2), 5, 1), P(U("bat", 3), 0, 2), P(U("wild_bot", 2), 3, 3), P(U("basilisk", 2), 6, 2),
 			]
 			Game.set_screen("result")
+		"12": # 설정 창
+			Game.set_screen("title")
+			await main.get_tree().process_frame
+			main.options.open_settings()
+		"13": # 일시정지 창
+			base_state(3, 2)
+			main.options.open_pause()
 		"11": # 아이템 합치기: 이슬 방울 두 개 → 이슬 방울+ (UP 딱지), 행운 칩 들고 장착 대기
 			base_state(3, 2)
 			Game._gain_item(Game.me(), "tear")

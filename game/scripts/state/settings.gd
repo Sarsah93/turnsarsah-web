@@ -1,0 +1,125 @@
+# 설정: 저장(user://gapday.cfg 의 [settings] 구역)·적용·오디오 버스·진동·백그라운드 음소거·저사양 모드
+# 자동 로드(Settings). 값이 바뀌면 changed 신호 → 화면/오디오가 다시 맞춘다.
+extends Node
+
+signal changed
+
+const CFG_PATH := "user://gapday.cfg"
+const BUSES := ["BGM", "SFX", "Voice"]
+
+# 기본값 (키 = 저장 이름)
+const DEFAULTS := {
+	"vol_master": 0.8,
+	"vol_bgm": 0.6,
+	"vol_sfx": 0.8,
+	"vol_voice": 0.7,
+	"vibration": true,
+	"fx_reduced": false,     # 연출 줄이기: 화면 흔들림·멈춤·확대 끔
+	"fps": 0,                # 0 = 자동(화면 주사율에 맞춘 최대, 수직동기), 60, 30
+	"low_end": false,        # 저사양: 그림자·안티에일리어싱 끔, 3D 해상도 낮춤, 30fps
+	"colorblind": false,     # 색약 모드: 색 대신 모양·명암으로 구분되는 팔레트
+	"dmg_meter": true,       # 전투 중 피해량 막대
+	"speed": 1.0,            # 기본 전투 속도
+	"lang": "",              # "" = 기기 언어
+}
+
+var values := {}
+var _bg_muted := false
+
+func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	_ensure_buses()
+	load_cfg()
+	apply()
+
+func _ensure_buses() -> void:
+	for b in BUSES:
+		if AudioServer.get_bus_index(b) == -1:
+			AudioServer.add_bus()
+			var i := AudioServer.bus_count - 1
+			AudioServer.set_bus_name(i, b)
+			AudioServer.set_bus_send(i, "Master")
+
+func load_cfg() -> void:
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	values = {}
+	for k in DEFAULTS:
+		values[k] = c.get_value("settings", k, DEFAULTS[k])
+
+func save_cfg() -> void:
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	for k in values:
+		c.set_value("settings", k, values[k])
+	c.save(CFG_PATH)
+
+func get_v(k: String) -> Variant:
+	return values.get(k, DEFAULTS.get(k))
+
+func set_v(k: String, v: Variant) -> void:
+	if values.get(k) == v:
+		return
+	values[k] = v
+	save_cfg()
+	apply()
+	changed.emit()
+
+func apply() -> void:
+	_set_vol("Master", float(get_v("vol_master")))
+	_set_vol("BGM", float(get_v("vol_bgm")))
+	_set_vol("SFX", float(get_v("vol_sfx")))
+	_set_vol("Voice", float(get_v("vol_voice")))
+	var fps: int = int(get_v("fps"))
+	if bool(get_v("low_end")) and (fps == 0 or fps > 30):
+		fps = 30
+	Engine.max_fps = fps
+	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED)
+	var vp := get_viewport()
+	if vp:
+		var low: bool = get_v("low_end")
+		vp.msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+		vp.scaling_3d_scale = 0.75 if low else 1.0
+		vp.positional_shadow_atlas_size = 0 if low else 2048
+
+func _set_vol(bus: String, v: float) -> void:
+	var i := AudioServer.get_bus_index(bus)
+	if i < 0:
+		return
+	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
+	AudioServer.set_bus_mute(i, v <= 0.001 or (bus == "Master" and _bg_muted))
+
+## 짧은 진동 (휴대폰에서만, 설정에서 끌 수 있음)
+func vibrate(ms: int) -> void:
+	if not bool(get_v("vibration")):
+		return
+	if OS.has_feature("mobile") or OS.has_feature("web_android") or OS.has_feature("web_ios"):
+		Input.vibrate_handheld(ms)
+
+func fx_full() -> bool:
+	return not bool(get_v("fx_reduced"))
+
+func low_end() -> bool:
+	return bool(get_v("low_end"))
+
+func colorblind() -> bool:
+	return bool(get_v("colorblind"))
+
+# 앱이 뒤로 가면(다른 앱·홈·화면 꺼짐) 소리를 끄고, 돌아오면 다시 켠다
+func _notification(what: int) -> void:
+	match what:
+		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
+			_bg_muted = true
+			_set_vol("Master", float(get_v("vol_master")))
+		NOTIFICATION_APPLICATION_RESUMED, NOTIFICATION_APPLICATION_FOCUS_IN:
+			_bg_muted = false
+			_set_vol("Master", float(get_v("vol_master")))
+
+## 모든 저장 기록(설정 제외) 지우기: 튜토리얼·도감·전적
+func reset_progress() -> void:
+	var c := ConfigFile.new()
+	c.load(CFG_PATH)
+	for s in c.get_sections():
+		if s != "settings":
+			c.erase_section(s)
+	c.save(CFG_PATH)

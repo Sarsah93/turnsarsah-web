@@ -30,6 +30,7 @@ var speed := 1.0
 var seed := 1
 var rng := Rng.new(1)
 var freeze := false                  # 목업 촬영용: 시간 정지
+var paused := false                  # 일시정지 창이 열려 있음
 var combat_end_wait := -1.0
 var draft_wait := -1.0
 var _accum := 0.0
@@ -379,6 +380,23 @@ func my_hand() -> Dictionary:
 func show_banner(title: String, sub := "", color := "", kind := "info", secs := 2.2) -> void:
 	banner.emit({"title": title, "sub": sub, "color": color, "kind": kind, "secs": secs})
 
+func set_paused(p: bool) -> void:
+	if paused == p:
+		return
+	paused = p
+	changed.emit()
+
+## 판을 그만두고 타이틀로 (봇 판은 저장하지 않음)
+func quit_to_menu() -> void:
+	paused = false
+	combat = null
+	phase = "planning"
+	selected = ""
+	draft_sel = -1
+	combat_end_wait = -1.0
+	draft_wait = -1.0
+	set_screen("title")
+
 func set_screen(s: String) -> void:
 	screen = s
 	screen_changed.emit(s)
@@ -403,6 +421,8 @@ func new_game(p_seed: int = -1) -> void:
 	selected = ""
 	combat_end_wait = -1.0
 	draft_wait = -1.0
+	paused = false
+	speed = float(Settings.get_v("speed"))
 	set_screen("game")
 	_begin_round()
 
@@ -778,7 +798,7 @@ func _begin_round() -> void:
 
 # ───────────────────────── 프레임 진행 ─────────────────────────
 func _process(dt: float) -> void:
-	if screen != "game" or freeze:
+	if screen != "game" or freeze or paused:
 		return
 	advance(dt)
 

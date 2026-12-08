@@ -8,6 +8,8 @@ const SHOP_H_COMPACT := 132.0
 const SIDE_W_COMPACT := 228.0
 
 ## 폰처럼 화면 높이가 낮은 캔버스(UI 배율을 키운 경우)에서 쓰는 촘촘한 배치
+signal pause_requested
+
 var compact := false
 var shop_h := SHOP_H
 var side_w := SIDE_W
@@ -307,6 +309,10 @@ func _build_tracker() -> void:
 		tracker_box.add_child(timer_lbl)
 		fight_btn = Style.button(tr("BTN_FIGHT"), Style.PINK, 18, Game.start_combat)
 		tracker_box.add_child(fight_btn)
+	var pb := Style.button("⏸", Style.PAPER, 18, func(): pause_requested.emit())
+	pb.custom_minimum_size = Vector2(40, 36)
+	pb.tooltip_text = "Esc"
+	tracker_box.add_child(pb)
 	tracker.reset_size()
 	tracker.position.x = (size.x - tracker.get_combined_minimum_size().x) / 2
 

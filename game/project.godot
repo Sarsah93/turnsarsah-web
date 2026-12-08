@@ -15,6 +15,7 @@ config/icon="res://icon.png"
 
 [autoload]
 
+Settings="*res://scripts/state/settings.gd"
 Defs="*res://scripts/data/defs.gd"
 Game="*res://scripts/state/game.gd"
 

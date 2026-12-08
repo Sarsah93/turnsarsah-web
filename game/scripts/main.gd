@@ -7,6 +7,7 @@ var overlay: Overlay
 var hud: Hud
 var screens: Screens
 var tutorial: Tutorial
+var options: Options
 var tex: TexCache
 
 func _ready() -> void:
@@ -42,6 +43,11 @@ func _ready() -> void:
 	screens = Screens.new()
 	screens.locale_requested.connect(set_locale)
 	ui_root.add_child(screens)
+	options = Options.new()
+	options.locale_requested.connect(set_locale)
+	ui_root.add_child(options)
+	screens.settings_requested.connect(options.open_settings)
+	hud.pause_requested.connect(options.open_pause)
 	Game.screen_changed.connect(_on_screen)
 	get_viewport().size_changed.connect(_on_resized)
 	_apply_ui_scale()
@@ -67,6 +73,8 @@ func _arg(key: String) -> String:
 func _init_locale() -> void:
 	Style.korean_keep_all()
 	var want := _arg("lang")
+	if want == "" and OS.get_environment("SNAP_OUT") == "":
+		want = str(Settings.get_v("lang")) # 설정에서 고른 언어(없으면 기기 언어)
 	if want == "":
 		var os_loc := OS.get_locale()
 		if os_loc.begins_with("zh"):
@@ -79,6 +87,7 @@ func _init_locale() -> void:
 
 func set_locale(loc: String) -> void:
 	TranslationServer.set_locale(loc)
+	Settings.set_v("lang", loc)
 	ui_root.theme = Style.make_theme()
 	_on_screen(Game.screen)
 	Game.changed.emit()

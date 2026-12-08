@@ -374,3 +374,58 @@ BTN_TUT_START,Let's go!,시작!,始めよう！,开始！,開始！
 MSG_TIEBREAK,Judged by remaining HP,남은 체력으로 판정,残り体力で判定,按剩余生命判定,按剩餘生命判定
 LBL_DRAFT_TAKE,Take it,데려오기,連れていく,带走,帶走
 TUT_DRAFT_TAKE,Nice pick! Press [Take it] to confirm. Tap another Suitling to compare.,좋아! [데려오기]를 누르면 확정이야. 다른 슈틀링을 눌러 비교해 봐도 돼.,いいね！［連れていく］で決定。別のスートリングをタップして比べてもいいよ。,不错！按［带走］就确定了。也可以点别的花色灵比较一下。,不錯！按［帶走］就確定了。也可以點別的花色靈比較一下。
+PAUSE_TITLE,Paused,일시정지,一時停止,已暂停,已暫停
+BTN_RESUME,Resume,계속하기,再開,继续,繼續
+BTN_QUIT_MENU,Quit to menu,메뉴로 나가기,メニューへ戻る,返回菜单,返回選單
+BTN_YES,Yes,네,はい,是,是
+BTN_NO,No,아니요,いいえ,否,否
+MSG_QUIT_CONFIRM,Leave this match and go back to the menu? This match won't be saved.,이번 판을 그만두고 메뉴로 나갈까요? 이번 판은 저장되지 않아요.,この試合をやめてメニューに戻りますか？この試合は保存されません。,要放弃本局并返回菜单吗？本局不会保存。,要放棄本局並返回選單嗎？本局不會儲存。
+OPT_SOUND,Sound,소리,サウンド,声音,聲音
+OPT_VOL_MASTER,Master,전체,全体,总音量,總音量
+OPT_VOL_BGM,Music,배경음,BGM,音乐,音樂
+OPT_VOL_SFX,Effects,효과음,効果音,音效,音效
+OPT_VOL_VOICE,Voices,목소리,ボイス,语音,語音
+OPT_GAME,Game,게임,ゲーム,游戏,遊戲
+OPT_SPEED,Default battle speed,기본 전투 속도,基本バトル速度,默认战斗速度,預設戰鬥速度
+OPT_DMG_METER,Damage meter,피해량 표시,ダメージ表示,伤害统计,傷害統計
+OPT_VIBRATION,Vibration,진동,振動,振动,震動
+OPT_FX,Screen effects,화면 연출,画面演出,画面演出,畫面演出
+OPT_FX_FULL,Normal,보통,標準,标准,標準
+OPT_FX_REDUCED,Reduced,줄이기,控えめ,减弱,減弱
+OPT_DISPLAY,Display & performance,화면·성능,画面・パフォーマンス,画面与性能,畫面與效能
+OPT_FPS,Frame rate,프레임,フレームレート,帧率,幀率
+OPT_FPS_AUTO,Auto (max),자동(최대),自動(最大),自动(最高),自動(最高)
+OPT_LOW_END,Low-end mode,저사양 모드,軽量モード,低配模式,低配模式
+OPT_LOW_END_HINT,"No shadows, lower 3D resolution, 30 fps. Saves battery.","그림자 끄기, 3D 해상도 낮춤, 30프레임. 배터리 절약.",影なし・3D解像度ダウン・30fps。バッテリー節約。,关闭阴影、降低3D分辨率、30帧。省电。,關閉陰影、降低3D解析度、30幀。省電。
+OPT_COLORBLIND,Colorblind mode,색약 모드,色覚サポート,色弱模式,色弱模式
+OPT_COLORBLIND_HINT,"Colors that stay distinct for color vision deficiency, plus shape cues.",색이 아닌 밝기·모양으로도 구분되게 바꿔요.,色だけでなく明るさと形でも見分けられます。,改用明暗与形状也能区分的配色。,改用明暗與形狀也能區分的配色。
+OPT_ON,On,켜기,オン,开,開
+OPT_OFF,Off,끄기,オフ,关,關
+OPT_DATA,Records,기록,記録,记录,紀錄
+OPT_TUT_RESET,Replay tutorial,튜토리얼 다시 보기,チュートリアル再表示,重看教程,重看教學
+OPT_TUT_RESET_DONE,The tutorial will show again next match.,다음 판에서 튜토리얼을 다시 보여줄게요.,次の試合でチュートリアルをもう一度表示します。,下一局会再次显示教程。,下一局會再次顯示教學。
+OPT_DATA_RESET,Reset records,기록 초기화,記録リセット,重置记录,重置紀錄
+OPT_CONFIRM_RESET,"Erase codex, stats and tutorial progress? Settings are kept.",도감·전적·튜토리얼 기록을 지울까요? 설정은 그대로예요.,図鑑・戦績・チュートリアルの記録を消しますか？設定は残ります。,要清除图鉴、战绩和教程记录吗？设置会保留。,要清除圖鑑、戰績和教學紀錄嗎？設定會保留。
+OPT_RESET_DONE,Records were reset.,기록을 지웠어요.,記録を消しました。,记录已清除。,紀錄已清除。
+OPT_CREDITS,Credits,만든 사람들,クレジット,制作人员,製作人員
+CREDITS_TEXT,"Gapday
+Design & direction — Gapday Team
+Made with Godot Engine
+Fonts — Jua, Fredoka (SIL OFL)
+All music and sounds are original, synthesized for Gapday.","Gapday
+기획·디렉션 — Gapday 팀
+Godot 엔진으로 만들었어요
+글꼴 — 주아, Fredoka (SIL OFL)
+모든 음악과 효과음은 Gapday를 위해 직접 합성한 오리지널이에요.","Gapday
+企画・ディレクション — Gapday チーム
+Godot Engine で制作
+フォント — Jua, Fredoka (SIL OFL)
+音楽と効果音はすべて Gapday のために合成したオリジナルです。","Gapday
+策划与导演 — Gapday 团队
+使用 Godot 引擎制作
+字体 — Jua、Fredoka (SIL OFL)
+所有音乐与音效均为 Gapday 原创合成。","Gapday
+企劃與導演 — Gapday 團隊
+使用 Godot 引擎製作
+字型 — Jua、Fredoka (SIL OFL)
+所有音樂與音效均為 Gapday 原創合成。"

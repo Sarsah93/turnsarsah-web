@@ -75,6 +75,8 @@ func _ready() -> void:
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
 	sun.directional_shadow_max_distance = 40.0
 	add_child(sun)
+	sun.shadow_enabled = not Settings.low_end()
+	Settings.changed.connect(func(): sun.shadow_enabled = not Settings.low_end())
 	var fill := DirectionalLight3D.new()
 	fill.rotation_degrees = Vector3(-25, -140, 0)
 	fill.light_energy = 0.12
