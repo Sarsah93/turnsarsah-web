@@ -39,11 +39,13 @@ echo "▶ Xcode 프로젝트 내보내기..."
 PROJ="$BUILD_DIR/ios/turnsarsah.xcodeproj"
 [ -d "$PROJ" ] || { echo "✖ 내보내기 실패 (위 로그 확인)"; exit 1; }
 
-# 4) (선택) 시뮬레이터로 컴파일 확인
+# 4) (선택) 실기기(arm64)용 컴파일 확인 — 서명 없이.
+#    Godot의 iOS 시뮬레이터 라이브러리는 x86_64 전용이라 Apple Silicon 맥의 arm64 시뮬레이터로는 링크가 안 됩니다.
+#    그래서 실제 아이폰용(arm64) 빌드로 확인합니다.
 if [ "$2" = "--check" ]; then
   SCHEME=$(xcodebuild -list -json -project "$PROJ" | python3 -c 'import json,sys; print(json.load(sys.stdin)["project"]["schemes"][0])')
-  echo "▶ 시뮬레이터 컴파일 확인 (scheme: $SCHEME)"
-  xcodebuild -project "$PROJ" -scheme "$SCHEME" -destination 'generic/platform=iOS Simulator' \
+  echo "▶ 아이폰(arm64) 컴파일 확인, 서명 없음 (scheme: $SCHEME)"
+  xcodebuild -project "$PROJ" -scheme "$SCHEME" -destination 'generic/platform=iOS' \
     -configuration Debug CODE_SIGNING_ALLOWED=NO build | tail -20
   test "${PIPESTATUS[0]}" -eq 0
 fi

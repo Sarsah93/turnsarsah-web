@@ -1,4 +1,4 @@
-# Godot 게임: iOS Xcode 프로젝트 생성 + 시뮬레이터 컴파일 확인 (서명 없이)
+# Godot 게임: iOS Xcode 프로젝트 생성 + 아이폰(arm64) 컴파일 확인 (서명 없이)
 # 결과물(Artifacts)의 Xcode 프로젝트를 맥에서 바로 열 수도 있습니다.
 name: game-ios
 on:

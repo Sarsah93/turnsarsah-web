@@ -11,7 +11,7 @@
 | 워크플로 | 하는 일 | 결과물 받는 곳 |
 |---|---|---|
 | `game-android` | 로직 테스트 → 디버그 APK | GitHub → Actions → 실행 기록 → **Artifacts: turnsarsah-android-debug** |
-| `game-ios` | Xcode 프로젝트 생성 → 시뮬레이터 컴파일 확인 | **Artifacts: turnsarsah-ios-xcode-project** (zip) |
+| `game-ios` | Xcode 프로젝트 생성 → 아이폰(arm64)용 컴파일 확인(서명 없이) | **Artifacts: turnsarsah-ios-xcode-project** (zip) |
 
 - APK는 폰으로 옮겨 설치하면 바로 실행됩니다(설정에서 "출처를 알 수 없는 앱" 허용 필요).
 - 수동 실행: Actions 탭 → 워크플로 선택 → **Run workflow**.
