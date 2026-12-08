@@ -9,6 +9,10 @@ source "$(dirname "$0")/../godot_env.sh"
 TEAM_ID="${1:-$APPLE_TEAM_ID}"
 [ "$(uname -s)" = "Darwin" ] || { echo "✖ macOS 에서 실행하세요."; exit 1; }
 xcode-select -p >/dev/null 2>&1 || { echo "✖ Xcode가 필요합니다. App Store에서 설치 후 'sudo xcode-select -s /Applications/Xcode.app' 실행"; exit 1; }
+XV=$(xcodebuild -version 2>/dev/null | awk 'NR==1{print $2}' | cut -d. -f1)
+if [ -n "$XV" ] && [ "$XV" -lt 26 ]; then
+  echo "⚠ Xcode $XV 감지: Godot 4.7은 Xcode 26 이상(iOS 26 SDK)이 필요합니다. App Store에서 Xcode를 업데이트하세요."
+fi
 [ -n "$TEAM_ID" ] || { echo "✖ 팀 ID를 인자로 주세요: game/tools/ios/mac_setup.sh ABCDE12345"; exit 1; }
 
 # 1) Godot (macOS universal) 준비

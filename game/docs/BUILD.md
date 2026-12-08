@@ -43,7 +43,7 @@ game/tools/export_android.sh
 
 ## 2. iOS (빌린 맥에서)
 ### 맥에 필요한 것
-- **Xcode** (App Store, 무료) — 설치 후 한 번 실행해서 추가 구성요소 설치
+- **Xcode 26 이상** (App Store, 무료) — Godot 4.7은 iOS 26 SDK가 필요합니다. 설치 후 한 번 실행해서 추가 구성요소 설치. (빌린 맥의 macOS가 오래돼 Xcode 26이 안 깔리면 GitHub Actions 결과물을 쓰세요)
 - 애플 계정
   - 무료 계정: 내 아이폰에 7일짜리 테스트 설치까지 가능
   - **Apple Developer Program($99/년)**: TestFlight·App Store 출시에 필요
