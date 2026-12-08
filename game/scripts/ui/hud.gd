@@ -519,6 +519,79 @@ func _owned(me: Dictionary, def_id: String) -> int:
 			n += 1
 	return n
 
+## 이 유닛을 데려오면 보탬이 되는 시너지: 보드에 이미 있는(다른 종류) 유닛과 겹치는 특성 id, 많이 모은 순
+## (같은 종류는 시너지 수가 늘지 않으므로 합성 쪽에서 따로 강조)
+## completes_only: 데려오면 바로 2·4·6 단계가 켜지는 특성만
+func _synergy_hits(me: Dictionary, def_id: String, completes_only := false) -> Array:
+	var seen := {}
+	var counts := {}
+	var mine: Array = []
+	for b in me.board: # 시너지 패널과 같은 기준(보드 위 유닛)
+		mine.append(b.unit)
+	for u in mine:
+		if seen.has(u.def):
+			continue
+		seen[u.def] = true
+		var ud: Dictionary = Defs.unit(u.def)
+		for t in [ud.suit, ud.sector]:
+			counts[t] = counts.get(t, 0) + 1
+	if seen.has(def_id):
+		return []
+	for u in me.bench: # 대기석에 있는 같은 종류도 이미 가진 것(시너지 수가 늘지 않음)
+		if u != null and u.def == def_id:
+			return []
+	var d: Dictionary = Defs.unit(def_id)
+	var out: Array = []
+	for t in [d.suit, d.sector]:
+		if t != "W" and counts.get(t, 0) > 0 and (not completes_only or (counts[t] + 1) in Defs.TRAIT_THRESHOLDS):
+			out.append(t)
+	out.sort_custom(func(a, b): return counts[a] > counts[b])
+	return out
+
+## 보드 위(서로 다른 종류) 유닛 중 특성 t 를 가진 수
+func _trait_count(me: Dictionary, t: String) -> int:
+	var seen := {}
+	for b in me.board:
+		var ud: Dictionary = Defs.unit(b.unit.def)
+		if not seen.has(b.unit.def) and (ud.suit == t or ud.sector == t):
+			seen[b.unit.def] = true
+	return seen.size()
+
+## 고르기 강조 테두리 색: 합성 = 금색(1개), 바로 시너지 단계가 켜짐 = 특성색(최대 2개, 바깥→안쪽)
+## (조금이라도 겹치는 특성은 카드의 특성 표시만 색칠 — 문양이 4개뿐이라 테두리까지 켜면 거의 다 빛난다)
+func _pick_glow(me: Dictionary, def_id: String) -> Array:
+	if _owned(me, def_id) >= Defs.MERGE_COPIES - 1:
+		return [Style.GOLD]
+	return _synergy_hits(me, def_id, true).map(func(t): return Color.html(Defs.trait_def(t).color))
+
+## 카드 위에 겹치는 강조 테두리(눌림을 막지 않음)
+static func _glow_ring(parent: Control, cols: Array, radius: int, w: int) -> void:
+	for i in mini(cols.size(), 2):
+		var gp := Panel.new()
+		var gs := Style.box(Color(0, 0, 0, 0), cols[i], radius - i * w, w if i == 0 else maxi(2, w - 2), 0)
+		gp.add_theme_stylebox_override("panel", gs)
+		gp.set_anchors_preset(Control.PRESET_FULL_RECT)
+		var inset := i * w
+		gp.offset_left = inset
+		gp.offset_top = inset
+		gp.offset_right = -inset
+		gp.offset_bottom = -inset
+		gp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		parent.add_child(gp)
+
+## 특성 표시 조각: 시너지가 맞으면 특성색 바탕의 흰 글씨, 아니면 옅은 글씨
+static func _tag_piece(text: String, col: Color, hit: bool, size: int) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := Style.box(col if hit else Color(0, 0, 0, 0), Color(0, 0, 0, 0), 6, 0, 0)
+	sb.content_margin_left = 4 if hit else 1
+	sb.content_margin_right = 4 if hit else 1
+	sb.content_margin_top = 0
+	sb.content_margin_bottom = 0
+	p.add_theme_stylebox_override("panel", sb)
+	p.add_child(Style.label(text, size, Color.WHITE if hit else col))
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
+
 func _build_shop() -> void:
 	clear(shop)
 	var me := Game.me()
@@ -631,23 +704,39 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	nm.size = Vector2(130 * k - 2, 26 * k)
 	nm.clip_text = true
 	b.add_child(nm)
-	var tags := Style.label("%s %s" % [Defs.SUIT_GLYPH[d.suit], tr("SECTOR_" + d.sector)], 11 if compact else 13, Style.INK_SOFT)
-	tags.position = Vector2(8, 127 * k)
-	tags.size = Vector2(180 * k, 16)
-	tags.clip_text = true
+	var hits := _synergy_hits(me, id)
+	var tags := HBoxContainer.new()
+	tags.add_theme_constant_override("separation", 3)
+	tags.position = Vector2(6, 126 * k)
+	tags.size = Vector2(132 * k, 16)
+	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ts := 11 if compact else 13
+	tags.add_child(_tag_piece(Defs.SUIT_GLYPH[d.suit], Color.html(Defs.SUIT_COLOR[d.suit]), d.suit in hits, ts))
+	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(Defs.trait_def(d.sector).color) if d.sector in hits else Style.INK_SOFT, d.sector in hits, ts))
+	tags.clip_contents = true
 	b.add_child(tags)
+	if owned == 0:
+		# 바로 켜지는 시너지: 합성 딱지 자리에 '특성 이름 + 단계 수' (예: 아이언 4)
+		var up := _synergy_hits(me, id, true)
+		if not up.is_empty():
+			var t: String = up[0]
+			var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), _trait_count(me, t) + 1], Color.html(Defs.trait_def(t).color), 11 if compact else 13)
+			sc.position = Vector2(96, 6) * k
+			port.add_child(sc)
 	var cost := Style.chip("🪙%d" % d.cost, cc, 14 if compact else 17)
 	cost.position = Vector2(140, 112) * k
 	b.add_child(cost)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
-	if owned >= Defs.MERGE_COPIES - 1:
-		var glow := Style.box(Color(0, 0, 0, 0), Style.GOLD, 16, 5, 0)
-		var gp := Panel.new()
-		gp.add_theme_stylebox_override("panel", glow)
-		gp.set_anchors_preset(Control.PRESET_FULL_RECT)
-		gp.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		b.add_child(gp)
+	var glow := _pick_glow(me, id)
+	_glow_ring(b, glow, 16, 5)
+	if not glow.is_empty():
+		for st in ["normal", "hover", "pressed", "disabled"]: # 카드 뒤로 번지는 빛
+			var gsb := b.get_theme_stylebox(st).duplicate() as StyleBoxFlat
+			gsb.shadow_color = Color(glow[0], 0.75)
+			gsb.shadow_size = 9
+			gsb.shadow_offset = Vector2.ZERO
+			b.add_theme_stylebox_override(st, gsb)
 	return b
 
 func _build_inventory() -> void:
@@ -888,25 +977,52 @@ func _build_draft_hint() -> void:
 	draft_hint.visible = Game.phase == "draft"
 	if not draft_hint.visible:
 		return
+	var me := Game.me()
 	var v := VBoxContainer.new()
 	var t := Style.label("🎁 " + tr("ROUND_DRAFT") + " — " + tr("LBL_DRAFT_HINT"), 17 if compact else 22, Style.INK)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var row := HBoxContainer.new()
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 9 if compact else 11) # 빛 번짐이 옆 칸과 겹치지 않게
 	for i in Game.draft.size():
 		var d: Dictionary = Game.draft[i]
 		var by = d.taken_by
 		var cell := PanelContainer.new()
-		var bc := Color.html(Defs.COST_COLOR[Defs.unit(d.def).cost])
-		cell.add_theme_stylebox_override("panel", Style.box(Color.WHITE if by == null else Color("#e8e0ee"), bc, 12, 3, 0))
+		var ud: Dictionary = Defs.unit(d.def)
+		var bc := Color.html(Defs.COST_COLOR[ud.cost])
+		# 테두리: 기본 = 코스트색, 합성 = 금색, 바로 시너지 단계가 켜짐 = 특성색(굵게)
+		var glow: Array = _pick_glow(me, d.def) if by == null else []
+		var csb := Style.box(Color.WHITE if by == null else Color("#e8e0ee"), glow[0] if not glow.is_empty() else bc, 12, 5 if not glow.is_empty() else 3, 0)
+		if not glow.is_empty():
+			csb.set_content_margin_all(3)
+			csb.shadow_color = Color(glow[0], 0.75) # 바깥으로 번지는 빛 → 코스트 테두리와 구분
+			csb.shadow_size = 7
+			csb.shadow_offset = Vector2.ZERO
+		cell.add_theme_stylebox_override("panel", csb)
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 0)
+		# 윗줄: 숫자·문양 + 섹터 아이콘 (시너지가 맞으면 특성색 바탕)
+		var hits: Array = _synergy_hits(me, d.def) if by == null else []
+		var tr_row := HBoxContainer.new()
+		tr_row.alignment = BoxContainer.ALIGNMENT_CENTER
+		tr_row.add_theme_constant_override("separation", 1)
+		var fs := 12 if compact else 14
+		var rank_txt: String = ("JK" if ud.suit == "W" else Defs.rank_label(ud.rank)) + Defs.SUIT_GLYPH[ud.suit]
+		tr_row.add_child(_tag_piece(rank_txt, Color.html(Defs.SUIT_COLOR[ud.suit]), ud.suit in hits, fs))
+		var sd: Dictionary = Defs.trait_def(ud.sector)
+		tr_row.add_child(_tag_piece(sd.icon, Color.html(sd.color), ud.sector in hits, fs))
+		cv.add_child(tr_row)
 		cv.add_child(thumb(d.def, 42 if compact else 54))
 		var ir := HBoxContainer.new()
 		ir.alignment = BoxContainer.ALIGNMENT_CENTER
 		ir.add_theme_constant_override("separation", 2)
 		ir.add_child(ItemIcon.make(d.item, 22 if compact else 28))
+		var cc := Style.chip("%d" % ud.cost, bc, 11 if compact else 13)
+		(cc.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_left = 5
+		(cc.get_theme_stylebox("panel") as StyleBoxFlat).content_margin_right = 5
+		cc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		ir.add_child(cc)
 		if by != null:
 			ir.add_child(Style.label(Game.players[by].icon, 13 if compact else 15, Style.INK))
 		cv.add_child(ir)
