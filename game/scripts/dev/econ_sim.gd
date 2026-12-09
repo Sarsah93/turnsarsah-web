@@ -30,6 +30,9 @@ func _ready() -> void:
 		var bp := _floats(_arg("bp", ""))
 		for i in mini(bp.size(), Defs.BOSSES.size()):
 			Defs.BOSSES[i].power = bp[i]
+	Defs.MERGE_GOLD = int(_arg("mgold", str(Defs.MERGE_GOLD)))
+	Defs.JOKER_SUB_MAX_COST = int(_arg("jcost", str(Defs.JOKER_SUB_MAX_COST)))
+	Defs.OWNED3_ODDS = float(_arg("o3", str(Defs.OWNED3_ODDS)))
 	Combat.time_limit = float(_arg("limit", str(Combat.MAX_TIME)))
 	Combat.tiebreak = _arg("tiebreak", "hp")
 	Defs.rebuild_units()
@@ -37,6 +40,7 @@ func _ready() -> void:
 		"curve": _curve()
 		"draw": _draw()
 		"traits": _traits()
+		"four": _four()
 		_: _games()
 	get_tree().quit()
 
@@ -249,3 +253,98 @@ func _traits() -> void:
 				off += 1.0 if r0.winner == 0 else (0.5 if r0.winner == -1 else 0.0)
 			line += "   (%d) %+5.1f%%p" % [L, 100.0 * (on - off) / n]
 		print(line)
+
+# ───────── 4성 실험: 8인 풀게임, 0번(나)은 3성을 가지면 4성을 노리고 리롤(--chase=0 이면 보통 봇) ─────────
+#   옵션: --mgold=0|1 (합성 골드) --jcost=0|3 (조커 합성 대체, 0 = 끔) --o3=1|1.5|2 (3성 보유 유닛 확률 배수)
+func _four() -> void:
+	var n := int(_arg("n", "30"))
+	var chase := _arg("chase", "1") == "1"
+	var g4 := 0          # 누구든 4성이 나온 판
+	var me4 := 0         # 내가 4성을 만든 판
+	var me4_stage := 0.0
+	var place_sum := 0.0
+	var p4_place := 0.0  # 4성을 만든 플레이어들의 평균 순위
+	var p4_n := 0
+	var p3_n := 0        # 3성을 한 번이라도 가진 플레이어 수
+	var rr := 0.0
+	var stage_sum := 0.0
+	var gold_sum := 0.0
+	var gold_n := 0
+	for gi in n:
+		Game.new_game(8000 + gi)
+		var had4 := {}
+		var had3 := {}
+		var guard := 0
+		while Game.screen == "game" and guard < 160:
+			guard += 1
+			match Game.phase:
+				"draft":
+					for i in Game.draft.size():
+						if Game.draft[i].taken_by == null:
+							Game.pick_draft(i)
+							break
+					Game.advance(2.0)
+				"augment":
+					Game.choose_augment(Game.augment_choices[0])
+				"planning":
+					var me := Game.me()
+					Game._bot_turn(me)
+					if chase:
+						_chase(me)
+					for p in Game.players:
+						if not p.alive: continue
+						gold_sum += p.gold
+						gold_n += 1
+						for u in _units(p):
+							if int(u.star) >= 4 and not had4.has(p.idx):
+								had4[p.idx] = Game.stage
+							if int(u.star) >= 3: had3[p.idx] = true
+					Game.start_combat()
+					Game.combat.run_to_end()
+					Game.end_combat()
+				_:
+					Game.advance(2.0)
+		stage_sum += Game.stage
+		if not had4.is_empty(): g4 += 1
+		if had4.has(0):
+			me4 += 1
+			me4_stage += had4[0]
+		place_sum += Game.players[0].place
+		for i in had4:
+			p4_place += Game.players[i].place
+			p4_n += 1
+		p3_n += had3.size()
+		for p in Game.players:
+			rr += int(p.get("rerolls", 0))
+	print("FOUR n=%d chase=%s mgold=%d jcost=%d o3=%.1f" % [n, chase, Defs.MERGE_GOLD, Defs.JOKER_SUB_MAX_COST, Defs.OWNED3_ODDS])
+	print("  4★ 나온 판 %4.1f%% | 내가 4★ %4.1f%% (평균 %.1f스테이지) | 내 평균 순위 %.2f | 4★ 만든 사람 평균 순위 %.2f (%d명)" % [100.0 * g4 / n, 100.0 * me4 / n, me4_stage / maxi(1, me4), place_sum / n, p4_place / maxi(1, p4_n), p4_n])
+	print("  3★ 가진 사람 %.2f명/판 | 리롤 %.1f회/사람·판 | 평균 보유 골드 %.1f | 판 길이 %.2f스테이지" % [p3_n / float(n), rr / (8.0 * n), gold_sum / maxi(1, gold_n), stage_sum / n])
+
+func _units(p: Dictionary) -> Array:
+	var out: Array = p.bench.filter(func(u): return u != null)
+	for b in p.board:
+		out.append(b.unit)
+	return out
+
+## 3성(이상, 4성 미만)이 있으면 그 유닛 카드를 사고, 없으면 리롤. 4스테이지부터는 이자 포기
+func _chase(me: Dictionary) -> void:
+	var want := {}
+	for u in _units(me):
+		if int(u.star) == 3: want[u.def] = true
+	if want.is_empty():
+		return
+	var reserve := 0 if Game.stage >= 4 else 20
+	for k in 40:
+		for i in me.shop.size():
+			var id = me.shop[i]
+			if id != null and want.has(id) and me.gold >= Defs.unit(id).cost:
+				if Game._add_unit(me, id):
+					me.gold -= Defs.unit(id).cost
+					me.shop[i] = null
+		Game._bot_joker(me)
+		if _units(me).any(func(u): return int(u.star) >= 4):
+			break
+		if me.gold < reserve + Defs.REROLL_COST:
+			break
+		Game.reroll(me)
+	Game._bot_arrange(me)

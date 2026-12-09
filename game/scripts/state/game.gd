@@ -132,6 +132,12 @@ func _roll_shop(p: Dictionary) -> Array:
 	var odds: Array = Defs.SHOP_ODDS[p.level]
 	var joker_chance := 0.08 if "bottom_deal" in p.augments else (0.03 if p.level >= 4 else 0.0)
 	var out: Array = []
+	var boost := {} # 3성 이상 가진 유닛: 같은 코스트 안에서 나올 가중치 OWNED3_ODDS 배
+	if Defs.OWNED3_ODDS != 1.0:
+		for u in p.bench:
+			if u != null and int(u.star) >= 3: boost[u.def] = true
+		for b in p.board:
+			if int(b.unit.star) >= 3: boost[b.unit.def] = true
 	for i in 5:
 		if rng.next() < joker_chance and pool[Defs.WILD_ID] > 0:
 			out.append(Defs.WILD_ID)
@@ -150,13 +156,13 @@ func _roll_shop(p: Dictionary) -> Array:
 		if cands.is_empty():
 			out.append(null)
 			continue
-		var total := 0
+		var total := 0.0
 		for d in cands:
-			total += pool[d.id]
+			total += pool[d.id] * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
 		var w := rng.next() * total
 		var pick: Dictionary = cands[0]
 		for d in cands:
-			w -= pool[d.id]
+			w -= pool[d.id] * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
 			if w <= 0:
 				pick = d
 				break
@@ -509,6 +515,7 @@ func _bot_turn(p: Dictionary) -> void:
 		var reserve := 10 if stage >= 4 else 30
 		if p.gold >= reserve + Defs.REROLL_COST and stage >= 3:
 			p.gold -= Defs.REROLL_COST
+			p.rerolls = int(p.get("rerolls", 0)) + 1
 			_return_shop(p.shop)
 			p.shop = _roll_shop(p)
 		else:
@@ -690,6 +697,7 @@ func reroll(p: Dictionary = {}) -> void:
 	Audio.sfx("reroll")
 	if not free:
 		p.gold -= Defs.REROLL_COST
+	p.rerolls = int(p.get("rerolls", 0)) + 1
 	_return_shop(p.shop)
 	p.shop = _roll_shop(p)
 	_see_shop()

@@ -346,8 +346,9 @@ const SHOP_ODDS := [
 ]
 const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
 const REROLL_COST := 2
-const MERGE_GOLD := 1 # 합성 1번마다 다음 라운드에 주는 골드
-const JOKER_SUB_MAX_COST := 3 # 조커 '합성 대체'로 바꿀 수 있는 최대 코스트(조커 값 3골드 → 판매로 이득을 못 보게)
+var OWNED3_ODDS := 1.0 # 3성 이상 가진 유닛이 상점에 나올 가중치 (1 = 보정 없음, econ_sim 실험용)
+var MERGE_GOLD := 1 # 합성 1번마다 다음 라운드에 주는 골드 (econ_sim 실험용으로 var)
+var JOKER_SUB_MAX_COST := 3 # 조커 '합성 대체'로 바꿀 수 있는 최대 코스트(조커 값 3골드 → 판매로 이득을 못 보게)
 const XP_COST := 4
 const BENCH_SIZE := 9
 const BOARD_COLS := 7
