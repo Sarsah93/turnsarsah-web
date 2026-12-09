@@ -7,6 +7,13 @@ signal locale_requested(loc: String)
 
 var _mode := ""          # "" 닫힘 / "settings" / "pause" / "confirm_quit" / "confirm_reset" / "credits"
 var _back := ""          # 설정 창을 닫을 때 돌아갈 창 (일시정지에서 열었으면 "pause")
+var _guide_back := ""    # 가이드를 닫을 때 돌아갈 창 ("pause" / "settings")
+
+## 게임 가이드: [아이콘, 키] → GUIDE_<키>_T 제목, GUIDE_<키>_D 본문
+const GUIDE := [
+	["🎯", "GOAL"], ["🃏", "HAND"], ["✨", "TRAITS"], ["⭐", "MERGE"], ["🏷", "OWNED"],
+	["🤖", "JOKER"], ["🛡", "ROLE"], ["🪙", "GOLD"], ["🚪", "GATE"], ["🎁", "ITEMS"], ["👑", "BOON"],
+]
 var _toast := ""
 
 func _ready() -> void:
@@ -36,7 +43,14 @@ func open_pause() -> void:
 		Game.set_paused(true)
 	_open("pause")
 
+func open_guide(from: String) -> void:
+	_guide_back = from
+	_open("guide")
+
 func close() -> void:
+	if _mode == "guide" and _guide_back != "":
+		_open(_guide_back)
+		return
 	if _mode == "settings" and _back == "pause":
 		_open("pause")
 		return
@@ -91,7 +105,7 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	# 바깥(어두운 막)을 누르면 닫기 = 게임 재개 (확인 창은 실수 방지로 제외)
 	dim.gui_input.connect(func(e: InputEvent):
-		if _mode in ["pause", "settings", "credits"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if _mode in ["pause", "settings", "credits", "guide"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			close())
 	add_child(dim)
 	var c := _compact()
@@ -109,6 +123,7 @@ func _build() -> void:
 			_toast = tr("OPT_RESET_DONE")
 			_open("settings"))
 		"credits": _credits(v)
+		"guide": _guide(v)
 	pan.reset_size()
 	var maxh := size.y - 24
 	if pan.size.y > maxh:
@@ -129,6 +144,7 @@ func _pause(v: VBoxContainer) -> void:
 	_head(v, ("☰ " + tr("PAUSE_ONLINE")) if Game.is_online() else ("⏸ " + tr("PAUSE_TITLE")))
 	v.add_child(_big("▶ " + tr("BTN_RESUME"), Style.GOLD, close))
 	v.add_child(_big("⚙ " + tr("BTN_SETTINGS"), Style.PAPER, func(): open_settings("pause")))
+	v.add_child(_big("📖 " + tr("BTN_GUIDE"), Style.PAPER, func(): open_guide("pause")))
 	v.add_child(_big("🚪 " + tr("BTN_QUIT_MENU"), Color("#ffe1e5"), func(): _open("confirm_quit")))
 
 func _confirm(v: VBoxContainer, key: String, yes: Callable) -> void:
@@ -168,6 +184,51 @@ func _credits(v: VBoxContainer) -> void:
 	t.custom_minimum_size.x = 420
 	v.add_child(t)
 	v.add_child(_big(tr("BTN_BACK"), Style.PAPER, func(): _open("settings")))
+
+func _guide(v: VBoxContainer) -> void:
+	var c := _compact()
+	var top := HBoxContainer.new()
+	var t := Style.label("📖 " + tr("BTN_GUIDE"), 26 if c else 32, Style.INK)
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	top.add_child(t)
+	top.add_child(Style.button("✕", Style.PAPER, 18, close))
+	v.add_child(top)
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var w := 600 if c else 700
+	sc.custom_minimum_size = Vector2(w, minf(size.y - (110 if c else 150), 640))
+	var body := VBoxContainer.new()
+	body.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	body.add_theme_constant_override("separation", 8 if c else 10)
+	sc.add_child(body)
+	v.add_child(sc)
+	for g in GUIDE:
+		var card := PanelContainer.new()
+		var sb := Style.box(Color("#fffaf2"), Color("#eadff0"), 14, 2, 0)
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 8
+		sb.content_margin_bottom = 10
+		card.add_theme_stylebox_override("panel", sb)
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 2)
+		card.add_child(cv)
+		cv.add_child(Style.label("%s %s" % [g[0], tr("GUIDE_%s_T" % g[1])], 19 if c else 21, Style.INK))
+		var d := Style.label(_guide_text(g[1]), 15 if c else 17, Style.INK_SOFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = w - 60
+		cv.add_child(d)
+		body.add_child(card)
+
+## 본문 속 수치는 실제 값에서 채운다(밸런스를 바꿔도 가이드가 틀리지 않게)
+func _guide_text(k: String) -> String:
+	var txt := tr("GUIDE_%s_D" % k)
+	match k:
+		"MERGE": return txt % Defs.MERGE_GOLD
+		"OWNED": return txt % Defs.OWNED3_ODDS
+		"JOKER": return txt % Defs.JOKER_SUB_MAX_COST
+		"GOLD": return txt % Defs.REROLL_COST
+	return txt
 
 func _settings(v: VBoxContainer) -> void:
 	var c := _compact()
@@ -220,6 +281,7 @@ func _settings(v: VBoxContainer) -> void:
 		_build()))
 	row.add_child(Style.button(tr("OPT_DATA_RESET"), Color("#ffe1e5"), 16, func(): _open("confirm_reset")))
 	row.add_child(Style.button(tr("OPT_CREDITS"), Style.PAPER, 16, func(): _open("credits")))
+	row.add_child(Style.button("📖 " + tr("BTN_GUIDE"), Style.PAPER, 16, func(): open_guide("settings")))
 	body.add_child(row)
 
 func _section(body: VBoxContainer, text: String) -> void:

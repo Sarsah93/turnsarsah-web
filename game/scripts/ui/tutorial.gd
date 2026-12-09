@@ -28,6 +28,7 @@ var _hole := Rect2()        # 강조 영역(없으면 size 0)
 var _dim := false
 var _corner := false        # 말풍선을 왼쪽 아래 구석에 (강조 영역이 화면 가운데를 넓게 차지할 때)
 var _shown_key := ""
+var _tip_round := ""        # 마지막 팁을 띄운 라운드: 한 라운드에 팁은 하나만
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -130,7 +131,46 @@ func _tips() -> Array:
 			"target": func(): return _rect_of(hud.inventory)},
 		{"id": "draft", "key": "TIP_DRAFT", "when": func(): return Game.phase == "draft" and Game.stage >= 2,
 			"target": _draft_rect},
+		# 상점: 이미 가진 슈틀링이 떴을 때 / 사면 시너지 단계가 오르는 카드가 떴을 때
+		{"id": "owned", "key": "TIP_OWNED", "when": func(): return _shop_ok() and _shop_card_where(func(me, id): return hud._owned_star(me, id) > 0) >= 0,
+			"target": func(): return _shop_card_rect(func(me, id): return hud._owned_star(me, id) > 0)},
+		{"id": "synergy", "key": "TIP_SYNERGY", "when": func(): return _shop_ok() and _shop_card_where(_synergy_card) >= 0,
+			"target": func(): return _shop_card_rect(_synergy_card)},
+		{"id": "joker", "key": "TIP_JOKER", "when": func(): return Game.phase == "planning" and _has_unit(func(u): return u.def == Defs.WILD_ID),
+			"target": _board_rect, "args": func(): return [Defs.JOKER_SUB_MAX_COST]},
+		{"id": "merge_gold", "key": "TIP_MERGE_GOLD", "when": func(): return Game.phase == "planning" and _has_unit(func(u): return int(u.get("pend", 0)) > 0),
+			"target": _board_rect, "args": func(): return [Defs.MERGE_GOLD]},
 	]
+
+func _shop_ok() -> bool:
+	return Game.phase == "planning" and not Game.shop_closed() and hud.shop_cards != null and is_instance_valid(hud.shop_cards)
+
+func _synergy_card(me: Dictionary, id: String) -> bool:
+	return hud._owned_star(me, id) == 0 and not hud._synergy_hits(me, id, true).is_empty()
+
+## 조건에 맞는 첫 상점 카드 번호 (없으면 -1)
+func _shop_card_where(f: Callable) -> int:
+	var me := Game.me()
+	for i in me.shop.size():
+		if me.shop[i] != null and f.call(me, me.shop[i]):
+			return i
+	return -1
+
+func _shop_card_rect(f: Callable) -> Rect2:
+	var i := _shop_card_where(f)
+	if i < 0 or i >= hud.shop_cards.get_child_count():
+		return Rect2()
+	return _rect_of(hud.shop_cards.get_child(i))
+
+func _has_unit(f: Callable) -> bool:
+	var me := Game.me()
+	for b in me.board:
+		if f.call(b.unit):
+			return true
+	for u in me.bench:
+		if u != null and f.call(u):
+			return true
+	return false
 
 func _enter_step() -> void:
 	_mark = _units()
@@ -224,13 +264,18 @@ func _run_tips() -> void:
 		if Game.phase == "planning":
 			_hold_timer()
 		var tg: Callable = cur.get("target", Callable())
-		_show(cur.key, tg.call() if tg.is_valid() else Rect2(), true, tg.is_valid(), false)
+		var ag: Callable = cur.get("args", Callable())
+		_show(cur.key, tg.call() if tg.is_valid() else Rect2(), true, tg.is_valid(), false, ag.call() if ag.is_valid() else [])
 		return
 	if not seen("main"):
 		return   # 본 튜토리얼을 아직 안 봤으면(이어하기 등) 팁은 보류
+	var rk := "%s:%d-%d" % [Game.mode, Game.stage, Game.round]
+	if rk == _tip_round:
+		return   # 이번 라운드에 이미 팁을 하나 보여 줌 → 다음 라운드에
 	for t in _tips():
 		if not seen("tip_" + t.id) and t.when.call():
 			_tip = t.id
+			_tip_round = rk
 			_held = 0.0
 			mark_seen("tip_" + t.id)
 			return
@@ -283,12 +328,12 @@ func _on_next() -> void:
 		_held = 0.0
 		_hide()
 
-func _show(key: String, hole: Rect2, with_next: bool, dim: bool, last: bool) -> void:
+func _show(key: String, hole: Rect2, with_next: bool, dim: bool, last: bool, args: Array = []) -> void:
 	_hole = hole
 	_dim = dim
 	if _shown_key != key:
 		_shown_key = key
-		_text.text = tr(key)
+		_text.text = tr(key) % args if not args.is_empty() else tr(key)
 		_who.text = tr("TUT_SPEAKER")
 		_next.text = tr("BTN_TUT_START") if last else tr("BTN_NEXT")
 		_skip.text = tr("BTN_SKIP_TUTORIAL")

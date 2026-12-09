@@ -335,6 +335,23 @@ static func apply(id: String, main: Node) -> void:
 		"13": # 일시정지 창
 			base_state(3, 2)
 			main.options.open_pause()
+		"46": # 게임 가이드 (일시정지에서)
+			base_state(3, 2)
+			main.options.open_pause()
+			main.options.open_guide("pause")
+		"47", "48": # 상황 팁: 보유 카드(47) / 합성 보너스(48)  (--tutorial=1 과 함께)
+			Tutorial.reset_all()
+			Tutorial.mark_seen("main")
+			for t in ["augment", "boss", "loot", "draft", "synergy", "joker"] + (["owned"] if id == "48" else []):
+				Tutorial.mark_seen("tip_" + t)
+			base_state(3, 2)
+			var me := Game.me()
+			me.shop = [me.board[0].unit.def, "troll", "goblin_archer", "spider", "sand_snake"]
+			if id == "48":
+				me.board[0].unit.pend = 1
+			main.tutorial.active = false # 강제 켬(--tutorial=1)으로 시작된 본 튜토리얼은 끄고 팁만
+			main.hud.hide_banner()
+			Game.changed.emit()
 		"11": # 아이템 합치기: 이슬 방울 두 개 → 이슬 방울+ (UP 딱지), 행운 칩 들고 장착 대기
 			base_state(3, 2)
 			Game._gain_item(Game.me(), "tear")
