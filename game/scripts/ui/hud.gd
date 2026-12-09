@@ -946,17 +946,37 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	port.add_child(mc)
 	var ones := _owned(me, id)
 	var owned := _owned_star(me, id)
+	var oc: Control = null
 	if owned > 0:
 		var will_merge := ones >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
-		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED_STAR") % owned, Style.GOLD if will_merge else Style.INK, 13)
-		port.add_child(oc)
-		_pin_top_right(oc, port, 6 * k)
+		# 보유 딱지: 카드 오른쪽 아래(코스트 밑) → 오른쪽 위 시너지 딱지와 겹치지 않음
+		oc = Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED_STAR") % owned, Style.GOLD if will_merge else Style.INK, 11 if compact else 13)
+		oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(oc)
+		oc.reset_size()
+		oc.anchor_left = 1.0
+		oc.anchor_right = 1.0
+		oc.anchor_top = 1.0
+		oc.anchor_bottom = 1.0
+		oc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+		oc.grow_vertical = Control.GROW_DIRECTION_BEGIN
+		oc.offset_right = -7
+		oc.offset_bottom = -6 * k
+		oc.offset_left = oc.offset_right - oc.size.x
+		oc.offset_top = oc.offset_bottom - oc.size.y
 	# 역할(탱커·전사…): 초상화 왼쪽 아래
 	var rc := Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Color(Style.INK, 0.72), 10 if compact else 12)
 	rc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port.add_child(rc)
 	rc.reset_size()
-	rc.position = Vector2(4 * k, port.size.y - rc.size.y - 3 * k)
+	# 진영색 칸 안쪽 아래에 고정(글꼴이 늦게 잡혀 키가 커져도 위로 자라서 흰 띠를 넘지 않게)
+	rc.anchor_top = 1.0
+	rc.anchor_bottom = 1.0
+	rc.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	rc.offset_left = 4 * k
+	rc.offset_right = rc.offset_left + rc.size.x
+	rc.offset_bottom = -5 * k
+	rc.offset_top = rc.offset_bottom - rc.size.y
 	# 코스트: 초상화 오른쪽 아래 모서리에 걸쳐 붙임 → 아래 이름·특성 줄은 카드 폭을 온전히 쓴다
 	var cost := Style.chip("🪙%d" % d.cost, cc, 13 if compact else 16)
 	b.add_child(cost)
@@ -971,7 +991,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	cost.offset_bottom = cost.offset_top + cost.size.y
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
 	nm.clip_text = true
-	nm.position = Vector2(8, 101 * k)
+	nm.position = Vector2(9, 104 * k)
 	nm.size = Vector2(196 * k - cost.size.x - 26, 24 * k)
 	# 긴 이름(예: ウルフライダー)은 말줄임 대신 글자를 조금 줄여 다 보이게
 	var fs0 := 15 if compact else 19
@@ -986,29 +1006,28 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	var hits := _synergy_hits(me, id)
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 5)
-	tags.position = Vector2(7, 127 * k)
-	tags.size = Vector2(182 * k, 18 * k)
+	tags.position = Vector2(9, 129 * k)
+	tags.size = Vector2(178 * k - (oc.size.x + 6 if oc else 0.0), 18 * k)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ts := 11 if compact else 13
-	tags.add_child(_tag_piece(Defs.SUIT_GLYPH[d.suit], Color.html(Defs.SUIT_COLOR[d.suit]), d.suit in hits, ts))
+	# 무늬(♠ 등)는 왼쪽 위 카드에 이미 있으므로 여기엔 진영만
 	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(Defs.trait_def(d.sector).color) if d.sector in hits else Style.INK_SOFT, d.sector in hits, ts))
 	tags.clip_contents = true
 	b.add_child(tags)
-	if owned == 0:
-		# 바로 켜지는 시너지: 합성 딱지 자리에 '특성 이름 + 단계 수' (예: 아이언 4)
-		var up := _synergy_hits(me, id, true)
-		if not up.is_empty():
-			var t: String = up[0]
-			var n_next := _trait_count(me, t) + 1
-			var tcol := Color.html(Defs.trait_def(t).color)
-			var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13)
+	# 바로 켜지는 시너지: 오른쪽 위에 '특성 이름 + 단계 수' (예: 아이언 4)
+	var up := _synergy_hits(me, id, true)
+	if not up.is_empty():
+		var t: String = up[0]
+		var n_next := _trait_count(me, t) + 1
+		var tcol := Color.html(Defs.trait_def(t).color)
+		var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13)
+		port.add_child(sc)
+		# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
+		if not _pin_top_right(sc, port, 6 * k, 44 * k):
+			sc.queue_free()
+			sc = Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13)
 			port.add_child(sc)
-			# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
-			if not _pin_top_right(sc, port, 6 * k, 44 * k):
-				sc.queue_free()
-				sc = Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13)
-				port.add_child(sc)
-				_pin_top_right(sc, port, 6 * k)
+			_pin_top_right(sc, port, 6 * k)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
 	var glow := _pick_glow(me, id)
