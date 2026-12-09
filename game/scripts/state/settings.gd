@@ -13,6 +13,10 @@ const DEFAULTS := {
 	"vol_bgm": 0.6,
 	"vol_sfx": 0.8,
 	"vol_voice": 0.7,
+	"mute_master": false,     # 소리별 켜기/끄기 (끄면 음량 값은 그대로 두고 소리만 끔)
+	"mute_bgm": false,
+	"mute_sfx": false,
+	"mute_voice": false,
 	"vibration": true,
 	"fx_reduced": false,     # 연출 줄이기: 화면 흔들림·멈춤·확대 끔
 	"fps": 0,                # 0 = 자동(화면 주사율에 맞춘 최대, 수직동기), 60, 30
@@ -67,9 +71,9 @@ func set_v(k: String, v: Variant) -> void:
 
 func apply() -> void:
 	_set_vol("Master", float(get_v("vol_master")))
-	_set_vol("BGM", float(get_v("vol_bgm")))
-	_set_vol("SFX", float(get_v("vol_sfx")))
-	_set_vol("Voice", float(get_v("vol_voice")))
+	_set_vol("BGM", float(get_v("vol_bgm")), bool(get_v("mute_bgm")))
+	_set_vol("SFX", float(get_v("vol_sfx")), bool(get_v("mute_sfx")))
+	_set_vol("Voice", float(get_v("vol_voice")), bool(get_v("mute_voice")))
 	var fps: int = int(get_v("fps"))
 	if bool(get_v("low_end")) and (fps == 0 or fps > 30):
 		fps = 30
@@ -82,12 +86,14 @@ func apply() -> void:
 		vp.scaling_3d_scale = 0.75 if low else 1.0
 		vp.positional_shadow_atlas_size = 0 if low else 2048
 
-func _set_vol(bus: String, v: float) -> void:
+func _set_vol(bus: String, v: float, muted := false) -> void:
 	var i := AudioServer.get_bus_index(bus)
 	if i < 0:
 		return
+	if bus == "Master":
+		muted = bool(get_v("mute_master")) or _bg_muted
 	AudioServer.set_bus_volume_db(i, linear_to_db(maxf(v, 0.0001)))
-	AudioServer.set_bus_mute(i, v <= 0.001 or (bus == "Master" and _bg_muted))
+	AudioServer.set_bus_mute(i, v <= 0.001 or muted)
 
 ## 짧은 진동 (휴대폰에서만, 설정에서 끌 수 있음)
 func vibrate(ms: int) -> void:

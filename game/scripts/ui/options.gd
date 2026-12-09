@@ -259,6 +259,16 @@ func _slider(body: VBoxContainer, key: String, sk: String) -> void:
 	s.add_theme_stylebox_override("grabber_area_highlight", fill)
 	var pct := Style.label("%d%%" % roundi(s.value * 100), 16, Style.INK_SOFT)
 	pct.custom_minimum_size.x = 52
+	# 켜기/끄기: 음량 값은 그대로 두고 소리만 끈다 → 다시 켜면 원래 크기로
+	var mk := sk.replace("vol_", "mute_")
+	var muted := bool(Settings.get_v(mk))
+	var tb := Style.button("🔇" if muted else "🔊", Style.PAPER if muted else Style.GOLD, 20, func(): Settings.set_v(mk, not bool(Settings.get_v(mk))))
+	tb.custom_minimum_size = Vector2(52, 34)
+	tb.tooltip_text = tr("OPT_SOUND_ON") if muted else tr("OPT_SOUND_OFF")
+	row.add_child(tb)
+	if muted:
+		s.modulate.a = 0.4
+		pct.modulate.a = 0.4
 	s.value_changed.connect(func(val: float):
 		pct.text = "%d%%" % roundi(val * 100)
 		Settings.values[sk] = val
