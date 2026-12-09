@@ -45,6 +45,11 @@ jobs:
         run: sed -i "s/^const BUILD := .*/const BUILD := \"${GITHUB_SHA::7}\"/" game/scripts/build_info.gd
       - name: 웹 내보내기
         run: game/tools/export_web.sh
+      - name: 최신 배포 표시 (캐시 우회용)
+        run: |
+          echo "${GITHUB_SHA::7}" > build/web/version.txt
+          sed -i "s/__GAPDAY_BUILD__/${GITHUB_SHA::7}/g" build/web/index.html
+          grep -c "${GITHUB_SHA::7}" build/web/index.html
       - uses: actions/upload-artifact@v4
         with:
           name: gapday-web

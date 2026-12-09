@@ -127,7 +127,45 @@ $GODOT_HEAD_INCLUDE
 	window.__gapdayAudio = ctxs;
 }());
 </script>
-<script src="$GODOT_URL"></script>
+<script>
+// 최신 배포 보장 (GitHub Pages 는 파일을 최대 10분 캐시한다)
+//  - 배포 때 CI 가 __GAPDAY_BUILD__ 를 커밋 번호로, version.txt 에 최신 번호를 쓴다.
+//  - 열 때 version.txt 를 캐시 없이 확인 → 이 페이지가 옛것이면 ?v=최신 주소로 바로 다시 연다.
+//  - 게임 파일(wasm·pck·js)은 주소 뒤에 ?v=번호 를 붙여 받아 옛 캐시를 쓰지 않는다.
+//  - 게임 화면이 키 입력을 가져가 F5·Ctrl+R·Ctrl+Shift+R 이 안 먹던 문제 → 여기서 직접 새로고침.
+(function () {
+	const BUILD = '__GAPDAY_BUILD__';
+	const real = BUILD.indexOf('GAPDAY_BUILD') < 0;
+	function reloadTo(v) {
+		const q = new URLSearchParams(location.search);
+		q.set('v', v);
+		location.replace(location.pathname + '?' + q.toString() + location.hash);
+	}
+	window.addEventListener('keydown', function (e) {
+		const k = (e.key || '').toLowerCase();
+		const isReload = e.key === 'F5' || ((e.ctrlKey || e.metaKey) && k === 'r');
+		if (!isReload) return;
+		e.preventDefault();
+		e.stopImmediatePropagation();
+		if (e.shiftKey || e.ctrlKey && e.key === 'F5') reloadTo(Date.now().toString(36)); // 강력 새로고침: 새 주소로
+		else location.reload();
+	}, true);
+	if (!real) return;
+	const of = window.fetch.bind(window);
+	window.fetch = function (input, init) {
+		if (typeof input === 'string' && /(^|\/)index\.(wasm|pck)$/.test(input)) input += '?v=' + BUILD;
+		return of(input, init);
+	};
+	of('version.txt?t=' + Date.now(), { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+		const latest = (t || '').trim();
+		if (!latest || latest === BUILD) return;
+		if (sessionStorage.getItem('gapday_reloaded_to') === latest) return; // 되풀이 방지
+		sessionStorage.setItem('gapday_reloaded_to', latest);
+		reloadTo(latest);
+	}).catch(function () {});
+}());
+</script>
+<script src="$GODOT_URL?v=__GAPDAY_BUILD__"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
 const GODOT_THREADS_ENABLED = $GODOT_THREADS_ENABLED;
