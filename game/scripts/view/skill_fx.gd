@@ -3,7 +3,7 @@
 # 스킨을 입었으면 그 위에 스킨 장식(시즌이면 더 화려하게: 눈송이·박쥐·하트·사탕 + 시즌 소리)을 덧입힌다.
 #
 # 이펙트 한 단계 = {"op": 종류, "at": "self"|"tgt"|"mid", "y": 높이, "d": 지연(초), ...}
-#   emoji t 글자 · s 크기 · n 개수 · rise · life      burst c 색들 · n · sp · up · g · sz · sh(ball/cube/flake/coin) · toward
+#   toss k 소품 · s 크기 · hide   drop k · s · h      burst c 색들 · n · sp · up · g · sz · sh(ball/cube/flake/coin/card/소품: Fx.PROPS) · toward
 #   ring r c · rings n gap r c · slash r w c · beam c w · proj c n sz t(이모지) · spiral c r h · pillars c n r h sh
 #   cone c n spread · dome r c · shock r · web r · jaws c s · stars · sparkles c n spread up · poof c
 class_name SkillFx
@@ -21,7 +21,6 @@ static var PICK := {
 static var force_variant := -1
 
 const GREEN := "#6fe08a"
-const EMOJI_SCALE := 1.35
 const GOLD := "#ffd35c"
 
 const STYLES := {
@@ -479,28 +478,206 @@ const STYLES := {
 }
 
 ## 스킨 장식: 시즌 스킨은 화려하게(소리·이모지·파편 + 다니는 동안 은은한 주변 효과), 일반 스킨은 이모지 + 반짝이
-const SEASON_FX := {
-	"christmas": {"snd": [["ss_jingle", 0.05]], "aura": "snow", "fx": [
-		{"op": "burst", "at": "self", "y": 1.2, "c": ["#ffffff", "#e8f4ff"], "n": 14, "sh": "flake", "sz": 0.07, "up": 1.2, "g": 0.9, "life": 1.4},
-		{"op": "ring", "at": "self", "y": 0.1, "r": 1.0, "c": "#e0404a"}]},
-	"halloween": {"snd": [["ss_spooky", 0.0]], "aura": "ember", "fx": [
-		{"op": "burst", "at": "self", "y": 0.3, "c": ["#b48cff", "#7f3fd0", "#ff9f1c"], "n": 14, "sz": 0.06, "up": 2.0, "g": -0.5, "life": 1.0}]},
-	"valentine": {"snd": [["ss_heart", 0.05]], "aura": "heart", "fx": [
-		{"op": "burst", "at": "self", "y": 0.8, "c": ["#ff8fb8", "#ffd1dc", "#ff5fa2"], "n": 12, "sz": 0.06, "up": 1.6, "g": 1.2},
-		{"op": "ring", "at": "self", "y": 0.1, "r": 1.1, "c": "#ff8fb8"}]},
-	"whiteday": {"snd": [["ss_candy", 0.05]], "aura": "candy", "fx": [
-		{"op": "burst", "at": "self", "y": 1.0, "c": ["#fff0f6", "#b8e8d0", "#ffd6e6", "#c8d2ff"], "n": 16, "sh": "flake", "sz": 0.06, "up": 2.2, "g": 3.0, "life": 1.2},
-		{"op": "ring", "at": "self", "y": 0.1, "r": 1.0, "c": "#b8e8d0"}]},
+## ── 스킨 전용 스킬 ── 스킨을 입으면 기본 스킬 대신 이 연출 (모션·이펙트·소리 전부 교체)
+const SKIN_STYLES := {
+	# 일반 스킨
+	"goblin_festival": {"n": "꽃잎 축제 콕콕", "m": "jab3", "snd": [["sk_poke", 0.1, 1.25], ["sk_poke", 0.35, 1.35], ["ss_skin", 0.6]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff8fb8", "r": 0.5, "h": 1.2, "life": 0.8},
+		{"op": "slash", "at": "tgt", "y": 0.45, "r": 0.45, "w": 1.0, "c": "#ff8fb8", "d": 0.1},
+		{"op": "slash", "at": "tgt", "y": 0.65, "r": 0.45, "w": 1.0, "c": "#ffd1dc", "d": 0.35},
+		{"op": "slash", "at": "tgt", "y": 0.55, "r": 0.6, "w": 1.4, "c": "#ff8fb8", "d": 0.6},
+		{"op": "burst", "at": "tgt", "y": 0.7, "c": ["#ff8fb8", "#ffd1dc", "#ffffff"], "n": 12, "sh": "petal", "sz": 0.07, "up": 1.6, "sp": 1.6, "g": 1.4, "life": 1.3, "d": 0.62}]},
+	"mummy_sundial": {"n": "해시계 정오의 빛", "m": "float", "snd": [["sk_riddle", 0.0, 1.2], ["sk_crystal", 0.4, 1.1]], "fx": [
+		{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#ffd35c", "n": 12, "r": 0.95, "h": 0.25, "life": 1.1, "d": 0.1},
+		{"op": "skybeam", "at": "tgt", "y": 0.0, "c": "#fff3a0", "w": 0.3, "d": 0.4},
+		{"op": "rings", "at": "tgt", "y": 0.05, "n": 3, "gap": 0.12, "r": 1.0, "c": "#4a7fd1", "d": 0.45},
+		{"op": "sparkles", "at": "tgt", "y": 0.3, "c": "#ffe9a0", "n": 12, "spread": 0.7, "up": 1.4, "d": 0.5}]},
+	"orc_kid_drummer": {"n": "축제 북 연타", "m": "drum", "snd": [["sk_drum", 0.0, 1.15], ["sk_drum", 0.3, 1.3]], "fx": [
+		{"op": "rings", "at": "self", "y": 0.2, "n": 3, "gap": 0.1, "r": 1.3, "c": "#ffb627"},
+		{"op": "rings", "at": "self", "y": 0.2, "n": 3, "gap": 0.1, "r": 1.3, "c": "#ff5f6d", "d": 0.3},
+		{"op": "burst", "at": "self", "y": 1.0, "c": ["#ff5f6d", "#ffb627", "#ffffff", "#5ac8e0"], "n": 16, "sh": "cube", "sz": 0.05, "up": 3.0, "g": 4.0, "life": 1.3, "d": 0.3},
+		{"op": "shock", "at": "tgt", "y": 0.05, "r": 0.8, "d": 0.35}]},
+	"bat_crystal": {"n": "수정 초음파", "m": "flap", "snd": [["sk_echo", 0.05, 1.2], ["sk_crystal", 0.35]], "fx": [
+		{"op": "rings", "at": "mid", "y": 0.8, "n": 3, "gap": 0.1, "r": 0.5, "c": "#a0e0ff"},
+		{"op": "burst", "at": "self", "y": 0.8, "c": ["#a0e0ff", "#ffffff", "#8f9fe0"], "n": 6, "sh": "gem", "sz": 0.09, "toward": true, "sp": 3.4, "up": 0.4, "g": 0.0, "life": 0.55},
+		{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#a0e0ff", "n": 6, "r": 0.6, "h": 0.7, "life": 0.9, "d": 0.35},
+		{"op": "sparkles", "at": "tgt", "y": 0.4, "c": "#a0e0ff", "n": 10, "spread": 0.6, "up": 1.2, "d": 0.45}]},
+	"turtle_lotus": {"n": "연꽃 피우기", "m": "curl", "snd": [["sk_shell", 0.1], ["sk_heal", 0.4, 1.2]], "fx": [
+		{"op": "burst", "at": "self", "y": 0.1, "c": ["#ff9ec4", "#ffd1dc"], "n": 10, "sh": "petal", "sz": 0.14, "up": 0.7, "sp": 0.7, "g": 0.6, "life": 1.3},
+		{"op": "dome", "at": "self", "y": 0.3, "r": 1.0, "c": "#ff9ec4", "d": 0.2},
+		{"op": "ring", "at": "self", "y": 0.05, "r": 1.1, "c": "#8cc8a0", "d": 0.2},
+		{"op": "sparkles", "at": "self", "y": 0.4, "c": "#ffd1dc", "n": 10, "spread": 0.6, "up": 1.2, "d": 0.5}]},
+	"wild_joker": {"n": "조커의 카드 쇼", "m": "spin2", "snd": [["card_flick", 0.0], ["card_flick", 0.2, 1.2], ["sk_glitch", 0.45, 1.3]], "fx": [
+		{"op": "burst", "at": "self", "y": 1.0, "c": ["#ffffff", "#ffffff", "#7f5aa8", "#ff5f6d"], "n": 8, "sh": "card", "sz": 0.16, "toward": true, "sp": 3.2, "up": 1.0, "g": 1.0, "life": 0.8},
+		{"op": "proj", "at": "tgt", "y": 0.8, "n": 3, "c": "#7f5aa8", "sz": 0.09, "d": 0.1},
+		{"op": "poof", "at": "tgt", "y": 0.5, "c": "#b48cff", "d": 0.45},
+		{"op": "rings", "at": "tgt", "y": 0.1, "n": 2, "gap": 0.12, "r": 0.8, "c": "#7f5aa8", "d": 0.45}]},
+	"slime_berry": {"n": "딸기 퐁당", "m": "bounce", "snd": [["sk_boing", 0.0, 1.1], ["sk_splash", 0.45]], "fx": [
+		{"op": "toss", "at": "tgt", "y": 0.3, "k": "berry", "c": "#ff4f6e", "s": 0.17, "life": 0.45},
+		{"op": "burst", "at": "tgt", "y": 0.2, "c": ["#ff6f8e", "#ffd1dc", "#ffe066"], "n": 14, "sz": 0.05, "up": 2.0, "sp": 1.6, "d": 0.45},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.8, "c": "#ff6f8e", "d": 0.45}]},
+	"golden_goblin_midnight": {"n": "한밤의 별 동전", "m": "spin2", "snd": [["sk_gold", 0.0, 0.85], ["sk_crystal", 0.3, 1.2]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#8a78d8", "r": 0.55, "h": 1.4},
+		{"op": "burst", "at": "self", "y": 0.8, "c": ["#c8d2ff", "#e8eeff"], "n": 12, "sh": "coin", "sz": 0.09, "up": 3.0, "sp": 1.2, "g": 7.0, "life": 1.1},
+		{"op": "burst", "at": "self", "y": 1.2, "c": ["#fff3a0", "#c8d2ff"], "n": 3, "sh": "star", "sz": 0.1, "up": 1.6, "sp": 0.8, "g": 1.0, "life": 1.3, "d": 0.25}]},
+	"sphinx_starry": {"n": "별자리 수수께끼", "m": "float", "snd": [["sk_riddle", 0.0], ["sk_crystal", 0.5, 0.9]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#8f9cf0", "r": 0.6, "h": 1.6, "life": 1.0},
+		{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#fff3a0", "n": 5, "r": 0.8, "h": 0.9, "life": 0.9, "sh": "cyl", "d": 0.3},
+		{"op": "skybeam", "at": "tgt", "y": 0.0, "c": "#fff3a0", "w": 0.22, "d": 0.45},
+		{"op": "burst", "at": "tgt", "y": 1.1, "c": ["#fff3a0", "#ffffff"], "n": 4, "sh": "star", "sz": 0.1, "up": 1.4, "g": 1.5, "life": 1.2, "d": 0.5}]},
+	"goblin_lord_gold": {"n": "황금 왕의 행차", "m": "slam", "snd": [["sk_royal", 0.0], ["sk_gold", 0.45], ["crit", 0.45]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ffe066", "r": 0.6, "h": 1.6, "life": 0.6},
+		{"op": "slash", "at": "tgt", "y": 0.6, "r": 1.1, "w": 2.4, "c": "#ffe066", "d": 0.45},
+		{"op": "shock", "at": "tgt", "y": 0.05, "r": 1.3, "d": 0.45},
+		{"op": "burst", "at": "tgt", "y": 0.3, "c": ["#ffd35c", "#ffe9a0"], "n": 16, "sh": "coin", "sz": 0.09, "up": 3.0, "sp": 1.6, "g": 7.0, "life": 1.1, "d": 0.45},
+		{"op": "rings", "at": "tgt", "y": 0.1, "n": 2, "gap": 0.12, "r": 1.3, "c": "#8a5ad8", "d": 0.5}]},
+	"hobgoblin_knight": {"n": "황금 기사 돌격", "m": "dash", "snd": [["sk_gallop", 0.0, 1.1], ["sk_clang", 0.35]], "fx": [
+		{"op": "dome", "at": "self", "y": 0.4, "r": 0.8, "c": "#ffd35c"},
+		{"op": "slash", "at": "tgt", "y": 0.6, "r": 0.9, "w": 2.0, "c": "#ffd35c", "d": 0.3},
+		{"op": "slash", "at": "tgt", "y": 0.8, "r": 0.7, "w": 1.6, "c": "#ffffff", "d": 0.4},
+		{"op": "shock", "at": "tgt", "y": 0.05, "r": 1.0, "d": 0.35},
+		{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ffd35c", "#ffffff"], "n": 10, "sh": "cube", "sz": 0.05, "toward": true, "sp": 2.5, "d": 0.35}]},
+	"troll_snow": {"n": "눈덩이 쿵", "m": "throw", "snd": [["sk_pound", 0.5, 0.9], ["sk_crystal", 0.55, 1.3]], "fx": [
+		{"op": "toss", "at": "tgt", "y": 0.3, "k": "snowball", "c": "#ffffff", "s": 0.3, "life": 0.45, "d": 0.05},
+		{"op": "burst", "at": "tgt", "y": 0.2, "c": ["#ffffff", "#e4eefa"], "n": 16, "sz": 0.07, "up": 2.2, "sp": 1.8, "d": 0.5},
+		{"op": "burst", "at": "tgt", "y": 0.7, "c": ["#ffffff", "#cfe6ff"], "n": 5, "sh": "snowflake", "sz": 0.09, "up": 1.0, "g": 0.6, "life": 1.4, "d": 0.55},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.9, "c": "#8fb8e0", "d": 0.5}]},
+	"wolf_rider_arctic": {"n": "눈보라 돌진", "m": "dash", "snd": [["sk_gallop", 0.0], ["sk_howl", 0.1, 1.15], ["sk_firefrost", 0.35]], "fx": [
+		{"op": "cone", "at": "self", "y": 0.6, "c": ["#ffffff", "#bfe8ff", "#5ac8e0"], "n": 22, "spread": 0.6, "d": 0.1},
+		{"op": "slash", "at": "tgt", "y": 0.6, "r": 0.9, "w": 2.2, "c": "#bfe8ff", "d": 0.35},
+		{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#bfe8ff", "n": 6, "r": 0.7, "h": 0.55, "life": 0.9, "d": 0.4},
+		{"op": "burst", "at": "tgt", "y": 0.8, "c": ["#ffffff", "#bfe8ff"], "n": 5, "sh": "snowflake", "sz": 0.08, "up": 1.0, "g": 0.6, "life": 1.3, "d": 0.4}]},
+	# 시즌 스킨
+	"goblin_archer_rudolph": {"n": "루돌프 빨간 코 화살", "m": "aim", "snd": [["sk_feather", 0.25], ["ss_jingle", 0.3]], "fx": [
+		{"op": "sparkles", "at": "self", "y": 0.9, "c": "#ff3b3b", "n": 6, "spread": 0.2, "up": 0.6},
+		{"op": "proj", "at": "tgt", "y": 0.7, "n": 3, "c": "#ff3b3b", "sz": 0.09, "d": 0.25},
+		{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ff3b3b", "#3fa65a", "#ffffff"], "n": 12, "sh": "cube", "sz": 0.05, "up": 2.0, "d": 0.5},
+		{"op": "burst", "at": "tgt", "y": 0.9, "c": ["#ffffff"], "n": 3, "sh": "snowflake", "sz": 0.08, "up": 0.8, "g": 0.5, "life": 1.3, "d": 0.55},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.8, "c": "#3fa65a", "d": 0.5}]},
+	"sand_golem_tree": {"n": "트리 점등", "m": "stomp", "snd": [["sk_stone", 0.0, 0.9], ["ss_jingle", 0.25]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff5f6d", "r": 0.65, "h": 1.9, "life": 0.9},
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ffe066", "r": 0.6, "h": 1.9, "life": 0.9, "d": 0.1},
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#5ac8e0", "r": 0.55, "h": 1.9, "life": 0.9, "d": 0.2},
+		{"op": "skybeam", "at": "tgt", "y": 0.0, "c": "#ffe066", "w": 0.25, "d": 0.45},
+		{"op": "burst", "at": "tgt", "y": 0.3, "c": ["#e0404a", "#3fa65a", "#ffe066", "#ffffff"], "n": 14, "sz": 0.06, "up": 2.5, "d": 0.5},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 1.0, "c": "#3fa65a", "d": 0.5}]},
+	"cave_bear_santa": {"n": "선물 보따리 쿵", "m": "leap", "snd": [["ss_jingle", 0.0], ["sk_pound", 0.6, 0.9], ["sk_hug", 0.65]], "fx": [
+		{"op": "drop", "at": "tgt", "y": 0.0, "k": "gift", "c": "#e0404a", "s": 0.35, "h": 2.6, "life": 0.85, "d": 0.15},
+		{"op": "shock", "at": "tgt", "y": 0.05, "r": 1.1, "d": 0.6},
+		{"op": "burst", "at": "tgt", "y": 0.9, "c": ["#ffffff"], "n": 6, "sh": "snowflake", "sz": 0.08, "up": 1.2, "g": 0.6, "life": 1.3, "d": 0.75},
+		{"op": "stars", "at": "tgt", "y": 1.3, "d": 0.7}]},
+	"mummy_franken": {"n": "번개 충전 펀치", "m": "roar", "snd": [["sk_bolt", 0.0, 0.9], ["sk_bolt", 0.4, 1.1], ["sk_bonk", 0.45]], "fx": [
+		{"op": "skybeam", "at": "self", "y": 0.0, "c": "#d8ff6a", "w": 0.18},
+		{"op": "sparkles", "at": "self", "y": 0.8, "c": "#d8ff6a", "n": 10, "spread": 0.4, "up": 0.8, "d": 0.1},
+		{"op": "beam", "at": "mid", "y": 0.75, "c": "#d8ff6a", "w": 0.07, "d": 0.4},
+		{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#d8ff6a", "#ffffff"], "n": 12, "sh": "cube", "sz": 0.04, "sp": 3.0, "up": 1.0, "d": 0.42},
+		{"op": "stars", "at": "tgt", "y": 1.2, "d": 0.5}]},
+	"bat_vampire": {"n": "흡혈 박쥐 떼", "m": "flap", "snd": [["ss_spooky", 0.0], ["sk_bite", 0.4]], "fx": [
+		{"op": "burst", "at": "self", "y": 1.0, "c": ["#3a2a4a", "#5a3a6a"], "n": 4, "sh": "bat", "sz": 0.16, "toward": true, "sp": 3.0, "up": 0.8, "g": 0.5, "life": 0.6},
+		{"op": "jaws", "at": "tgt", "y": 0.7, "c": "#d0304a", "d": 0.35},
+		{"op": "beam", "at": "mid", "y": 0.9, "c": "#d0304a", "w": 0.06, "d": 0.55},
+		{"op": "sparkles", "at": "self", "y": 0.5, "c": "#d0304a", "n": 8, "spread": 0.5, "up": 1.0, "d": 0.7}]},
+	"wraith_wisp": {"n": "도깨비불 춤", "m": "float", "snd": [["ss_spooky", 0.0, 1.1], ["sk_shadow", 0.35]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#b48cff", "r": 0.7, "h": 1.4, "life": 1.0},
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff9f1c", "r": 0.5, "h": 1.4, "life": 1.0, "d": 0.1},
+		{"op": "proj", "at": "tgt", "y": 0.9, "n": 3, "c": "#b48cff", "sz": 0.12, "d": 0.35},
+		{"op": "poof", "at": "tgt", "y": 0.5, "c": "#b48cff", "d": 0.62},
+		{"op": "burst", "at": "tgt", "y": 0.4, "c": ["#ff9f1c", "#b48cff"], "n": 10, "sz": 0.05, "up": 1.5, "g": -0.8, "life": 1.1, "d": 0.62}]},
+	"slime_choco_berry": {"n": "초코 퐁듀 퐁당", "m": "bounce", "snd": [["sk_boing", 0.0], ["sk_splash", 0.45, 0.9], ["ss_heart", 0.55]], "fx": [
+		{"op": "toss", "at": "tgt", "y": 0.3, "k": "berry", "c": "#ff4f6e", "s": 0.16, "life": 0.45},
+		{"op": "burst", "at": "tgt", "y": 0.2, "c": ["#6a3a2a", "#8a4a32", "#ffb3cf"], "n": 16, "sz": 0.06, "up": 2.0, "sp": 1.6, "d": 0.45},
+		{"op": "burst", "at": "tgt", "y": 0.8, "c": ["#ff8fb8"], "n": 1, "sh": "heart", "sz": 0.13, "up": 1.2, "sp": 0.2, "g": -0.4, "life": 1.2, "d": 0.5},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.8, "c": "#ffb3cf", "d": 0.45}]},
+	"vulture_cupid": {"n": "사랑의 화살", "m": "aim", "snd": [["sk_feather", 0.0, 1.2], ["sk_javelin", 0.25, 1.25], ["ss_heart", 0.55]], "fx": [
+		{"op": "spear", "at": "tgt", "y": 0.45, "shaft": "#fff0f6", "tip": "#ff5fa2", "len": 0.55, "life": 0.9, "d": 0.2},
+		{"op": "burst", "at": "tgt", "y": 0.8, "c": ["#ff8fb8", "#ff5fa2"], "n": 2, "sh": "heart", "sz": 0.12, "up": 1.4, "sp": 0.5, "g": -0.3, "life": 1.3, "d": 0.5},
+		{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ffffff", "#ffd1dc"], "n": 8, "sh": "petal", "sz": 0.05, "up": 1.2, "g": 1.0, "life": 1.2, "d": 0.5},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.7, "c": "#ffb3d1", "d": 0.5}]},
+	"slann_heart_king": {"n": "하트 왕의 축복", "m": "float", "snd": [["sk_meditate", 0.0, 1.1], ["ss_heart", 0.4]], "fx": [
+		{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff8fb8", "r": 0.7, "h": 1.6, "life": 1.0},
+		{"op": "dome", "at": "self", "y": 0.4, "r": 1.2, "c": "#ffb3d1", "d": 0.2},
+		{"op": "skybeam", "at": "tgt", "y": 0.0, "c": "#ff8fb8", "w": 0.25, "d": 0.4},
+		{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff8fb8", "#ff5fa2", "#ffd1dc"], "n": 3, "sh": "heart", "sz": 0.12, "up": 1.6, "sp": 0.8, "g": -0.3, "life": 1.3, "d": 0.45},
+		{"op": "rings", "at": "tgt", "y": 0.1, "n": 2, "gap": 0.12, "r": 0.9, "c": "#ff8fb8", "d": 0.45}]},
+	"wild_macaron": {"n": "마카롱 탑 쌓기", "m": "spin2", "snd": [["sk_boing", 0.0, 1.3], ["ss_candy", 0.3]], "fx": [
+		{"op": "burst", "at": "self", "y": 1.1, "c": ["#ffd6e6", "#b8e8d0", "#c8d2ff"], "n": 3, "sh": "macaron", "sz": 0.13, "up": 2.4, "sp": 0.8, "g": 5.0, "life": 1.1},
+		{"op": "toss", "at": "tgt", "y": 0.3, "k": "macaron", "c": "#b8e8d0", "s": 0.18, "life": 0.45, "d": 0.2},
+		{"op": "burst", "at": "tgt", "y": 0.3, "c": ["#fff0f6", "#b8e8d0", "#ffd6e6"], "n": 12, "sh": "cube", "sz": 0.04, "up": 2.0, "d": 0.65},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.8, "c": "#b8e8d0", "d": 0.65}]},
+	"sand_snake_marshmallow": {"n": "말랑 마시멜로 휘감기", "m": "coil", "snd": [["sk_hiss", 0.0, 1.3], ["sk_wrap", 0.3], ["ss_candy", 0.5]], "fx": [
+		{"op": "rings", "at": "tgt", "y": 0.3, "n": 3, "gap": 0.12, "r": 0.6, "c": "#fff8f0", "d": 0.25},
+		{"op": "rings", "at": "tgt", "y": 0.6, "n": 3, "gap": 0.12, "r": 0.5, "c": "#ffd6e6", "d": 0.35},
+		{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#fff8f0", "#ffd6e6"], "n": 6, "sh": "marsh", "sz": 0.07, "up": 1.5, "d": 0.55},
+		{"op": "sparkles", "at": "tgt", "y": 0.4, "c": "#ffd6e6", "n": 8, "spread": 0.5, "up": 1.0, "d": 0.6}]},
+	"skink_lollipop": {"n": "막대사탕 휙", "m": "throw", "snd": [["sk_javelin", 0.25, 1.3], ["ss_candy", 0.5]], "fx": [
+		{"op": "toss", "at": "tgt", "y": 0.35, "k": "lollipop", "c": "#ff8fb8", "s": 0.24, "life": 0.45, "hide": true, "d": 0.25},
+		{"op": "burst", "at": "tgt", "y": 0.3, "c": ["#ff8fb8", "#ffffff", "#b8e8d0"], "n": 14, "sh": "cube", "sz": 0.045, "up": 2.2, "d": 0.7},
+		{"op": "ring", "at": "tgt", "y": 0.05, "r": 0.8, "c": "#ff8fb8", "d": 0.7},
+		{"op": "sparkles", "at": "tgt", "y": 0.4, "c": "#ffffff", "n": 8, "spread": 0.5, "up": 1.0, "d": 0.75}]},
 }
 
-## 일반 스킨 장식 이모지 (스킨 id → 이모지, 색)
-const SKIN_FX := {
-	"goblin_festival": ["🌸", "#ff8fb8"], "mummy_sundial": ["☀", "#ffd35c"], "orc_kid_drummer": ["🥁", "#ffb627"],
-	"bat_crystal": ["💎", "#a0e0ff"], "turtle_lotus": ["🌸", "#ff9ec4"], "wild_joker": ["🃏", "#7f5aa8"],
-	"slime_berry": ["🍓", "#ff6f8e"], "golden_goblin_midnight": ["🌙", "#c8d2ff"], "sphinx_starry": ["⭐", "#fff3a0"],
-	"goblin_lord_gold": ["👑", "#ffe066"], "hobgoblin_knight": ["🛡", "#ffd35c"], "troll_snow": ["❄", "#e4eefa"],
-	"wolf_rider_arctic": ["❄", "#bfe8ff"],
+## ── 스킨 상시 효과 ── mote: 몸 주변에 은은히 떠다니는 작은 알갱이 색 / fall: 위에서 내림(눈) /
+## prop: 가끔(4~7초에 하나) 떠오르는 작은 소품 (시즌 스킨만) / floor: 발밑에 은은한 빛 / kill: 이 스킨이 처치했을 때
+const SKIN_LOOK := {
+	"goblin_festival": {"mote": ["#ff8fb8", "#ffd1dc"], "floor": "#ff8fb8", "kill": "petal"},
+	"mummy_sundial": {"mote": ["#ffe9a0", "#ffd35c"], "floor": "#ffd35c", "kill": "gold"},
+	"orc_kid_drummer": {"mote": ["#ffb627", "#ff5f6d"], "floor": "#ffb627", "kill": "confetti"},
+	"bat_crystal": {"mote": ["#a0e0ff", "#ffffff"], "floor": "#a0e0ff", "kill": "gem"},
+	"turtle_lotus": {"mote": ["#ff9ec4", "#ffd1dc"], "floor": "#ff9ec4", "kill": "petal"},
+	"wild_joker": {"mote": ["#b48cff", "#ff5f6d"], "floor": "#7f5aa8", "kill": "card"},
+	"slime_berry": {"mote": ["#ff6f8e", "#ffe066"], "floor": "#ff6f8e", "kill": "berry"},
+	"golden_goblin_midnight": {"mote": ["#c8d2ff", "#fff3a0"], "floor": "#8a78d8", "kill": "star"},
+	"sphinx_starry": {"mote": ["#fff3a0", "#c8d2ff"], "floor": "#8f9cf0", "kill": "star"},
+	"goblin_lord_gold": {"mote": ["#ffe066", "#ffe9a0"], "floor": "#ffe066", "kill": "gold"},
+	"hobgoblin_knight": {"mote": ["#ffd35c", "#ffffff"], "floor": "#ffd35c", "kill": "gold"},
+	"troll_snow": {"mote": ["#ffffff", "#e4eefa"], "fall": true, "floor": "#bfe0ff", "kill": "snow"},
+	"wolf_rider_arctic": {"mote": ["#ffffff", "#bfe8ff"], "fall": true, "floor": "#5ac8e0", "kill": "snow"},
+	"goblin_archer_rudolph": {"mote": ["#ffffff", "#e8f4ff"], "fall": true, "prop": "snowflake", "floor": "#e0404a", "kill": "xmas"},
+	"sand_golem_tree": {"mote": ["#ffffff", "#e8f4ff"], "fall": true, "prop": "snowflake", "floor": "#ffe066", "kill": "xmas"},
+	"cave_bear_santa": {"mote": ["#ffffff", "#e8f4ff"], "fall": true, "prop": "snowflake", "floor": "#e0404a", "kill": "xmas"},
+	"mummy_franken": {"mote": ["#b48cff", "#d8ff6a"], "prop": "pumpkin", "floor": "#b48cff", "kill": "spooky"},
+	"bat_vampire": {"mote": ["#b48cff", "#d0304a"], "prop": "bat", "floor": "#b48cff", "kill": "bats"},
+	"wraith_wisp": {"mote": ["#b48cff", "#ff9f1c"], "prop": "pumpkin", "floor": "#b48cff", "kill": "spooky"},
+	"slime_choco_berry": {"mote": ["#ff8fb8", "#ffd1dc"], "prop": "heart", "floor": "#ff8fb8", "kill": "heart"},
+	"vulture_cupid": {"mote": ["#ff8fb8", "#ffffff"], "prop": "heart", "floor": "#ffb3d1", "kill": "heart"},
+	"slann_heart_king": {"mote": ["#ff8fb8", "#ffd1dc"], "prop": "heart", "floor": "#ff5fa2", "kill": "heart"},
+	"wild_macaron": {"mote": ["#b8e8d0", "#ffd6e6", "#c8d2ff"], "prop": "candy", "floor": "#b8e8d0", "kill": "candy"},
+	"sand_snake_marshmallow": {"mote": ["#fff8f0", "#ffd6e6"], "prop": "candy", "floor": "#ffd6e6", "kill": "candy"},
+	"skink_lollipop": {"mote": ["#ff8fb8", "#b8e8d0"], "prop": "candy", "floor": "#ff8fb8", "kill": "candy"},
 }
+
+## 처치 연출: 쓰러진 자리에서 스킨 테마로 펑 (소품은 많아야 하나)
+const KILL_FX := {
+	"petal": [{"op": "burst", "c": ["#ff8fb8", "#ffd1dc", "#ffffff"], "n": 14, "sh": "petal", "sz": 0.07, "up": 1.6, "g": 1.2, "life": 1.4}],
+	"gold": [{"op": "burst", "c": ["#ffd35c", "#ffe9a0"], "n": 12, "sh": "coin", "sz": 0.08, "up": 2.8, "g": 7.0, "life": 1.1}, {"op": "sparkles", "c": "#ffe066", "n": 8}],
+	"confetti": [{"op": "burst", "c": ["#ff5f6d", "#ffb627", "#ffffff", "#5ac8e0"], "n": 18, "sh": "cube", "sz": 0.045, "up": 3.0, "g": 4.0, "life": 1.3}],
+	"gem": [{"op": "burst", "c": ["#a0e0ff", "#ffffff"], "n": 6, "sh": "gem", "sz": 0.07, "up": 2.4, "g": 6.0, "life": 1.0}, {"op": "sparkles", "c": "#a0e0ff", "n": 8}],
+	"card": [{"op": "burst", "c": ["#ffffff", "#ffffff", "#7f5aa8"], "n": 6, "sh": "card", "sz": 0.14, "up": 2.2, "g": 2.0, "life": 1.0}],
+	"berry": [{"op": "burst", "c": ["#ff6f8e", "#ffd1dc", "#ffe066"], "n": 14, "sz": 0.05, "up": 2.0}, {"op": "burst", "c": ["#ff4f6e"], "n": 1, "sh": "berry", "sz": 0.12, "up": 2.4, "sp": 0.3, "g": 6.0, "life": 1.0}],
+	"star": [{"op": "burst", "c": ["#fff3a0", "#c8d2ff"], "n": 3, "sh": "star", "sz": 0.09, "up": 1.6, "g": 0.8, "life": 1.3}, {"op": "sparkles", "c": "#fff3a0", "n": 8}],
+	"snow": [{"op": "burst", "c": ["#ffffff", "#e4eefa"], "n": 12, "sz": 0.06, "up": 2.0}, {"op": "burst", "c": ["#ffffff"], "n": 3, "sh": "snowflake", "sz": 0.08, "up": 1.0, "g": 0.5, "life": 1.4}],
+	"xmas": [{"op": "burst", "c": ["#e0404a", "#3fa65a", "#ffe066", "#ffffff"], "n": 16, "sh": "cube", "sz": 0.045, "up": 2.8, "g": 4.5, "life": 1.2}, {"op": "burst", "c": ["#ffffff"], "n": 2, "sh": "snowflake", "sz": 0.08, "up": 1.0, "g": 0.5, "life": 1.4}],
+	"spooky": [{"op": "poof", "c": "#b48cff"}, {"op": "burst", "c": ["#ff9f1c"], "n": 1, "sh": "pumpkin", "sz": 0.13, "up": 2.4, "sp": 0.2, "g": 6.0, "life": 1.1}, {"op": "burst", "c": ["#ff9f1c", "#b48cff"], "n": 8, "sz": 0.04, "up": 1.2, "g": -0.8, "life": 1.1}],
+	"bats": [{"op": "poof", "c": "#7f3fd0"}, {"op": "burst", "c": ["#3a2a4a"], "n": 3, "sh": "bat", "sz": 0.12, "up": 1.6, "sp": 1.6, "g": -1.5, "life": 1.1}],
+	"heart": [{"op": "burst", "c": ["#ff8fb8", "#ff5fa2"], "n": 2, "sh": "heart", "sz": 0.11, "up": 1.5, "sp": 0.6, "g": -0.3, "life": 1.3}, {"op": "burst", "c": ["#ffd1dc", "#ffffff"], "n": 10, "sz": 0.04, "up": 1.8}],
+	"candy": [{"op": "burst", "c": ["#b8e8d0", "#ffd6e6", "#c8d2ff", "#ffffff"], "n": 14, "sh": "cube", "sz": 0.04, "up": 2.4}, {"op": "burst", "c": ["#ff8fb8"], "n": 1, "sh": "candy", "sz": 0.11, "up": 2.4, "sp": 0.3, "g": 6.0, "life": 1.0}],
+}
+
+static func look(skin_id: String) -> Dictionary:
+	return SKIN_LOOK.get(skin_id, {})
+
+## 스킨 입은 유닛이 처치했을 때 쓰러진 자리 연출. 연출했으면 true
+static func kill_fx(fx_node: Fx, at: Vector3, skin_id: String) -> bool:
+	var k: String = look(skin_id).get("kill", "")
+	if k == "" or not KILL_FX.has(k) or not is_instance_valid(fx_node):
+		return false
+	for s in KILL_FX[k]:
+		var ss: Dictionary = (s as Dictionary).duplicate()
+		ss["at"] = "self"
+		ss["y"] = 0.4
+		_step(fx_node, ss, at, at + Vector3(0, 0, 1))
+	Audio.sfx("ss_skin", randf_range(0.95, 1.1), -4.0, 60)
+	return true
 
 static func variants(def_id: String) -> Array:
 	return STYLES.get(def_id, [])
@@ -520,7 +697,7 @@ static func season_of(skin_id: String) -> String:
 ## 스킬 연출 재생. fx_node: 이펙트 노드, view: 시전자 모습(없어도 됨), a/b: 시전자·대상 바닥 위치(b 없으면 앞쪽)
 ## mimic: 조커가 따라 한 유닛 id → 그 유닛 연출 + 🃏
 static func play(fx_node: Fx, view: UnitView, a: Vector3, b, def_id: String, skin_id := "", mimic := "", with_sound := true) -> bool:
-	var st := style(mimic if mimic != "" else def_id)
+	var st: Dictionary = style(mimic) if mimic != "" else (SKIN_STYLES[skin_id] if SKIN_STYLES.has(skin_id) else style(def_id))
 	if st.is_empty():
 		return false
 	var fwd := Vector3(0, 0, 1)
@@ -534,16 +711,6 @@ static func play(fx_node: Fx, view: UnitView, a: Vector3, b, def_id: String, ski
 	var snds: Array = (st.get("snd", []) as Array).duplicate()
 	if mimic != "":
 		steps.append({"op": "burst", "at": "self", "y": 1.2, "c": ["#ffffff", "#ffffff", "#ff5f6d"], "n": 5, "sh": "card", "sz": 0.15, "g": 2.0, "up": 2.0, "sp": 0.9, "life": 0.9})
-	# 스킨 장식
-	var season := season_of(skin_id)
-	if season != "" and SEASON_FX.has(season):
-		var sf: Dictionary = SEASON_FX[season]
-		steps += sf.fx
-		snds += sf.snd
-	elif SKIN_FX.has(skin_id):
-		var e: Array = SKIN_FX[skin_id]
-		steps.append({"op": "sparkles", "at": "self", "y": 0.5, "c": e[1], "n": 10, "spread": 0.7, "up": 1.2})
-		snds.append(["ss_skin", 0.05])
 	var pitch := 1.0
 	if view:
 		pitch = clampf(sqrt(Audio.voice_pitch(def_id)), 0.85, 1.2)
@@ -572,18 +739,6 @@ static func _step(fx: Fx, s: Dictionary, a: Vector3, b: Vector3, view: UnitView 
 	var c: String = str(s.get("c", "#ffffff")) if not (s.get("c") is Array) else "#ffffff"
 	var n: int = s.get("n", 1)
 	match str(s.op):
-		"emoji":
-			var sz: float = float(s.get("s", 0.5)) * EMOJI_SCALE
-			for i in n:
-				# 여러 개면 좌우로 벌려 차례로 (겹쳐 뭉치지 않게)
-				var off := Vector3((i - (n - 1) / 2.0) * 0.38 + randf_range(-0.08, 0.08), randf_range(-0.05, 0.12), randf_range(-0.1, 0.1)) if n > 1 else Vector3.ZERO
-				var drift := Vector3(off.x * 0.5, 0, 0)
-				if i == 0:
-					fx.emoji(p + off, str(s.t), sz, float(s.get("life", 1.0)), float(s.get("rise", 0.6)), drift)
-				else:
-					var ss := s.duplicate()
-					fx.get_tree().create_timer(0.16 * i, false).timeout.connect(func():
-						if is_instance_valid(fx): fx.emoji(p + off, str(ss.t), sz, float(ss.get("life", 1.0)), float(ss.get("rise", 0.6)), drift))
 		"burst":
 			var cols: Array = s.c if s.get("c") is Array else [c]
 			fx.burst(p, cols, n if s.has("n") else 10, float(s.get("sp", 1.6)), float(s.get("up", 1.8)), float(s.get("g", 5.0)), float(s.get("sz", 0.07)), float(s.get("life", 0.9)), str(s.get("sh", "ball")), dir if s.get("toward", false) else Vector3.ZERO)
@@ -605,10 +760,7 @@ static func _step(fx: Fx, s: Dictionary, a: Vector3, b: Vector3, view: UnitView 
 			for i in n:
 				var spread := (i - (n - 1) / 2.0) * 0.45
 				var to := b + Vector3(0, y, 0) + side * spread
-				if s.has("t"):
-					fx.emoji(from, str(s.t), float(s.get("sz", 0.4)) * EMOJI_SCALE, 0.32, 0.0, to - from)
-				else:
-					fx.projectile(from, to, c, 0.26, float(s.get("sz", 0.1)))
+				fx.projectile(from, to, c, 0.26, float(s.get("sz", 0.1)))
 		"spiral":
 			fx.spiral(p, c, float(s.get("r", 0.5)), float(s.get("h", 1.2)), float(s.get("life", 0.9)), int(s.get("n", 14)), float(s.get("sz", 0.06)))
 		"pillars":
@@ -636,7 +788,16 @@ static func _step(fx: Fx, s: Dictionary, a: Vector3, b: Vector3, view: UnitView 
 			if view and is_instance_valid(view):
 				from = view.hand_pos()
 				view.hide_weapon(life * 0.9)
-			fx.spear(from, p, life)
+			fx.spear(from, p, life, str(s.get("shaft", "#a8783a")), str(s.get("tip", "#e8eef8")), float(s.get("len", 0.75)))
+		"toss": # 소품을 던져 대상에서 톡 (hide: 손에 든 무기를 던진 것처럼 숨김)
+			var from := a + Vector3(0, 0.8, 0) + dir * 0.2
+			if view and is_instance_valid(view):
+				from = view.hand_pos()
+				if s.get("hide", false):
+					view.hide_weapon(0.9)
+			fx.toss(from, p, str(s.get("k", "snowball")), c, float(s.get("s", 0.2)), float(s.get("life", 0.45)))
+		"drop":
+			fx.drop(p, str(s.get("k", "gift")), c, float(s.get("s", 0.35)), float(s.get("h", 2.6)), float(s.get("life", 0.8)))
 		"bubble":
 			var fwd: float = s.get("fwd", 0.3)
 			fx.bubble(p + dir * fwd, c, float(s.get("s", 0.22)), float(s.get("life", 1.1)))

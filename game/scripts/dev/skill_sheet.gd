@@ -44,7 +44,7 @@ func _ready() -> void:
 			var un := Defs.unit_name(sk.unit) if sk.unit != Defs.WILD_ID else tr("NAME_WILDY")
 			var season := SkillFx.season_of(sk.id)
 			pages.append({"title": "%s — %s%s" % [un, tr("SKIN_" + sk.id), ("  (%s)" % tr("SEASON_" + season)) if season != "" else ""],
-				"slots": [[sk.unit, "", 0, "기본 모습"], [sk.unit, sk.id, 0, "스킨 착용"]]})
+				"slots": [[sk.unit, "", int(SkillFx.PICK.get(sk.unit, 0)), "기본 모습"], [sk.unit, sk.id, 0, "스킨 전용: %s\n(+ 처치 연출)" % str(SkillFx.SKIN_STYLES.get(sk.id, {}).get("n", ""))]]})
 	else:
 		var defs: Array = Defs.units.filter(func(d): return d.sector == sector or sector == "all").map(func(d): return d.id)
 		if sector == "swamp" or sector == "all":
@@ -182,4 +182,10 @@ func _process(dt: float) -> void:
 	SkillFx.force_variant = int(ce.v)
 	SkillFx.play(fx, ce.view, ce.a, ce.b, ce.def, ce.skin)
 	SkillFx.force_variant = -1
-	t_next = t + STEP + (0.5 if queue.is_empty() else 0.0)
+	var extra := 0.0
+	if ce.skin != "": # 처치 연출 미리보기
+		var bpos: Vector3 = ce.b
+		var sk: String = ce.skin
+		get_tree().create_timer(1.0, false).timeout.connect(func(): SkillFx.kill_fx(fx, bpos, sk))
+		extra = 0.9
+	t_next = t + STEP + extra + (0.5 if queue.is_empty() else 0.0)

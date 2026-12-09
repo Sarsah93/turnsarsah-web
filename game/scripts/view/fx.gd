@@ -137,7 +137,7 @@ static var _box: BoxMesh
 static var _quad: QuadMesh
 static var _cyl: CylinderMesh
 
-func _ensure_more() -> void:
+static func _ensure_more() -> void:
 	if _box == null:
 		_box = BoxMesh.new()
 		_box.size = Vector3.ONE * 2.0
@@ -176,18 +176,23 @@ func burst(at: Vector3, colors: Array, n := 10, speed := 2.0, up := 2.0, grav :=
 	add_child(g)
 	for j in n:
 		var col := Color.html(str(colors[j % colors.size()]))
-		var mi := MeshInstance3D.new()
-		mi.mesh = _sphere if shape == "ball" else (_box if shape in ["cube", "card"] else (_cyl if shape == "coin" else _quad))
-		mi.material_override = _mat(col, shape == "flake").duplicate() if shape == "flake" else _mat(col)
-		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var mi: Node3D
+		if shape in PROPS:
+			mi = prop(shape, col)
+		else:
+			var mm := MeshInstance3D.new()
+			mm.mesh = _sphere if shape == "ball" else (_box if shape in ["cube", "card"] else (_cyl if shape == "coin" else _quad))
+			mm.material_override = _mat(col, shape == "flake").duplicate() if shape == "flake" else _mat(col)
+			mm.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi = mm
 		var a := randf() * TAU
 		var hv := Vector3(cos(a), 0, sin(a)) * randf_range(0.35, 1.0) * spread
 		if dir != Vector3.ZERO:
 			hv = (dir.normalized() + hv * 0.45)
 		mi.set_meta("v", hv * speed + Vector3(0, up * randf_range(0.6, 1.2), 0))
-		mi.set_meta("spin", Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)))
+		mi.set_meta("spin", Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)) * (0.25 if shape in PROPS else 1.0))
 		var sz := size * randf_range(0.7, 1.3)
-		mi.set_meta("sz", Vector3(sz * 0.75, sz, sz * 0.06) if shape == "card" else Vector3(sz, sz * (0.25 if shape == "coin" else 1.0), sz))
+		mi.set_meta("sz", Vector3(sz * 0.75, sz, sz * 0.06) if shape == "card" else (Vector3.ONE * sz if shape in PROPS else Vector3(sz, sz * (0.25 if shape == "coin" else 1.0), sz)))
 		mi.scale = mi.get_meta("sz")
 		g.add_child(mi)
 	_items.append({"kind": "burst", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": grav})
@@ -380,6 +385,134 @@ func lips(at: Vector3, color := "#ff4f7a", size := 0.3, life := 0.9) -> void:
 	g.add_child(hi)
 	_items.append({"kind": "lips", "t": 0.0, "life": life, "from": at, "to": at + Vector3(0, 0.45, 0), "node": g, "size": size})
 
+## ── 3D 소품 (말랑한 장난감 느낌, 빛을 받는 재질) ─────────────────────────
+const PROPS := ["gift", "heart", "candy", "pumpkin", "star", "snowflake", "lollipop", "macaron", "gem", "petal", "berry", "bat", "marsh", "snowball"]
+static var _pmats := {}
+static var _cone: CylinderMesh
+static var _gem: SphereMesh
+
+static func _pmat(c: Color) -> StandardMaterial3D:
+	var key := c.to_html()
+	if _pmats.has(key):
+		return _pmats[key]
+	var m := StandardMaterial3D.new()
+	m.albedo_color = c
+	m.roughness = 0.45
+	m.rim_enabled = true
+	m.rim = 0.35
+	m.emission_enabled = true
+	m.emission = c
+	m.emission_energy_multiplier = 0.18
+	_pmats[key] = m
+	return m
+
+static func _part(g: Node3D, mesh: Mesh, c: Color, pos: Vector3, sc: Vector3, rot := Vector3.ZERO) -> MeshInstance3D:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = _pmat(c)
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.position = pos
+	mi.scale = sc
+	mi.rotation = rot
+	g.add_child(mi)
+	return mi
+
+## 소품 하나 (반지름 약 1 기준, 바깥에서 scale 로 크기 조절)
+static func prop(kind: String, col: Color) -> Node3D:
+	_ensure_more()
+	if _cone == null:
+		_cone = CylinderMesh.new()
+		_cone.top_radius = 0.0
+		_cone.bottom_radius = 1.0
+		_cone.height = 1.0
+		_cone.radial_segments = 8
+		_gem = SphereMesh.new()
+		_gem.radius = 1.0
+		_gem.height = 2.0
+		_gem.radial_segments = 6
+		_gem.rings = 2
+	var g := Node3D.new()
+	var lt := col.lightened(0.45)
+	var W := Color.WHITE
+	match kind:
+		"gift":
+			_part(g, _box, col, Vector3.ZERO, Vector3.ONE * 0.62)
+			_part(g, _box, Color("#ffe066"), Vector3.ZERO, Vector3(0.64, 0.63, 0.12))
+			_part(g, _box, Color("#ffe066"), Vector3.ZERO, Vector3(0.12, 0.63, 0.64))
+			_part(g, _sphere, Color("#ffe066"), Vector3(-0.2, 0.72, 0), Vector3(0.22, 0.14, 0.12), Vector3(0, 0, 0.5))
+			_part(g, _sphere, Color("#ffe066"), Vector3(0.2, 0.72, 0), Vector3(0.22, 0.14, 0.12), Vector3(0, 0, -0.5))
+		"heart":
+			_part(g, _sphere, col, Vector3(-0.3, 0.18, 0), Vector3(0.52, 0.52, 0.42))
+			_part(g, _sphere, col, Vector3(0.3, 0.18, 0), Vector3(0.52, 0.52, 0.42))
+			_part(g, _box, col, Vector3(0, -0.2, 0), Vector3(0.5, 0.5, 0.4), Vector3(0, 0, PI / 4))
+			_part(g, _sphere, lt, Vector3(-0.38, 0.35, 0.3), Vector3(0.14, 0.1, 0.06))
+		"candy":
+			_part(g, _sphere, col, Vector3.ZERO, Vector3(0.6, 0.5, 0.5))
+			_part(g, _cone, lt, Vector3(-0.75, 0, 0), Vector3(0.38, 0.4, 0.38), Vector3(0, 0, -PI / 2))
+			_part(g, _cone, lt, Vector3(0.75, 0, 0), Vector3(0.38, 0.4, 0.38), Vector3(0, 0, PI / 2))
+		"pumpkin":
+			for j in 4:
+				_part(g, _sphere, col, Vector3(0, 0, 0), Vector3(0.95 - j * 0.12, 0.72, 0.55 + j * 0.13), Vector3(0, j * PI / 4, 0))
+			_part(g, _cyl, Color("#4a8a3a"), Vector3(0, 0.78, 0), Vector3(0.1, 0.3, 0.1), Vector3(0, 0, 0.25))
+		"star":
+			_part(g, _sphere, col, Vector3.ZERO, Vector3(0.38, 0.38, 0.22))
+			for j in 5:
+				var a := j * TAU / 5.0
+				_part(g, _cone, col, Vector3(sin(a), cos(a), 0) * 0.5, Vector3(0.24, 0.6, 0.14), Vector3(0, 0, -a))
+		"snowflake":
+			_part(g, _sphere, W, Vector3.ZERO, Vector3.ONE * 0.16)
+			for j in 3:
+				_part(g, _box, col, Vector3.ZERO, Vector3(0.05, 0.95, 0.04), Vector3(0, 0, j * PI / 3.0))
+		"lollipop":
+			_part(g, _cyl, col, Vector3(0, 0.35, 0), Vector3(0.62, 0.16, 0.62), Vector3(PI / 2, 0, 0))
+			_part(g, _cyl, W, Vector3(0, 0.35, 0.02), Vector3(0.36, 0.17, 0.36), Vector3(PI / 2, 0, 0))
+			_part(g, _cyl, col.lightened(0.2), Vector3(0, 0.35, 0.04), Vector3(0.16, 0.18, 0.16), Vector3(PI / 2, 0, 0))
+			_part(g, _cyl, W, Vector3(0, -0.45, 0), Vector3(0.06, 1.0, 0.06))
+		"macaron":
+			_part(g, _cyl, col, Vector3(0, 0.22, 0), Vector3(0.8, 0.3, 0.8))
+			_part(g, _cyl, col, Vector3(0, -0.22, 0), Vector3(0.8, 0.3, 0.8))
+			_part(g, _cyl, Color("#fff8f0"), Vector3.ZERO, Vector3(0.72, 0.18, 0.72))
+		"gem":
+			_part(g, _gem, col, Vector3.ZERO, Vector3(0.6, 0.95, 0.6))
+			_part(g, _gem, lt, Vector3(0.12, 0.2, 0.25), Vector3(0.15, 0.25, 0.1))
+		"petal":
+			_part(g, _sphere, col, Vector3.ZERO, Vector3(0.45, 0.09, 0.8))
+		"berry":
+			_part(g, _sphere, col, Vector3(0, -0.05, 0), Vector3(0.62, 0.75, 0.62))
+			_part(g, _cone, Color("#5ab05a"), Vector3(0, 0.66, 0), Vector3(0.4, 0.2, 0.4), Vector3(PI, 0, 0))
+			for j in 6:
+				var a := j * TAU / 6.0
+				_part(g, _sphere, Color("#ffe066"), Vector3(cos(a) * 0.6, -0.1 + (j % 2) * 0.25, sin(a) * 0.6), Vector3.ONE * 0.06)
+		"bat":
+			_part(g, _sphere, col, Vector3.ZERO, Vector3(0.32, 0.3, 0.3))
+			_part(g, _box, col, Vector3(-0.5, 0.05, 0), Vector3(0.42, 0.05, 0.26), Vector3(0, 0, 0.35))
+			_part(g, _box, col, Vector3(0.5, 0.05, 0), Vector3(0.42, 0.05, 0.26), Vector3(0, 0, -0.35))
+			_part(g, _sphere, Color("#ff5f6d"), Vector3(-0.1, 0.06, 0.27), Vector3.ONE * 0.05)
+			_part(g, _sphere, Color("#ff5f6d"), Vector3(0.1, 0.06, 0.27), Vector3.ONE * 0.05)
+		"marsh":
+			_part(g, _cyl, col, Vector3.ZERO, Vector3(0.6, 0.75, 0.6))
+		_: # snowball
+			_part(g, _sphere, col, Vector3.ZERO, Vector3.ONE * 0.8)
+			_part(g, _sphere, col, Vector3(0.35, 0.3, 0.3), Vector3.ONE * 0.4)
+	return g
+
+## 소품 던지기: 빙글 돌며 포물선으로 날아가 대상에서 톡 터짐 (손에 든 무기면 hide 로 숨김)
+func toss(from: Vector3, to: Vector3, kind: String, color: String, size := 0.2, life := 0.5) -> void:
+	var col := Color.html(color)
+	var g := prop(kind, col)
+	g.scale = Vector3.ONE * size
+	g.position = from
+	add_child(g)
+	_items.append({"kind": "toss", "t": 0.0, "life": life + 0.05, "from": from, "to": to, "node": g, "size": size, "col": color})
+
+## 하늘에서 소품 쿵: 떨어져 찌그러졌다가 펑 터지며 색종이
+func drop(at: Vector3, kind: String, color: String, size := 0.35, height := 2.6, life := 0.8) -> void:
+	var g := prop(kind, Color.html(color))
+	g.scale = Vector3.ONE * size
+	g.position = at + Vector3(0, height, 0)
+	add_child(g)
+	_items.append({"kind": "drop", "t": 0.0, "life": life, "from": at + Vector3(0, height, 0), "to": at + Vector3(0, size * 0.6, 0), "node": g, "size": size, "col": color})
+
 func clear() -> void:
 	for it in _items:
 		(it.node as Node).queue_free()
@@ -522,6 +655,32 @@ func _process(dt: float) -> void:
 				n.scale = Vector3.ONE * float(e.size) * maxf(0.01, sc) * 2.2
 				n.position = (e.from as Vector3).lerp(e.to, 1.0 - pow(1.0 - k, 2.0))
 				n.rotation.z = sin(e.t * 9.0) * 0.12
+			"toss":
+				var fk := minf(1.0, k / 0.9)
+				var d: Vector3 = (e.to as Vector3) - (e.from as Vector3)
+				n.position = (e.from as Vector3).lerp(e.to, fk) + Vector3(0, sin(fk * PI) * (0.3 + d.length() * 0.15), 0)
+				n.rotation = Vector3(e.t * 4.0, e.t * 7.0, e.t * 11.0)
+				if fk >= 1.0 and not e.has("popped"):
+					e["popped"] = true
+					n.scale = Vector3.ONE * 0.001
+					burst(e.to, [e.col, "#ffffff"], 10, 1.8, 1.6, 6.0, 0.045, 0.55, "cube")
+			"drop":
+				var sz: float = e.size
+				if k < 0.5:
+					var u := k / 0.5
+					n.position = (e.from as Vector3).lerp(e.to, u * u)
+					n.rotation.y = u * 2.5
+					n.scale = Vector3.ONE * sz
+				elif k < 0.7:
+					var u := (k - 0.5) / 0.2
+					var sq := sin(u * PI) * 0.35
+					n.position = e.to
+					n.scale = Vector3(sz * (1.0 + sq), sz * (1.0 - sq), sz * (1.0 + sq))
+				else:
+					if not e.has("popped"):
+						e["popped"] = true
+						burst(e.to, [e.col, "#ffe066", "#ffffff", "#3fa65a"], 16, 2.0, 2.6, 6.0, 0.05, 0.8, "cube")
+					n.scale = Vector3.ONE * sz * maxf(0.01, 1.0 - (k - 0.7) / 0.08)
 			"poof":
 				var j := 0
 				for c in n.get_children():

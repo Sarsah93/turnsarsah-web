@@ -42,7 +42,7 @@ var target := Vector3.ZERO     # 준비 단계 목표 위치
 var show_card := true
 var walk := 0.0                # 이동 중 깡총 0..1
 var jump_t := -1.0             # 타이틀에서 눌렀을 때 점프 (경과 시간, -1 = 안 함)
-var aura := ""                 # 시즌 스킨 주변 효과: snow / ember / heart / candy
+var aura := {}                 # 스킨 상시 효과 (SkillFx.SKIN_LOOK): mote 색 · fall · prop · floor
 var aura_on := true            # 끄고 싶은 곳(초상화 등)에서 false
 var _aura_t := 0.0
 var _aura_items: Array = []    # {node, t, life, from, to}
@@ -54,8 +54,7 @@ func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	skin = p_skin
 	name = "U_" + uid
 	model = Chibi.build_unit(def_id, skin)
-	var season := SkillFx.season_of(skin)
-	aura = str(SkillFx.SEASON_FX.get(season, {}).get("aura", ""))
+	aura = SkillFx.look(skin)
 	add_child(model)
 	var s: float = STAR_SCALE[clampi(star, 1, 4)]
 	base_scale = float(Defs.unit(def_id).model.get("scale", 1.0)) * s
@@ -351,7 +350,7 @@ func revive() -> void:
 func _process(dt: float) -> void:
 	t += dt
 	var tt := t * 3.2 + phase_off
-	if aura != "":
+	if not aura.is_empty():
 		_update_aura(dt)
 	# 회전 보간
 	rotation.y = lerp_angle(rotation.y, facing, minf(1.0, dt * 10.0))
@@ -420,35 +419,94 @@ func _process(dt: float) -> void:
 		card.global_rotation = Vector3(-PI / 2 + 0.25, 0.0, 0.0)
 		card.scale = Vector3.ONE * extra_scale
 
-## 시즌 스킨: 몸 주변에 작은 입자(눈송이·보라 불티·분홍 방울·파스텔 조각)가 이따금 떠다님
-const AURA_COLORS := {"snow": ["#ffffff", "#e8f4ff"], "ember": ["#b48cff", "#ff9f1c"], "heart": ["#ff8fb8", "#ffd1dc"], "candy": ["#b8e8d0", "#ffd6e6", "#c8d2ff"]}
+## 스킨 상시 효과: 발밑 은은한 빛 + 몸 주변 작은 알갱이 + (시즌) 가끔 작은 소품 하나
 static var _aura_mesh: SphereMesh
+static var _glow_tex: GradientTexture2D
+var _glow: MeshInstance3D
+var _prop_t := 3.0
+
+func _make_glow() -> void:
+	if _glow_tex == null:
+		var g := Gradient.new()
+		g.set_color(0, Color(1, 1, 1, 0.55))
+		g.set_color(1, Color(1, 1, 1, 0.0))
+		g.add_point(0.55, Color(1, 1, 1, 0.22))
+		_glow_tex = GradientTexture2D.new()
+		_glow_tex.gradient = g
+		_glow_tex.fill = GradientTexture2D.FILL_RADIAL
+		_glow_tex.fill_from = Vector2(0.5, 0.5)
+		_glow_tex.fill_to = Vector2(1.0, 0.5)
+		_glow_tex.width = 64
+		_glow_tex.height = 64
+	_glow = MeshInstance3D.new()
+	var q := QuadMesh.new()
+	q.size = Vector2(1.5, 1.5)
+	q.orientation = PlaneMesh.FACE_Y
+	_glow.mesh = q
+	var m := StandardMaterial3D.new()
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_texture = _glow_tex
+	m.albedo_color = Color.html(str(aura.get("floor", "#ffffff")))
+	m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+	_glow.material_override = m
+	_glow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_glow.position.y = 0.025
+	add_child(_glow)
 
 func _update_aura(dt: float) -> void:
 	var i := _aura_items.size() - 1
 	while i >= 0:
 		var it: Dictionary = _aura_items[i]
 		it.t += dt
-		var m: MeshInstance3D = it.node
+		var m: Node3D = it.node
 		var k: float = it.t / it.life
 		if k >= 1.0 or not is_instance_valid(m):
 			if is_instance_valid(m): m.queue_free()
 			_aura_items.remove_at(i)
 		else:
 			m.global_position = global_position + (it.from as Vector3).lerp(it.to, k) + Vector3(sin(it.t * 3.0 + it.ph) * 0.08, 0, 0)
-			m.scale = Vector3.ONE * float(it.sz) * sin(k * PI)
+			m.scale = Vector3.ONE * float(it.sz) * (minf(1.0, sin(k * PI) * 2.5) if it.has("prop") else sin(k * PI))
+			if it.has("prop"):
+				m.rotation.y = it.t * 1.5
 		i -= 1
+	if _glow == null and aura.has("floor"):
+		_make_glow()
+	if _glow:
+		_glow.visible = aura_on and not dead
+		var pulse := 0.5 + 0.5 * sin(t * 1.6)
+		(_glow.material_override as StandardMaterial3D).albedo_color.a = 0.55 + 0.25 * pulse
+		_glow.scale = Vector3.ONE * extra_scale * (0.95 + 0.06 * pulse)
 	_aura_t -= dt
-	if _aura_t > 0.0 or dead or not aura_on or not is_visible_in_tree() or not Settings.fx_full() or _aura_items.size() >= 6:
+	_prop_t -= dt
+	if dead or not aura_on or not is_visible_in_tree() or not Settings.fx_full():
 		return
-	_aura_t = randf_range(0.5, 1.0)
+	# 가끔 소품 하나 (시즌 스킨): 몸 옆에서 천천히 떠오르거나(눈송이는 내려옴) 사라짐
+	if _prop_t <= 0.0 and aura.has("prop"):
+		_prop_t = randf_range(4.0, 7.0)
+		var pk: String = aura.prop
+		var cols := {"snowflake": "#ffffff", "pumpkin": "#ff9f1c", "bat": "#3a2a4a", "heart": "#ff8fb8", "candy": "#ffb3d1"}
+		var pn := Fx.prop(pk, Color.html(cols.get(pk, "#ffffff")))
+		pn.top_level = true
+		add_child(pn)
+		var hh := height * extra_scale
+		var aa := randf() * TAU
+		var o := Vector3(cos(aa), 0, sin(aa)) * 0.5
+		var fall := pk == "snowflake"
+		var f0 := o + Vector3(0, hh + 0.5 if fall else 0.35, 0)
+		var f1 := o * 1.15 + Vector3(0, 0.15 if fall else hh + 0.6, 0)
+		pn.global_position = global_position + f0
+		_aura_items.append({"node": pn, "t": 0.0, "life": 2.6, "from": f0, "to": f1, "ph": randf() * TAU, "sz": 0.07, "prop": true})
+	if _aura_t > 0.0 or _aura_items.size() >= 5:
+		return
+	_aura_t = randf_range(0.7, 1.3)
 	if _aura_mesh == null:
 		_aura_mesh = SphereMesh.new()
 		_aura_mesh.radius = 1.0
 		_aura_mesh.height = 2.0
 		_aura_mesh.radial_segments = 8
 		_aura_mesh.rings = 4
-	var cols: Array = AURA_COLORS.get(aura, ["#ffffff"])
+	var cols: Array = aura.get("mote", ["#ffffff"])
 	var m := MeshInstance3D.new()
 	m.mesh = _aura_mesh
 	var mt := StandardMaterial3D.new()
@@ -463,7 +521,8 @@ func _update_aura(dt: float) -> void:
 	var a := randf() * TAU
 	var r := 0.35 + randf() * 0.25
 	var off := Vector3(cos(a) * r, 0, sin(a) * r)
-	var from := off + Vector3(0, h + 0.35, 0) if aura == "snow" else off + Vector3(0, 0.2, 0)
-	var to := off * 1.3 + Vector3(0, 0.1, 0) if aura == "snow" else off * 1.2 + Vector3(0, h + 0.55, 0)
+	var falls: bool = aura.get("fall", false)
+	var from := off + Vector3(0, h + 0.35, 0) if falls else off + Vector3(0, 0.2, 0)
+	var to := off * 1.3 + Vector3(0, 0.1, 0) if falls else off * 1.2 + Vector3(0, h + 0.55, 0)
 	m.global_position = global_position + from
 	_aura_items.append({"node": m, "t": 0.0, "life": randf_range(1.6, 2.4), "from": from, "to": to, "ph": randf() * TAU, "sz": randf_range(0.025, 0.045)})

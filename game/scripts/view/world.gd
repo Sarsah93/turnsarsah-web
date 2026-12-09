@@ -601,7 +601,11 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				_zoom(_fpos(f, 0.4), 1.1)
 				_kick(0.1)
 				_slowmo()
-			fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == Game.my_team else "#c8b8ff")
+			# 스킨 입은 유닛이 처치하면 그 스킨 테마로 펑
+			var killer: Combat.Fighter = c.by_id(int(ev.get("src", -1))) if int(ev.get("src", -1)) >= 0 else null
+			var kv: UnitView = fviews.get(killer.id) if killer else null
+			if not (kv and kv.skin != "" and SkillFx.kill_fx(fx, _fpos(f, 0.0), kv.skin)):
+				fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == Game.my_team else "#c8b8ff")
 		"revive":
 			var f := c.by_id(ev.dst)
 			if f == null:

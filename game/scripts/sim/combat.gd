@@ -353,7 +353,7 @@ func deal_damage(src: Fighter, dst: Fighter, raw: float, magic: bool, crit := fa
 			heal(src, amt * src.lifesteal, true)
 	_ev("dmg", {"dst": dst.id, "amount": roundi(amt), "crit": crit, "magic": magic, "dot": dot})
 	if dst.hp <= 0.0:
-		_kill(dst)
+		_kill(dst, src)
 	return amt
 
 func heal(f: Fighter, amount: float, silent := false) -> void:
@@ -364,7 +364,7 @@ func heal(f: Fighter, amount: float, silent := false) -> void:
 	if not silent and f.hp - before > 1.0:
 		_ev("heal", {"dst": f.id, "amount": roundi(f.hp - before)})
 
-func _kill(f: Fighter) -> void:
+func _kill(f: Fighter, by: Fighter = null) -> void:
 	var team := f.team
 	if not revived[team] and "phase_shift" in augments[team]:
 		revived[team] = true
@@ -374,7 +374,7 @@ func _kill(f: Fighter) -> void:
 		return
 	f.alive = false
 	f.hp = 0.0
-	_ev("death", {"dst": f.id})
+	_ev("death", {"dst": f.id, "src": by.id if by else -1})
 
 func _find_target(f: Fighter) -> Fighter:
 	var best: Fighter = null
