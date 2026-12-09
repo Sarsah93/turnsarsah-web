@@ -89,6 +89,44 @@ $GODOT_HEAD_INCLUDE
 	</div>
 	<div id="status-notice"></div>
 </div>
+<script>
+// 소리 켜기 보조: 브라우저는 화면을 처음 누르기 전까지 소리를 막는다.
+//  - 첫 터치/클릭/키 입력 때 멈춰 있는 오디오를 다시 깨운다 (iOS 는 touchend 에서만 허용)
+//  - iPhone 무음 스위치가 켜져 있어도 게임 소리가 나도록 '재생' 오디오 세션으로 전환
+//  - 탭을 다녀오면(전화·알림 등) 다시 깨운다
+(function () {
+	const ctxs = [];
+	for (const name of ['AudioContext', 'webkitAudioContext']) {
+		const Orig = window[name];
+		if (!Orig) continue;
+		const Wrapped = function (...a) { const c = new Orig(...a); ctxs.push(c); return c; };
+		Wrapped.prototype = Orig.prototype;
+		window[name] = Wrapped;
+	}
+	let primed = false;
+	function wake() {
+		try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
+		if (!primed) {
+			primed = true;
+			try {
+				const a = new Audio('data:audio/wav;base64,UklGRkQDAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YSADAACAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgICAgA==');
+				a.setAttribute('playsinline', '');
+				a.volume = 0.01;
+				const p = a.play();
+				if (p && p.catch) p.catch(() => { primed = false; });
+			} catch (e) {}
+		}
+		for (const c of ctxs) {
+			if (c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
+		}
+	}
+	for (const ev of ['touchend', 'pointerup', 'mousedown', 'keydown', 'click']) {
+		document.addEventListener(ev, wake, { capture: true, passive: true });
+	}
+	document.addEventListener('visibilitychange', () => { if (!document.hidden) wake(); });
+	window.__gapdayAudio = ctxs;
+}());
+</script>
 <script src="$GODOT_URL"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;

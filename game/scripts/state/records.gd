@@ -44,12 +44,11 @@ static func _ensure() -> void:
 	if DisplayServer.get_name() == "headless":
 		save_enabled = false
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	for k in KINDS:
-		codex[k] = c.get_value("codex", k, {})
-	stats = c.get_value("stats", "all", {})
-	achieved = c.get_value("achievements", "all", {})
+		codex[k] = SaveFile.val(c, "codex", k, {})
+	stats = SaveFile.val(c, "stats", "all", {})
+	achieved = SaveFile.val(c, "achievements", "all", {})
 
 ## 진행 기록을 지웠을 때(설정 → 기록 초기화) 다시 읽기
 static func reload() -> void:
@@ -63,13 +62,12 @@ static func reload() -> void:
 static func flush() -> void:
 	if not save_enabled or not _loaded:
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	for k in KINDS:
 		c.set_value("codex", k, codex.get(k, {}))
 	c.set_value("stats", "all", stats)
 	c.set_value("achievements", "all", achieved)
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 # ───────────────────────── 도감 ─────────────────────────
 static func see(kind: String, id: String) -> void:

@@ -20,6 +20,10 @@ func _arg(k: String, d := "") -> String:
 	return d
 
 func _ready() -> void:
+	if _arg("attack") != "": # 서버 방어 시험
+		add_child(load("res://scripts/dev/net_attack.gd").new())
+		set_process(false)
+		return
 	Settings.values["nickname"] = _arg("name", "NetBot")
 	Net.status_changed.connect(_on_status)
 	Net.connect_client(_arg("url", Net.server_url()))

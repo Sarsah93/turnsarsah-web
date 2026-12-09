@@ -38,8 +38,7 @@ func _ready() -> void:
 
 # ───────────────────────── 저장 ─────────────────────────
 static func _cfg() -> ConfigFile:
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	return c
 
 static func seen(key: String) -> bool:
@@ -48,13 +47,13 @@ static func seen(key: String) -> bool:
 static func mark_seen(key: String) -> void:
 	var c := _cfg()
 	c.set_value("tutorial", key, true)
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 static func reset_all() -> void:
 	var c := _cfg()
 	if c.has_section("tutorial"):
 		c.erase_section("tutorial")
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 ## 목업 촬영(SNAP_OUT) 중에는 기본으로 끔. --tutorial=1 이면 강제로 켬, 0 이면 끔.
 func _enabled() -> bool:

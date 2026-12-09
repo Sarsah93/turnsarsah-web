@@ -314,12 +314,11 @@ static func _ensure() -> void:
 	if DisplayServer.get_name() == "headless":
 		save_enabled = false
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
-	stars = c.get_value("story", "stars", {})
-	unlocked = c.get_value("story", "unlocked", START_UNLOCKED.duplicate())
-	talks = c.get_value("story", "talks", {})
-	run = c.get_value("story", "run", {})
+	var c := SaveFile.cfg()
+	stars = SaveFile.val(c, "story", "stars", {})
+	unlocked = SaveFile.val(c, "story", "unlocked", START_UNLOCKED.duplicate())
+	talks = SaveFile.val(c, "story", "talks", {})
+	run = SaveFile.val(c, "story", "run", {})
 
 static func reload() -> void:
 	_loaded = false
@@ -332,13 +331,12 @@ static func reload() -> void:
 static func flush() -> void:
 	if not save_enabled or not _loaded:
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	c.set_value("story", "stars", stars)
 	c.set_value("story", "unlocked", unlocked)
 	c.set_value("story", "talks", talks)
 	c.set_value("story", "run", run)
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 static func stars_of(id: String) -> int:
 	_ensure()

@@ -50,10 +50,9 @@ static func _ensure() -> void:
 	if DisplayServer.get_name() == "headless":
 		save_enabled = false
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
-	equipped = c.get_value("cosmetics", "equipped", {})
-	seen = c.get_value("cosmetics", "seen", {})
+	var c := SaveFile.cfg()
+	equipped = SaveFile.val(c, "cosmetics", "equipped", {})
+	seen = SaveFile.val(c, "cosmetics", "seen", {})
 
 static func reload() -> void:
 	_loaded = false
@@ -64,11 +63,10 @@ static func reload() -> void:
 static func flush() -> void:
 	if not save_enabled or not _loaded:
 		return
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	c.set_value("cosmetics", "equipped", equipped)
 	c.set_value("cosmetics", "seen", seen)
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 static func skin(id: String) -> Dictionary:
 	if _by_id.is_empty():

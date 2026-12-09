@@ -14,7 +14,15 @@ const LOCAL_URL := "ws://127.0.0.1:8910"
 const EMOTES := ["👍", "❤️", "😮", "😢", "😂", "🙏"]
 var QUICK_WAIT := 20.0           # 빠른 대전: 첫 사람이 들어오고 이만큼 기다렸다가 빈자리는 봇으로
 const MAX_ROOMS := 200
-const BUF := 1 << 21
+const BUF := 1 << 21             # 클라이언트 받는 쪽(판 전체 상태가 큼)
+const SRV_IN_BUF := 1 << 16      # 서버 받는 쪽: 클라이언트가 보내는 건 아주 작다 → 큰 꾸러미로 메모리 채우기 방지
+const MAX_PEERS := 400           # 서버 전체 동시 접속
+const MAX_PER_ADDR := 6          # 한 주소에서 동시 접속 (터널·프록시 뒤라 주소가 하나로 보이면 적용 안 함)
+const HELLO_TIMEOUT := 10.0      # 접속하고 이 안에 인사(버전·이름) 안 하면 끊음
+const RATE_MAX := 40             # 1초에 요청 수
+const STRIKES_MAX := 5           # 요청 폭주를 이만큼 되풀이하면 끊음
+const JOIN_FAILS_MAX := 6        # 1분에 틀린 방 코드 → 넘으면 잠깐 막음(코드 맞히기 방지)
+const NAME_MAX := 12
 
 var role := ""                   # "" | client | server
 var status := "offline"          # offline | connecting | online | error
@@ -27,6 +35,9 @@ var rooms := {}                  # code → Room
 var peer_room := {}              # peer → code
 var peer_info := {}              # peer → {name, skins, ok}
 var _rate := {}                  # peer → [창 시작 ms, 횟수]
+var _strikes := {}               # peer → 폭주 횟수
+var _joined := {}                # peer → 접속 시각(ms) (인사 전)
+var _join_fail := {}             # peer → [창 시작 ms, 틀린 횟수]
 const Room := preload("res://scripts/net/room.gd")
 
 func _ready() -> void:
@@ -35,6 +46,45 @@ func _ready() -> void:
 	multiplayer.connection_failed.connect(_on_failed)
 	multiplayer.server_disconnected.connect(_on_server_gone)
 	multiplayer.peer_disconnected.connect(_on_peer_gone)
+	multiplayer.peer_connected.connect(_on_peer_new)
+	_harden()
+
+## 높은 수준 RPC 안전 설정: 서버가 클라이언트끼리 메시지를 대신 전해 주지 않게(남의 화면 조작 방지),
+## 객체(코드가 들어 있을 수 있는 자료)는 풀지 않게.
+func _harden() -> void:
+	var sm := multiplayer as SceneMultiplayer
+	if sm:
+		sm.server_relay = false
+		sm.allow_object_decoding = false
+
+## 닉네임 다듬기: 글자·숫자·공백·_-. 와 한글·가나·한자 중 게임 글꼴로 그릴 수 있는 것만, 최대 12자.
+## (제어 문자·서식 기호·보이지 않는 글자·[ ] 같은 꾸밈 코드를 막아 화면 깨짐·사칭을 줄임)
+static func clean_name(s: String) -> String:
+	var out := ""
+	var font: Font = null
+	for i in s.length():
+		var c := s.unicode_at(i)
+		var ok := (c >= 48 and c <= 57) or (c >= 65 and c <= 90) or (c >= 97 and c <= 122) or c == 32 or c == 95 or c == 45 or c == 46
+		if not ok and ((c >= 0xAC00 and c <= 0xD7A3) or (c >= 0x3041 and c <= 0x30FF) or (c >= 0x4E00 and c <= 0x9FFF)):
+			if font == null:
+				font = Style.font()
+			ok = font.has_char(c)
+		if ok:
+			out += String.chr(c)
+	out = out.strip_edges()
+	while out.contains("  "):
+		out = out.replace("  ", " ")
+	return out.left(NAME_MAX).strip_edges()
+
+## 서버 주소 검사: 남의 컴퓨터로는 암호화된 wss:// 만. ws:// 는 내 컴퓨터·집 안 네트워크(시험용)만 허용.
+static func url_ok(u: String) -> bool:
+	if u.begins_with("wss://"):
+		return true
+	if not u.begins_with("ws://"):
+		return false
+	var host := u.substr(5).split("/")[0].split(":")[0]
+	return host in ["127.0.0.1", "localhost"] or host.begins_with("192.168.") or host.begins_with("10.") \
+		or (host.begins_with("172.") and int(host.split(".")[1] if host.split(".").size() > 1 else "0") in range(16, 32))
 
 func is_client() -> bool:
 	return role == "client" and status == "online"
@@ -56,13 +106,17 @@ func nickname() -> String:
 	if n.strip_edges() == "":
 		n = "Player%d" % (randi() % 9000 + 1000)
 		Settings.set_v("nickname", n)
-	return n.strip_edges().left(14)
+	n = clean_name(n)
+	return n if n != "" else "Player"
 
 # ───────────────────────── 클라이언트 ─────────────────────────
 func connect_client(p_url := "") -> void:
 	if role == "client" and status in ["connecting", "online"]:
 		return
 	url = p_url if p_url != "" else server_url()
+	if not url_ok(url):
+		_set_status("error", "NET_ERR_INSECURE")
+		return
 	var peer := WebSocketMultiplayerPeer.new()
 	peer.outbound_buffer_size = BUF
 	peer.inbound_buffer_size = BUF
@@ -179,12 +233,14 @@ func s_emote(pidx: int, e: String) -> void:
 func start_server(port := DEFAULT_PORT) -> int:
 	var peer := WebSocketMultiplayerPeer.new()
 	peer.outbound_buffer_size = BUF
-	peer.inbound_buffer_size = BUF
-	peer.max_queued_packets = 4096
+	peer.inbound_buffer_size = SRV_IN_BUF
+	peer.max_queued_packets = 512
+	peer.handshake_timeout = 5.0
 	var err := peer.create_server(port)
 	if err != OK:
 		return err
 	multiplayer.multiplayer_peer = peer
+	_harden()
 	role = "server"
 	print("[server] listening on ", port)
 	return OK
@@ -192,6 +248,11 @@ func start_server(port := DEFAULT_PORT) -> int:
 func _process(dt: float) -> void:
 	if role != "server":
 		return
+	# 인사 안 하고 자리만 차지하는 접속 끊기
+	var now := Time.get_ticks_msec()
+	for id in _joined.keys():
+		if now - int(_joined[id]) > HELLO_TIMEOUT * 1000.0:
+			_kick(id, "no hello")
 	for code in rooms.keys():
 		var r = rooms[code]
 		r.tick(dt)
@@ -204,6 +265,35 @@ func _on_peer_gone(id: int) -> void:
 	_leave(id)
 	peer_info.erase(id)
 	_rate.erase(id)
+	_strikes.erase(id)
+	_joined.erase(id)
+	_join_fail.erase(id)
+
+func _on_peer_new(id: int) -> void:
+	if role != "server":
+		return
+	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if multiplayer.get_peers().size() > MAX_PEERS:
+		_kick(id, "server full")
+		return
+	if ws:
+		var addr := ws.get_peer_address(id)
+		if addr not in ["127.0.0.1", "::1", ""]: # 터널(cloudflared)·프록시 뒤면 모두 이 주소라 세지 않음
+			var n := 0
+			for other in multiplayer.get_peers():
+				if ws.get_peer_address(other) == addr:
+					n += 1
+			if n > MAX_PER_ADDR:
+				_kick(id, "too many from " + addr)
+				return
+	_joined[id] = Time.get_ticks_msec()
+
+func _kick(id: int, why: String) -> void:
+	print("[server] kick ", id, " (", why, ")")
+	_joined.erase(id)
+	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if ws and id in multiplayer.get_peers():
+		ws.disconnect_peer(id)
 
 func _sender() -> int:
 	return multiplayer.get_remote_sender_id()
@@ -216,7 +306,11 @@ func _allow(id: int) -> bool:
 		w = [now, 0]
 	w[1] = int(w[1]) + 1
 	_rate[id] = w
-	return int(w[1]) <= 40
+	if int(w[1]) == RATE_MAX + 1: # 이 1초 창에서 처음 넘었을 때 한 번만 경고 누적
+		_strikes[id] = int(_strikes.get(id, 0)) + 1
+		if int(_strikes[id]) >= STRIKES_MAX:
+			_kick.call_deferred(id, "flood")
+	return int(w[1]) <= RATE_MAX
 
 func _ok(id: int) -> bool:
 	return peer_info.has(id) and peer_info[id].get("ok", false) and _allow(id)
@@ -226,13 +320,23 @@ func c_hello(proto: int, name: String, skins: Dictionary) -> void:
 	if role != "server":
 		return
 	var id := _sender()
+	if peer_info.has(id) or not _allow(id): # 인사는 한 번만
+		return
 	if proto != PROTO:
 		s_error.rpc_id(id, "NET_ERR_VERSION")
 		return
-	var n := name.strip_edges().left(14)
+	var n := clean_name(name)
 	if n == "":
-		n = "Player"
-	peer_info[id] = {"name": n, "skins": skins, "ok": true}
+		n = "Player%d" % (randi() % 9000 + 1000)
+	# 꾸미기 목록: 크기 제한 + 문자열만 (실제 스킨인지는 판을 만들 때 다시 거른다)
+	var sk := {}
+	if skins.size() <= 64:
+		for k in skins:
+			if k is String and skins[k] is String and k.length() <= 32 and skins[k].length() <= 48:
+				sk[k] = skins[k]
+	_joined.erase(id)
+	peer_info[id] = {"name": n, "skins": sk, "ok": true}
+	print("[server] hello ", id, " name=", n, " skins=", sk.size())
 	s_welcome.rpc_id(id, {"proto": PROTO, "rooms": rooms.size()})
 
 @rpc("any_peer", "call_remote", "reliable")
@@ -268,8 +372,18 @@ func c_join(code: String) -> void:
 	var id := _sender()
 	if role != "server" or not _ok(id):
 		return
+	var now := Time.get_ticks_msec()
+	var jf: Array = _join_fail.get(id, [now, 0])
+	if now - int(jf[0]) > 60000:
+		jf = [now, 0]
+	if int(jf[1]) >= JOIN_FAILS_MAX:
+		s_error.rpc_id(id, "NET_ERR_SLOW")
+		return
+	code = code.left(8)
 	var r = rooms.get(code)
 	if r == null or r.state != "lobby":
+		jf[1] = int(jf[1]) + 1
+		_join_fail[id] = jf
 		s_error.rpc_id(id, "NET_ERR_NO_ROOM")
 		return
 	if r.members.size() >= 8:
@@ -294,8 +408,33 @@ func c_leave() -> void:
 func c_act(action: String, args: Array) -> void:
 	var id := _sender()
 	var r = _room_of(id)
-	if r != null and _allow(id):
+	if r != null and _allow(id) and action in ACTIONS and _args_ok(args):
 		r.act(id, action, args)
+
+const ACTIONS := ["buy", "reroll", "buy_xp", "lock", "sell", "move", "equip", "augment", "draft"]
+
+## 행동 인자: 개수·크기·자료형 제한 (자세한 규칙 검사는 ServerGame.act)
+static func _args_ok(args: Array) -> bool:
+	if args.size() > 3:
+		return false
+	for a in args:
+		match typeof(a):
+			TYPE_INT, TYPE_BOOL, TYPE_VECTOR2I:
+				pass
+			TYPE_STRING:
+				if (a as String).length() > 48:
+					return false
+			TYPE_DICTIONARY:
+				if (a as Dictionary).size() > 4:
+					return false
+				for k in a:
+					if not (k is String) or typeof(a[k]) not in [TYPE_INT, TYPE_STRING, TYPE_VECTOR2I]:
+						return false
+					if a[k] is String and (a[k] as String).length() > 16:
+						return false
+			_:
+				return false
+	return true
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_ready() -> void:
@@ -334,10 +473,11 @@ func _new_room(private: bool, host: int):
 		return null
 	var code := ""
 	const A := "ABCDEFGHJKLMNPQRSTUVWXYZ"
+	var crypto := Crypto.new() # 예측할 수 없는 난수로 방 코드
 	while code == "" or rooms.has(code):
 		code = ""
-		for i in 4:
-			code += A[randi() % A.length()]
+		for b in crypto.generate_random_bytes(4):
+			code += A[b % A.length()]
 	var r = Room.new(self, code, private, host)
 	rooms[code] = r
 	return r

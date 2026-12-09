@@ -67,6 +67,14 @@ def cjk_subsets(ttc):
                 for row in csv.reader(f):
                     if len(row) > col:
                         chars.update(ord(c) for c in row[col] if ord(c) >= 0x2E80)
+        # 스크립트에 직접 쓴 한자·가나(언어 이름 日本語·简体·繁體 등)는 세 글꼴 모두에 — 어느 언어에서나 보이도록
+        for fn in glob.glob(F("scripts/**/*.gd"), recursive=True):
+            if "/dev/" in fn:
+                continue
+            with open(fn, encoding="utf-8") as f:
+                for line in f:
+                    if not line.lstrip().startswith("#"):
+                        chars.update(ord(c) for c in line.split("#")[0] if 0x2E80 <= ord(c) <= 0x9FFF or 0xFF00 <= ord(c) <= 0xFFEF)
         chars.update(range(0x3000, 0x3040))  # 문장 부호
         uni = ",".join(f"U+{c:04X}" for c in sorted(chars))
         out = F(f"assets/fonts/NotoSansCJK{tag}-Subset.otf")

@@ -26,7 +26,8 @@ func open_settings(from := "") -> void:
 func open_pause() -> void:
 	if Game.screen != "game" or Game.phase == "result":
 		return
-	Game.set_paused(true)
+	if not Game.is_online(): # 온라인은 다른 사람과 함께 흘러가므로 멈추지 않고 메뉴만 연다
+		Game.set_paused(true)
 	_open("pause")
 
 func close() -> void:
@@ -92,7 +93,7 @@ func _build() -> void:
 	match _mode:
 		"pause": _pause(v)
 		"settings": _settings(v)
-		"confirm_quit": _confirm(v, "MSG_QUIT_CONFIRM", func(): _quit_to_menu())
+		"confirm_quit": _confirm(v, "MSG_QUIT_ONLINE" if Game.is_online() else "MSG_QUIT_CONFIRM", func(): _quit_to_menu())
 		"confirm_reset": _confirm(v, "OPT_CONFIRM_RESET", func():
 			Settings.reset_progress()
 			_toast = tr("OPT_RESET_DONE")
@@ -115,7 +116,7 @@ func _big(text: String, bg: Color, cb: Callable) -> Button:
 	return b
 
 func _pause(v: VBoxContainer) -> void:
-	_head(v, "⏸ " + tr("PAUSE_TITLE"))
+	_head(v, ("☰ " + tr("PAUSE_ONLINE")) if Game.is_online() else ("⏸ " + tr("PAUSE_TITLE")))
 	v.add_child(_big("▶ " + tr("BTN_RESUME"), Style.GOLD, close))
 	v.add_child(_big("⚙ " + tr("BTN_SETTINGS"), Style.PAPER, func(): open_settings("pause")))
 	v.add_child(_big("🚪 " + tr("BTN_QUIT_MENU"), Color("#ffe1e5"), func(): _open("confirm_quit")))
@@ -143,6 +144,10 @@ func _quit_to_menu() -> void:
 	visible = false
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_clear()
+	if Game.is_online(): # 내 자리는 서버에서 봇이 이어서 둔다
+		Net.leave_room()
+		Game.net_leave()
+		return
 	Game.quit_to_menu()
 
 func _credits(v: VBoxContainer) -> void:

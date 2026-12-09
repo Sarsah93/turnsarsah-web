@@ -43,18 +43,16 @@ func _ensure_buses() -> void:
 			AudioServer.set_bus_send(i, "Master")
 
 func load_cfg() -> void:
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	values = {}
 	for k in DEFAULTS:
-		values[k] = c.get_value("settings", k, DEFAULTS[k])
+		values[k] = SaveFile.val(c, "settings", k, DEFAULTS[k])
 
 func save_cfg() -> void:
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	for k in values:
 		c.set_value("settings", k, values[k])
-	c.save(CFG_PATH)
+	SaveFile.save()
 
 func get_v(k: String) -> Variant:
 	return values.get(k, DEFAULTS.get(k))
@@ -138,12 +136,11 @@ func _process(dt: float) -> void:
 
 ## 모든 저장 기록(설정 제외) 지우기: 튜토리얼·도감·전적
 func reset_progress() -> void:
-	var c := ConfigFile.new()
-	c.load(CFG_PATH)
+	var c := SaveFile.cfg()
 	for s in c.get_sections():
 		if s != "settings":
 			c.erase_section(s)
-	c.save(CFG_PATH)
+	SaveFile.save()
 	Records.reload()
 	Story.reload()
 	Cosmetics.reload()

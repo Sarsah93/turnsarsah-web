@@ -59,7 +59,7 @@ func _ready() -> void:
 	ui_root.add_child(talk)
 	codex = Codex.new()
 	ui_root.add_child(codex)
-	ui_root.move_child(codex, options.get_index()) # 설정 창이 도감 위에 뜨도록
+	ui_root.add_child(options) # 설정·일시정지 창은 도감·대화보다 위
 	screens.codex_requested.connect(func(): codex.open())
 	screens.settings_requested.connect(options.open_settings)
 	hud.pause_requested.connect(options.open_pause)

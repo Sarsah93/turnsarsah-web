@@ -96,6 +96,37 @@ GitHub Actions의 `gapday-ios-xcode-project.zip`을 받아 풀고 `ios/gapday.xc
 - 프로토콜 버전 `Net.PROTO`: 서버·클라이언트 규칙이 바뀌면 올립니다(다르면 "업데이트 필요" 안내).
 - 빠른 대전: 20초 대기 후 빈자리는 봇. 방 코드: 4글자, 방장이 시작. 나가거나 끊기면 그 자리를 봇이 이어서 둡니다.
 
+### S-1. 내 PC + Cloudflare 터널로 열기 (현재 방식)
+공유기 포트를 열 필요가 없고, 내 PC 의 IP 도 드러나지 않습니다. PC 에서 Cloudflare 로 *나가는* 연결만 만듭니다.
+1. 준비: Godot 4.7.2(윈도우는 `..._win64_console.exe`), cloudflared (`winget install --id Cloudflare.cloudflared` / 맥 `brew install cloudflared`)
+2. 실행
+   - 윈도우: `PowerShell -ExecutionPolicy Bypass -File .\game\tools\host_server.ps1 -Godot "C:\경로\Godot_v4.7.2-stable_win64_console.exe"`
+   - 맥/리눅스: `GODOT=/경로/Godot game/tools/host_server.sh`
+3. 화면에 나온 링크(`https://sarsah93.github.io/turnsarsah-web/?server=wss://….trycloudflare.com`)를 친구에게 보내면 그 서버로 붙습니다.
+   - 임시 주소는 켤 때마다 바뀝니다. 고정 주소가 필요하면 Cloudflare 계정+도메인으로 이름 있는 터널을 만들고
+     `-Tunnel 이름 -PublicHost play.도메인`(맥: `CF_TUNNEL=… PUBLIC_HOST=…`)으로 실행 → 그 주소를 `Net.DEFAULT_URL` 에 넣으면 링크 없이도 붙습니다.
+4. 서버가 오류로 꺼지면 3초 뒤 자동으로 다시 켜집니다. 기록: `build/server-logs/server.log`, `tunnel.log`
+5. PC 가 꺼지거나 잠자기에 들어가면 서버도 멈춥니다(전원 설정에서 잠자기 끄기 권장).
+
+### S-2. 보안·안전장치 (요약)
+| 위협 | 막는 방법 |
+|---|---|
+| 클라이언트 조작(칩·상점·승패 바꾸기) | 서버가 모든 규칙을 직접 계산(권위 서버). 클라이언트는 "이걸 사고 싶다" 요청만 보내고, 서버가 단계·칩·칸·개수를 검사 |
+| 남의 화면에 가짜 상태 보내기 | 서버만 상태를 보낼 수 있음(RPC authority) + 클라이언트끼리 중계 끔(`server_relay=false`) |
+| 숨김 정보 엿보기 | 다른 사람의 상점은 보내지 않음. 전투 시드는 전투 시작 때만 |
+| 악성 자료(코드가 든 객체, 거대 꾸러미) | 객체 풀기 끔, 서버 수신 버퍼 64KB, 행동 이름 허용 목록·인자 개수/길이/자료형 검사 |
+| 요청 폭주·도배 | 1초 40회 제한, 넘기를 5번 반복하면 끊음, 이모트 1.5초 간격 |
+| 접속만 하고 자리 차지 | 10초 안에 인사(버전·이름) 안 하면 끊음, 웹소켓 핸드셰이크 5초 제한, 전체 400·주소당 6 접속(터널 뒤에선 Cloudflare 가 막음) |
+| 비밀방 코드 맞히기 | 틀린 코드 1분 6회 넘으면 잠시 차단, 코드는 암호학적 난수 |
+| 닉네임 사칭·화면 깨짐 | 글자·숫자·한글·가나·한자 중 게임 글꼴에 있는 것만, 제어·방향·보이지 않는 문자와 [ ] 제거, 12자 |
+| 도청·변조(전송 중) | 남의 서버는 `wss://`(TLS)만 허용, 평문 `ws://` 는 내 PC·집 안 네트워크만 |
+| 접속 끊김 | 그 자리는 서버의 봇이 이어서 둠, 판 전체 상태를 단계마다 다시 보내 빠진 메시지 회복 |
+| 저장 파일 손상·조작 | 서명(HMAC-SHA256)·직전 정상본 백업·임시 파일에 쓰고 확인 후 교체·자료형 검사 (`scripts/state/save_file.gd`) |
+
+- 기기 안 저장은 기기 주인이 결국 바꿀 수 있습니다(서명은 우연한 손상·가벼운 조작 방지). 그래서 온라인에서 중요한 값은 전부 서버가 정합니다.
+- 꾸미기(스킨)는 보이는 것만이라 승패에 영향이 없습니다. 서버는 실제로 있는 스킨인지만 확인합니다.
+- 시험: `godot --headless --path game res://scenes/net_bot.tscn -- --attack` (서버 방어 시험: 폭주·코드 맞히기·가짜 상태·이상한 이름)
+
 ## 3. 버전·식별자 (출시 전 확정 필요)
 | 항목 | 현재 값 | 비고 |
 |---|---|---|

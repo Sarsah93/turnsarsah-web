@@ -356,7 +356,7 @@ func _build_tracker() -> void:
 					refresh())
 				b.custom_minimum_size = Vector2(38, 36)
 				tracker_box.add_child(b)
-	var pb := Style.button("⏸", Style.PAPER, 18, func(): pause_requested.emit())
+	var pb := Style.button("☰" if Game.is_online() else "⏸", Style.PAPER, 18, func(): pause_requested.emit())
 	pb.custom_minimum_size = Vector2(40, 36)
 	pb.tooltip_text = "Esc"
 	tracker_box.add_child(pb)

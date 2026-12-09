@@ -30,21 +30,27 @@ static func font() -> Font:
 	emoji.baseline_offset = EMOJI_BASELINE
 	# 일본어·중국어: 웹에는 시스템 CJK 글꼴이 없으므로 언어별 Noto Sans CJK 서브셋 (자형이 언어마다 달라 따로 둠)
 	var cjk_tag := "JP" if loc.begins_with("ja") else ("TC" if loc == "zh_TW" else ("SC" if loc.begins_with("zh") else ""))
+	# 내 언어 글꼴을 먼저, 나머지 둘도 뒤에 둔다: 언어 고르기의 "日本語·简体·繁體"나 다른 사람 닉네임처럼
+	# 지금 언어가 아닌 글자도 네모(□)로 깨지지 않게.
 	var cjk: Array = []
+	var tags := ["JP", "SC", "TC"]
 	if cjk_tag != "":
-		cjk = [load("res://assets/fonts/NotoSansCJK%s-Subset.otf" % cjk_tag)]
+		tags.erase(cjk_tag)
+		tags.push_front(cjk_tag)
+	for t in tags:
+		cjk.append(load("res://assets/fonts/NotoSansCJK%s-Subset.otf" % t))
 	var f := FontVariation.new()
 	if loc.begins_with("en"):
 		f.base_font = fredoka
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 600} # 문자열 키는 무시됨 → 태그 정수로
-		f.fallbacks = [jua, sym, emoji]
+		f.fallbacks = [jua, sym, emoji] + cjk
 	elif cjk_tag != "":
 		# 가나·한자는 CJK 글꼴이 맡고, 숫자·로마자는 둥근 Jua 로 (CJK 서브셋엔 한자·가나만 있음)
 		f.base_font = jua
 		f.fallbacks = cjk + [fredoka, sym, emoji]
 	else:
 		f.base_font = jua
-		f.fallbacks = [fredoka, sym, emoji]
+		f.fallbacks = [fredoka, sym, emoji] + cjk
 	_font = f
 	_font_locale = loc
 	return f

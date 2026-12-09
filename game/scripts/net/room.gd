@@ -80,9 +80,14 @@ func done(peer: int) -> void:
 	if state == "game" and seat.has(peer):
 		g.set_done(seat[peer])
 
+var _emote_ms := {}              # peer → 마지막 이모트 시각 (도배 방지)
 func emote(peer: int, e: String) -> void:
 	if state != "game" or not seat.has(peer):
 		return
+	var now := Time.get_ticks_msec()
+	if now - int(_emote_ms.get(peer, -100000)) < 1500:
+		return
+	_emote_ms[peer] = now
 	for m in members:
 		net.s_emote.rpc_id(m.peer, seat[peer], e)
 

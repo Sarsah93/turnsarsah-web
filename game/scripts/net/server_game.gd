@@ -423,6 +423,15 @@ func _in_fight(pi: int) -> bool:
 
 ## 이 사람에게 보낼 방 전체 상태
 func snapshot(pi: int) -> Dictionary:
-	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": players,
+	# 남의 상점(다음에 뭘 살 수 있는지)은 숨김 정보 → 본인 것만 보낸다
+	var ps: Array = []
+	for q in players:
+		if q.idx == pi:
+			ps.append(q)
+		else:
+			var c: Dictionary = q.duplicate()
+			c.shop = []
+			ps.append(c)
+	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps,
 		"history": history, "draft": draft, "draft_wait": draft_wait,
 		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi)}

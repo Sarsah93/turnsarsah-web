@@ -92,6 +92,7 @@ func _menu_text(text: String, size_px: int, cb: Callable) -> Button:
 		var f := FontVariation.new()
 		f.base_font = load("res://assets/fonts/Fredoka.ttf")
 		f.variation_opentype = {TextServerManager.get_primary_interface().name_to_tag("wght"): 700}
+		f.fallbacks = (Style.font() as FontVariation).fallbacks # 이모지·기호도 깨지지 않게
 		b.add_theme_font_override("font", f)
 		b.add_theme_font_size_override("font_size", size_px + 4)
 	b.add_theme_color_override("font_color", Color.WHITE)
@@ -991,8 +992,13 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 	nr.add_theme_constant_override("separation", 8)
 	nr.alignment = BoxContainer.ALIGNMENT_CENTER
 	nr.add_child(Style.label(tr("NET_NAME"), 16 if c else 20, Style.INK))
-	var ne := _line_edit(Net.nickname(), 14, 200 if c else 280, 16 if c else 20)
+	var ne := _line_edit(Net.nickname(), Net.NAME_MAX, 200 if c else 280, 16 if c else 20)
 	ne.text_changed.connect(func(t: String): Settings.set_v("nickname", t.strip_edges()))
+	ne.focus_exited.connect(func(): # 쓸 수 없는 글자는 빼고 보여 준다 (서버도 똑같이 거른다)
+		var cl := Net.clean_name(ne.text)
+		if cl != ne.text.strip_edges():
+			ne.text = cl
+			Settings.set_v("nickname", cl))
 	nr.add_child(ne)
 	v.add_child(nr)
 	var row := HBoxContainer.new()
