@@ -41,6 +41,8 @@ jobs:
         run: |
           timeout 300 "$GODOT" --headless --path game res://tests/test_main.tscn | tee test.log
           grep -q "ALL PASS" test.log
+      - name: 빌드 번호 새기기
+        run: sed -i "s/^const BUILD := .*/const BUILD := \"${GITHUB_SHA::7}\"/" game/scripts/build_info.gd
       - name: 웹 내보내기
         run: game/tools/export_web.sh
       - uses: actions/upload-artifact@v4

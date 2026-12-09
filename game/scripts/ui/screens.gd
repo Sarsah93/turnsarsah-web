@@ -134,7 +134,7 @@ func _lang_button() -> MenuButton:
 	return mb
 
 func _version_tag(vp: Vector2) -> void:
-	var v := Style.label("v" + str(ProjectSettings.get_setting("application/config/version", "0.1.0")), 14, Color(1, 1, 1, 0.9), 6)
+	var v := Style.label("v%s · %s" % [ProjectSettings.get_setting("application/config/version", "0.1.0"), BuildInfo.BUILD], 14, Color(1, 1, 1, 0.9), 6)
 	v.add_theme_color_override("font_outline_color", Color(Style.INK, 0.6))
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(v)
