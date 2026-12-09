@@ -582,10 +582,79 @@ def bgm_all():
         print("bgm", name, "%.1fs" % (len(st) / SR))
 
 
+# ───────────────────────── 유닛별 스킬 소리 · 스킨 장식 소리 ─────────────────────────
+def sfx_skills():
+    """유닛 개성 스킬 소리(sk_*) + 스킨 장식(ss_*). 기존 효과음은 건드리지 않고 이 소리들만 쓴다."""
+    d = os.path.join(OUT, "sfx")
+    S = {}
+    ir_s = reverb_ir(0.6, 0.15)
+    ir_l = reverb_ir(1.4, 0.35)
+    lin = lambda dur: np.linspace(0, 1, int(dur * SR))
+    hump = lambda dur, pw=1.0: np.sin(np.pi * lin(dur)) ** pw
+    thud = lambda f, dur=0.14: osc(glide(f * 1.8, f, dur), dur) * env_exp(int(dur * SR), 0.035)
+    whoosh = lambda dur, hp=700: highpass(noise(dur), hp) * hump(dur, 2)
+    def tone(f0, f1, dur, kind="sine", tau=None):
+        x = osc(glide(f0, f1, dur), dur, kind)
+        return x * (env_exp(int(dur * SR), tau) if tau else env_adsr(int(dur * SR), 0.005, 0.05, 0.7, dur * 0.3))
+    def coin(m, t0):
+        return at(bell(mtof(m), 0.35, 1.5, 1.2, 0.16), t0, t0 + 0.4)
+
+    S["sk_toy"] = mix(whoosh(0.18, 1500) * 0.5, at(tone(900, 1500, 0.1, "square", 0.04) * 0.25, 0.1, 0.3), at(thud(220) * 0.6, 0.12, 0.3))
+    S["sk_pinecone"] = mix(*[at(mix(woodblock(620 + 90 * i, 0.07), osc(glide(900, 300, 0.08), 0.08, "tri") * env_exp(int(0.08 * SR), 0.03) * 0.4), 0.07 * i, 0.4) for i in range(3)])
+    S["sk_gallop"] = mix(*[at(mix(thud(90 + 20 * (i % 2), 0.1) * 0.8, lowpass(noise(0.06), 800) * env_exp(int(0.06 * SR), 0.02) * 0.4), 0.09 * i, 0.5) for i in range(5)])
+    S["sk_pound"] = wet(mix(kick(0.35) * 1.1, lowpass(noise(0.4), 500) * env_exp(int(0.4 * SR), 0.12) * 0.8, thud(70, 0.3) * 0.6), 0.15, ir_s)
+    S["sk_howl"] = wet(np.concatenate([osc(glide(420, 760, 0.35, 0.6), 0.35, "tri"), osc(glide(760, 560, 0.45), 0.45, "tri")]) * hump(0.8, 0.6) * 0.45, 0.4, ir_l)
+    S["sk_clang"] = wet(mix(bell(mtof(81), 0.6, 2.76, 3.0, 0.25) * 0.5, bell(mtof(88), 0.5, 3.1, 2.0, 0.2) * 0.35, highpass(noise(0.05), 3000) * env_exp(int(0.05 * SR), 0.01) * 0.5), 0.25, ir_s)
+    S["sk_mushroom"] = wet(mix(*[at(tone(260 + 70 * i, 520 + 70 * i, 0.09, "sine", 0.035) * 0.6, 0.08 * i, 0.5) for i in range(4)], lowpass(noise(0.4), 700) * hump(0.4) * 0.2), 0.2, ir_s)
+    S["sk_snore"] = mix(lowpass(noise(0.5), 300) * hump(0.5, 1.5) * 0.9 * (1 + 0.6 * np.sin(2 * np.pi * 34 * lin(0.5) * 0.5)), at(osc(glide(500, 900, 0.35), 0.35, "sine") * hump(0.35) * 0.25, 0.55, 0.95))
+    S["sk_royal"] = wet(mix(whoosh(0.25, 900) * 0.5, at(softlead(mtof(72), 0.12, "saw") * 0.3, 0.05, 0.6), at(softlead(mtof(79), 0.3, "saw") * 0.3, 0.17, 0.6)), 0.3, ir_s)
+    S["sk_wrap"] = mix(*[at(highpass(noise(0.12), 2000) * hump(0.12) * 0.45, 0.09 * i, 0.5) for i in range(4)])
+    S["sk_hiss"] = highpass(noise(0.4), 4000) * hump(0.4, 0.6) * 0.5
+    S["sk_bite"] = mix(woodblock(500, 0.06) * 0.8, at(woodblock(380, 0.06) * 0.7, 0.04, 0.14), highpass(noise(0.03), 2500) * env_exp(int(0.03 * SR), 0.008) * 0.4)
+    S["sk_feather"] = mix(*[at(highpass(noise(0.07), 1500) * hump(0.07) * 0.5, 0.05 * i, 0.5) for i in range(7)])
+    S["sk_poke"] = mix(highpass(noise(0.06), 3000) * env_exp(int(0.06 * SR), 0.015) * 0.6, tone(1400, 700, 0.07, "tri", 0.025) * 0.5)
+    S["sk_sweep"] = mix(whoosh(0.35, 500) * 0.7, at(thud(120) * 0.4, 0.25, 0.45))
+    S["sk_spikes"] = mix(*[at(mix(highpass(noise(0.03), 3500) * env_exp(int(0.03 * SR), 0.006) * 0.6, tone(2000 + 300 * i, 1200, 0.03, "tri", 0.01) * 0.3), 0.035 * i, 0.4) for i in range(7)])
+    S["sk_sand"] = wet(mix(lowpass(noise(0.7), 1200) * hump(0.7, 0.8) * 0.6, thud(80, 0.3) * 0.5, *[at(highpass(noise(0.03), 2500) * env_exp(int(0.03 * SR), 0.01) * 0.3, 0.1 + 0.08 * i, 0.8) for i in range(6)]), 0.2, ir_s)
+    S["sk_roar"] = wet(mix(lowpass(osc(glide(140, 95, 0.7), 0.7, "saw"), 900) * hump(0.7, 0.5) * 0.55, lowpass(noise(0.7), 1200) * hump(0.7, 0.8) * 0.35), 0.25, ir_s)
+    S["sk_riddle"] = wet(mix(*[at(bell(mtof(n), 0.6, 1.0, 0.8, 0.3) * 0.35, 0.06 * i, 1.0) for i, n in enumerate([74, 77, 81, 84, 81])], pad([mtof(62), mtof(69)], 0.8) * 0.15), 0.45, ir_l)
+    S["sk_breath"] = wet(mix(lowpass(noise(0.7), 2200) * hump(0.7, 0.5) * 0.6, lowpass(osc(glide(110, 80, 0.7), 0.7, "saw"), 600) * hump(0.7) * 0.25), 0.2, ir_s)
+    S["sk_bonk"] = mix(woodblock(420, 0.12) * 0.9, at(bell(mtof(96), 0.3, 1.4, 1.0, 0.1) * 0.25, 0.03, 0.35), thud(160) * 0.5)
+    S["sk_axe"] = mix(whoosh(0.18, 1200) * 0.5, at(thud(100) * 0.8, 0.15, 0.35), at(highpass(noise(0.06), 1500) * env_exp(int(0.06 * SR), 0.015) * 0.6, 0.15, 0.35))
+    S["sk_drum"] = wet(mix(*[at(mix(kick(0.25) * (1.0 if i % 2 == 0 else 0.7), osc(140 if i % 2 == 0 else 180, 0.2) * env_exp(int(0.2 * SR), 0.06) * 0.4), 0.14 * i, 1.0) for i in range(6)]), 0.2, ir_s)
+    S["sk_shadow"] = wet(mix(lowpass(noise(0.45), 1500) * hump(0.45) * 0.5, osc(glide(300, 90, 0.45), 0.45, "sine") * hump(0.45) * 0.35), 0.35, ir_l)
+    S["sk_firefrost"] = wet(mix(lowpass(noise(0.35), 1800) * hump(0.35) * 0.55, at(mix(*[bell(mtof(n), 0.4, 2.76, 2.0, 0.15) * 0.3 for n in (91, 95, 98)]), 0.2, 0.7)), 0.25, ir_s)
+    S["sk_boing"] = tone(180, 520, 0.22, "sine", 0.12) * (1 + 0.3 * np.sin(2 * np.pi * 28 * lin(0.22))) * 0.7
+    S["sk_smooch"] = mix(at(highpass(noise(0.04), 1500) * env_exp(int(0.04 * SR), 0.01) * 0.6, 0.0, 0.3), tone(700, 1600, 0.06, "sine", 0.02) * 0.6, at(bell(mtof(91), 0.3, 2.0, 0.8, 0.12) * 0.3, 0.06, 0.35))
+    S["sk_web"] = mix(highpass(noise(0.15), 2500) * env_exp(int(0.15 * SR), 0.04) * 0.5, tone(1800, 400, 0.15, "tri", 0.06) * 0.35)
+    S["sk_echo"] = wet(mix(*[at(osc(glide(520, 380, 0.45), 0.45, "sine") * (1 + 0.2 * np.sin(2 * np.pi * 6 * lin(0.45))) * hump(0.45) * (0.4 * 0.6 ** i), 0.18 * i, 1.0) for i in range(3)]), 0.5, ir_l)
+    S["sk_hug"] = mix(lowpass(noise(0.2), 900) * hump(0.2) * 0.5, at(softlead(mtof(76), 0.15, "tri") * 0.3, 0.12, 0.5), at(softlead(mtof(72), 0.25, "tri") * 0.3, 0.26, 0.5))
+    S["sk_crystal"] = wet(mix(*[at(bell(mtof(n), 0.7, 3.5, 2.5, 0.3) * 0.3, 0.05 * i, 1.0) for i, n in enumerate([88, 95, 91, 100, 96])]), 0.4, ir_l)
+    S["sk_stone"] = mix(lowpass(noise(0.4), 600) * env_exp(int(0.4 * SR), 0.12) * 0.7, *[at(woodblock(300 + 60 * i, 0.06) * 0.5, 0.05 * i, 0.45) for i in range(5)])
+    S["sk_javelin"] = mix(whoosh(0.28, 1800) * 0.5, tone(900, 500, 0.28, "tri", 0.1) * 0.25, at(woodblock(450, 0.08) * 0.6, 0.27, 0.4))
+    S["sk_shell"] = mix(woodblock(260, 0.12) * 0.9, at(woodblock(340, 0.1) * 0.6, 0.08, 0.25), lowpass(noise(0.12), 600) * env_exp(int(0.12 * SR), 0.04) * 0.4)
+    S["sk_chomp"] = mix(lowpass(noise(0.06), 1500) * env_exp(int(0.06 * SR), 0.02) * 0.6, thud(130) * 0.8, at(woodblock(300, 0.07) * 0.8, 0.02, 0.2))
+    S["sk_meditate"] = wet(mix(*[osc(mtof(n), 1.2) * np.exp(-lin(1.2) * 2.5) * 0.25 for n in (57, 69, 76)], at(bell(mtof(81), 1.0, 2.0, 0.6, 0.6) * 0.3, 0.0, 1.2)), 0.45, ir_l)
+    S["sk_splash"] = wet(mix(thud(90) * 0.7, lowpass(noise(0.5), 2500) * env_exp(int(0.5 * SR), 0.12) * 0.6, *[at(tone(500 + 120 * i, 1300, 0.05, "sine", 0.02) * 0.25, 0.05 + 0.05 * i, 0.6) for i in range(5)]), 0.2, ir_s)
+    S["sk_glitch"] = mix(*[at(osc(np.full(int(0.04 * SR), 300 + (i * 397) % 1500), 0.04, "square") * 0.25, 0.045 * i, 0.5) for i in range(8)])
+    # 스킨 장식 (시즌)
+    S["ss_jingle"] = wet(mix(*[at(mix(bell(mtof(n), 0.4, 3.1, 2.5, 0.18) * 0.3, highpass(noise(0.08), 5000) * env_exp(int(0.08 * SR), 0.03) * 0.3), 0.07 * i, 0.9) for i, n in enumerate([88, 88, 88, 91, 84, 86, 88])]), 0.3, ir_s)
+    S["ss_spooky"] = wet(mix(osc(glide(660, 440, 0.8), 0.8, "sine") * (1 + 0.3 * np.sin(2 * np.pi * 7 * lin(0.8))) * hump(0.8) * 0.35, at(bell(mtof(70), 0.6, 1.41, 1.5, 0.3) * 0.25, 0.1, 0.9), at(bell(mtof(73), 0.6, 1.41, 1.5, 0.3) * 0.25, 0.3, 0.9)), 0.5, ir_l)
+    S["ss_heart"] = wet(mix(*[at(bell(mtof(n), 0.5, 2.0, 0.8, 0.25) * 0.35, 0.08 * i, 1.0) for i, n in enumerate([79, 83, 86, 91])], at(softlead(mtof(86), 0.3, "sine") * 0.15, 0.25, 0.8)), 0.35, ir_l)
+    S["ss_candy"] = wet(mix(*[at(tone(600 + 150 * i, 1400 + 150 * i, 0.06, "sine", 0.025) * 0.45, 0.06 * i, 0.6) for i in range(4)], at(bell(mtof(96), 0.3, 2.0, 1.0, 0.12) * 0.3, 0.24, 0.6)), 0.25, ir_s)
+    S["ss_skin"] = wet(mix(*[at(bell(mtof(n), 0.35, 3.0, 1.2, 0.18) * 0.3, 0.05 * i, 0.6) for i, n in enumerate([84, 91, 96])]), 0.3, ir_s)
+
+    for k, v in S.items():
+        write_ogg(os.path.join(d, k + ".ogg"), norm(fade_out(v), 0.8))
+    print("skill sfx", len(S))
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what in ("sfx", "all"):
         sfx_all()
+    if what in ("skills", "all"):
+        sfx_skills()
     if what in ("voice", "all"):
         voice_all()
     if what in ("bgm", "all"):

@@ -26,6 +26,9 @@ var lunge := 0.0              # 공격 돌진 0..1
 var lunge_dir := Vector3.BACK
 var flash := 0.0
 var cast_pulse := 0.0
+var cast_motion := ""          # 스킬 몸동작 (SkillFx 의 motion id). "" = 예전 빙글
+var cast_t := -1.0             # 몸동작 경과 시간 (-1 = 안 함)
+var wing_boost := 0.0          # 날갯짓 빠르게 (날기 몸동작)
 var dead := false
 var dead_t := 0.0
 var lifted := false
@@ -38,6 +41,11 @@ var target := Vector3.ZERO     # 준비 단계 목표 위치
 var show_card := true
 var walk := 0.0                # 이동 중 깡총 0..1
 var jump_t := -1.0             # 타이틀에서 눌렀을 때 점프 (경과 시간, -1 = 안 함)
+var aura := ""                 # 시즌 스킨 주변 효과: snow / ember / heart / candy
+var aura_on := true            # 끄고 싶은 곳(초상화 등)에서 false
+var _aura_t := 0.0
+var _aura_items: Array = []    # {node, t, life, from, to}
+const AURA_GLYPHS := {"snow": ["❄"], "ember": ["🦇", "🎃", "👻"], "heart": ["💗", "💕"], "candy": ["🍬", "🍭", "✨"]}
 
 func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	uid = p_uid
@@ -46,6 +54,8 @@ func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	skin = p_skin
 	name = "U_" + uid
 	model = Chibi.build_unit(def_id, skin)
+	var season := SkillFx.season_of(skin)
+	aura = str(SkillFx.SEASON_FX.get(season, {}).get("aura", ""))
 	add_child(model)
 	var s: float = STAR_SCALE[clampi(star, 1, 4)]
 	base_scale = float(Defs.unit(def_id).model.get("scale", 1.0)) * s
@@ -114,8 +124,199 @@ func hit() -> void:
 func jump() -> void:
 	jump_t = 0.0
 
-func cast() -> void:
-	cast_pulse = 1.0
+func cast(motion := "") -> void:
+	if motion == "" or not MOTION_LEN.has(motion):
+		cast_pulse = 1.0
+		cast_motion = ""
+		cast_t = -1.0
+		return
+	cast_motion = motion
+	cast_t = 0.0
+	if motion in ["flap", "float"]:
+		wing_boost = 1.0
+
+## 스킬 몸동작 길이(초). 모양은 _motion() — 모델 앞이 +z, 팔 rotation.x 음수 = 앞·위로
+const MOTION_LEN := {
+	"swing": 0.55, "slam": 0.7, "dash": 0.5, "leap": 0.75, "roar": 0.8, "throw": 0.55, "wiggle": 0.7,
+	"curl": 0.75, "bounce": 0.9, "flap": 0.9, "float": 1.0, "nod": 0.8, "drum": 0.9, "tail_whip": 0.6,
+	"coil": 0.6, "nap": 1.1, "hug": 0.8, "kiss": 0.6, "stomp": 0.7, "roll": 0.7, "vanish": 0.8,
+	"glitch": 0.7, "aim": 0.6, "spin2": 0.6, "jab": 0.55, "headbutt": 0.55,
+}
+
+static func _eo(x: float) -> float: # ease out
+	x = clampf(x, 0.0, 1.0)
+	return 1.0 - (1.0 - x) * (1.0 - x)
+
+static func _seg(k: float, a: float, b: float) -> float: # k 를 [a,b] 구간 0..1 로
+	return clampf((k - a) / (b - a), 0.0, 1.0)
+
+## 몸동작 한 프레임: p 위치, r 회전, s 크기 배율, al/ar 팔 추가 각
+static func _motion(m: String, k: float) -> Dictionary:
+	var p := Vector3.ZERO
+	var r := Vector3.ZERO
+	var s := Vector3.ONE
+	var al := 0.0
+	var ar := 0.0
+	var sk := sin(k * PI)
+	match m:
+		"swing": # 뒤로 젖혔다가 크게 내려 베기
+			var w := _seg(k, 0.0, 0.35)
+			var q := _seg(k, 0.35, 1.0)
+			var e := minf(1.0, q * 4.0)
+			r.x = lerpf(-0.35 * w, 0.32, e) * (1.0 - q * 0.9) if q > 0.0 else -0.35 * w
+			ar = (0.9 * w) if q <= 0.0 else lerpf(0.9, -2.3, e) * (1.0 - q)
+			p.z = 0.28 * sin(q * PI)
+		"slam": # 펄쩍 올라 두 팔로 내려찍기
+			var u := _seg(k, 0.0, 0.4)
+			var d := _seg(k, 0.4, 0.55)
+			var l := _seg(k, 0.55, 1.0)
+			p.y = 0.55 * sin(u * PI / 2.0) * (1.0 - d)
+			r.x = -0.3 * u * (1.0 - d) + 0.35 * d * (1.0 - l)
+			al = -2.6 * u * (1.0 - d) - 0.6 * d * (1.0 - l)
+			ar = al
+			var sq := sin(l * PI) * 0.28 if d >= 1.0 else 0.0
+			s = Vector3(1.0 + sq, 1.0 - sq, 1.0 + sq)
+		"dash": # 쌩 달려들었다 복귀
+			p.z = 0.75 * sin(_eo(k) * PI)
+			r.x = 0.35 * sk
+			s = Vector3(1.0 - 0.08 * sk, 1.0 - 0.05 * sk, 1.0 + 0.18 * sk)
+			ar = -1.4 * sk
+		"leap": # 앞으로 크게 뛰어올랐다 착지
+			var j := _seg(k, 0.0, 0.8)
+			p.z = 0.9 * sin(j * PI)
+			p.y = 1.0 * sin(j * PI)
+			r.x = 0.5 * sin(j * PI) - 0.2 * (1.0 - j)
+			var l := _seg(k, 0.8, 1.0)
+			var sq := sin(l * PI) * 0.25
+			s = Vector3(1.0 + sq, 1.0 - sq, 1.0 + sq)
+			al = -1.8 * sin(j * PI)
+			ar = al
+		"roar": # 젖히고 몸을 부풀려 부르르
+			var b := _seg(k, 0.0, 0.3)
+			var h := _seg(k, 0.3, 0.85)
+			var e := _seg(k, 0.85, 1.0)
+			r.x = -0.35 * b * (1.0 - e)
+			r.z = sin(k * 70.0) * 0.07 * h * (1.0 - e)
+			var g := 0.18 * b * (1.0 - e)
+			s = Vector3.ONE * (1.0 + g)
+			al = -2.7 * b * (1.0 - e)
+			ar = al
+		"throw": # 몸을 비틀어 감았다 휙
+			var w := _seg(k, 0.0, 0.4)
+			var q := _seg(k, 0.4, 1.0)
+			r.y = -0.6 * w + 0.95 * _eo(q * 2.0) * (1.0 - q)
+			ar = 1.7 * w * (1.0 - q) - 2.2 * sin(q * PI)
+			r.x = -0.15 * w + 0.25 * sin(q * PI)
+		"wiggle": # 좌우로 들썩들썩
+			r.z = sin(k * TAU * 4.0) * 0.32 * (1.0 - k)
+			p.y = absf(sin(k * TAU * 2.0)) * 0.14
+			al = -1.6 * sk + sin(k * TAU * 4.0) * 0.6
+			ar = -1.6 * sk - sin(k * TAU * 4.0) * 0.6
+		"curl": # 움츠려 웅크렸다 뿅
+			var c := _eo(_seg(k, 0.0, 0.55))
+			var o := _seg(k, 0.55, 1.0)
+			var pop := sin(o * PI)
+			s = Vector3(1.0 + 0.16 * c * (1.0 - o) - 0.05 * pop, 1.0 - 0.32 * c * (1.0 - o) + 0.18 * pop, 1.0 + 0.16 * c * (1.0 - o) - 0.05 * pop)
+			r.x = 0.2 * c * (1.0 - o)
+			al = 0.8 * c * (1.0 - o)
+			ar = al
+		"bounce": # 말랑 세 번 통통
+			var ph := k * 3.0
+			var f := ph - floorf(ph)
+			p.y = sin(f * PI) * 0.45 * (1.0 - k * 0.45)
+			var contact := 1.0 - clampf(sin(f * PI) * 3.0, 0.0, 1.0)
+			s = Vector3(1.0 + 0.22 * contact, 1.0 - 0.25 * contact + 0.1 * sin(f * PI), 1.0 + 0.22 * contact)
+		"flap": # 날갯짓하며 떠올랐다 내려옴
+			p.y = 0.65 * sk
+			r.x = -0.2 * sk
+			al = -2.0 * sk
+			ar = al
+		"float": # 둥실 떠서 살랑
+			p.y = 0.6 * sk
+			r.y = sin(k * TAU * 1.5) * 0.6
+			s = Vector3.ONE * (1.0 + 0.1 * sk)
+			al = -1.2 * sk
+			ar = al
+		"nod": # 고개 끄덕 (점잖게)
+			r.x = sin(k * TAU * 2.0) * 0.2 * (1.0 - k)
+			p.y = 0.12 * sk
+			s.y = 1.0 + 0.08 * sk
+		"drum": # 양팔 번갈아 둥둥
+			al = -1.8 * sk - sin(k * TAU * 5.0) * 0.9
+			ar = -1.8 * sk + sin(k * TAU * 5.0) * 0.9
+			p.y = absf(sin(k * TAU * 5.0)) * 0.08
+		"tail_whip": # 낮게 웅크려 한 바퀴 휩쓸기
+			r.y = TAU * _eo(k)
+			s = Vector3(1.08, 0.86, 1.08) * 1.0
+			s = Vector3.ONE.lerp(s, sk)
+		"coil": # 움츠렸다 확 튀어나감
+			var w := _eo(_seg(k, 0.0, 0.4))
+			var q := _seg(k, 0.4, 1.0)
+			p.z = -0.2 * w * (1.0 - q) + 0.6 * sin(q * PI)
+			r.x = -0.25 * w * (1.0 - q) + 0.3 * sin(q * PI)
+			s = Vector3(1.0 + 0.1 * w * (1.0 - q) - 0.08 * sin(q * PI), 1.0 - 0.15 * w * (1.0 - q), 1.0 - 0.1 * w * (1.0 - q) + 0.25 * sin(q * PI))
+		"nap": # 옆으로 기울어 꾸벅 (숨쉬기)
+			r.z = 0.42 * sin(minf(1.0, k * 1.3) * PI)
+			s = Vector3.ONE * (1.0 + 0.07 * sin(k * TAU * 2.0))
+			r.x = 0.12 * sk
+		"hug": # 두 팔 벌려 꼬옥
+			p.z = 0.32 * sk
+			al = -1.7 * sk
+			ar = al
+			var sq := sin(_seg(k, 0.35, 0.8) * PI) * 0.14
+			s = Vector3(1.0 - sq, 1.0 + sq * 0.6, 1.0 - sq)
+		"kiss": # 쪽! 앞으로 콩 두 번
+			p.z = 0.5 * sk
+			r.x = 0.35 * absf(sin(k * TAU))
+			s.y = 1.0 + 0.1 * sk
+		"stomp": # 쿵쿵 두 번
+			var ph := k * 2.0
+			var f := ph - floorf(ph)
+			var side := -1.0 if ph < 1.0 else 1.0
+			p.y = 0.18 * sin(f * PI) if f < 0.7 else 0.0
+			r.z = side * 0.16 * sin(f * PI)
+			var land := sin(clampf((f - 0.7) / 0.3, 0.0, 1.0) * PI) * 0.2
+			s = Vector3(1.0 + land, 1.0 - land, 1.0 + land)
+		"roll": # 앞으로 데굴 구르기
+			r.x = TAU * _eo(k)
+			p.z = 0.65 * sk
+			p.y = 0.35 * sk
+			s = Vector3.ONE * (1.0 - 0.15 * sk)
+		"vanish": # 그림자 속으로 사라졌다 앞에서 튀어나옴
+			var a := _seg(k, 0.0, 0.35)
+			var b := _seg(k, 0.55, 1.0)
+			var f := (1.0 - a) if k < 0.55 else _eo(b)
+			s = Vector3.ONE * maxf(0.001, f)
+			p.z = 0.55 * (1.0 if k >= 0.55 else 0.0) * (1.0 - b)
+		"glitch": # 지직지직 (조커)
+			var on := fmod(k * 14.0, 1.0) < 0.5
+			p.x = (0.12 if on else -0.12) * (1.0 - k)
+			r.y = (0.5 if on else -0.4) * (1.0 - k)
+			s = Vector3(1.0 + (0.15 if on else -0.1) * (1.0 - k), 1.0 + (-0.1 if on else 0.12) * (1.0 - k), 1.0)
+		"aim": # 겨누고 뒤로 반동
+			var w := _seg(k, 0.0, 0.5)
+			var q := _seg(k, 0.5, 1.0)
+			r.x = -0.22 * w * (1.0 - q)
+			p.z = -0.18 * sin(q * PI)
+			ar = -1.5 * w * (1.0 - q)
+			al = -1.2 * w * (1.0 - q)
+		"spin2": # 두 바퀴 회전베기
+			r.y = TAU * 2.0 * _eo(k)
+			s = Vector3(1.0 + 0.1 * sk, 1.0 - 0.06 * sk, 1.0 + 0.1 * sk)
+			al = -1.4 * sk
+			ar = al
+		"jab": # 창 두 번 콕콕
+			var ph := k * 2.0
+			var f := ph - floorf(ph)
+			p.z = 0.35 * sin(f * PI)
+			ar = -2.0 * sin(f * PI)
+			r.x = 0.15 * sin(f * PI)
+		"headbutt": # 머리 숙여 박치기
+			var w := _seg(k, 0.0, 0.35)
+			var q := _seg(k, 0.35, 1.0)
+			r.x = -0.2 * w * (1.0 - q) + 0.6 * sin(q * PI)
+			p.z = -0.1 * w + 0.6 * sin(q * PI)
+	return {"p": p, "r": r, "s": s, "al": al, "ar": ar}
 
 func die() -> void:
 	dead = true
@@ -129,6 +330,8 @@ func revive() -> void:
 func _process(dt: float) -> void:
 	t += dt
 	var tt := t * 3.2 + phase_off
+	if aura != "":
+		_update_aura(dt)
 	# 회전 보간
 	rotation.y = lerp_angle(rotation.y, facing, minf(1.0, dt * 10.0))
 	# 대기 모션
@@ -138,16 +341,27 @@ func _process(dt: float) -> void:
 		body.scale = Vector3(1.0 + sin(tt * 2) * 0.012, 1.0 - sin(tt * 2) * 0.012, 1.0)
 	if head and head != body:
 		head.rotation.z = sin(tt * 0.5) * 0.06
-	if arm_l: arm_l.rotation.x = sin(tt) * 0.25
-	if arm_r: arm_r.rotation.x = -sin(tt) * 0.25 - lunge * 1.6
+	# 스킬 몸동작
+	var mo := {}
+	if cast_t >= 0.0:
+		cast_t += dt
+		var ml: float = MOTION_LEN.get(cast_motion, 0.6)
+		if cast_t >= ml:
+			cast_t = -1.0
+		else:
+			mo = _motion(cast_motion, cast_t / ml)
+	if arm_l: arm_l.rotation.x = sin(tt) * 0.25 + float(mo.get("al", 0.0))
+	if arm_r: arm_r.rotation.x = -sin(tt) * 0.25 - lunge * 1.6 + float(mo.get("ar", 0.0))
+	if wing_boost > 0.0:
+		wing_boost = maxf(0.0, wing_boost - dt * 1.1)
 	for w in wings:
 		var side: float = w.get_meta("side")
-		w.rotation.z = side * (-0.35 + sin(t * 14.0 + phase_off) * 0.35)
+		w.rotation.z = side * (-0.35 + sin(t * (14.0 + wing_boost * 16.0) + phase_off) * (0.35 + wing_boost * 0.2))
 	# 공격 돌진
 	if lunge > 0.0:
 		lunge = maxf(0.0, lunge - dt * 4.0)
 	var k := sin(lunge * PI) * 0.28
-	model.position = lunge_dir * k
+	model.position = lunge_dir * k + (mo.get("p", Vector3.ZERO) as Vector3)
 	var jsq := 0.0
 	if jump_t >= 0.0:
 		jump_t += dt
@@ -176,10 +390,52 @@ func _process(dt: float) -> void:
 			model.visible = false
 	else:
 		var sq := flash * 0.1
-		model.scale = Vector3(base_s * (1.0 + sq + jsq), base_s * (1.0 - sq - jsq + sin(cast_pulse * PI) * 0.18), base_s * (1.0 + sq + jsq))
-		model.rotation.y = cast_pulse * TAU if cast_pulse > 0.0 else 0.0
+		var ms: Vector3 = mo.get("s", Vector3.ONE)
+		model.scale = Vector3(base_s * (1.0 + sq + jsq), base_s * (1.0 - sq - jsq + sin(cast_pulse * PI) * 0.18), base_s * (1.0 + sq + jsq)) * ms
+		model.rotation = (mo.get("r", Vector3.ZERO) as Vector3) + Vector3(0.0, cast_pulse * TAU if cast_pulse > 0.0 else 0.0, 0.0)
 		card.visible = show_card and card_style != "tag"
 	if card_style == "floor" and card.visible:
 		card.global_position = global_position + Vector3(0.0, 0.035, 0.46) * maxf(0.8, extra_scale)
 		card.global_rotation = Vector3(-PI / 2 + 0.25, 0.0, 0.0)
 		card.scale = Vector3.ONE * extra_scale
+
+## 시즌 스킨: 몸 주변에 작은 눈송이·박쥐·하트·사탕이 이따금 떠다님
+func _update_aura(dt: float) -> void:
+	var i := _aura_items.size() - 1
+	while i >= 0:
+		var it: Dictionary = _aura_items[i]
+		it.t += dt
+		var l: Label3D = it.node
+		var k: float = it.t / it.life
+		if k >= 1.0 or not is_instance_valid(l):
+			if is_instance_valid(l): l.queue_free()
+			_aura_items.remove_at(i)
+		else:
+			l.global_position = global_position + (it.from as Vector3).lerp(it.to, k) + Vector3(sin(it.t * 3.0 + it.ph) * 0.08, 0, 0)
+			l.modulate.a = sin(k * PI) * 0.9
+			l.outline_modulate.a = l.modulate.a * 0.6
+		i -= 1
+	_aura_t -= dt
+	if _aura_t > 0.0 or dead or not aura_on or not is_visible_in_tree() or not Settings.fx_full() or _aura_items.size() >= 4:
+		return
+	_aura_t = randf_range(0.9, 1.7)
+	var g: Array = AURA_GLYPHS.get(aura, ["✨"])
+	var l := Label3D.new()
+	l.text = g[randi() % g.size()]
+	l.font = Style.font()
+	l.font_size = 48
+	l.outline_size = 8
+	l.outline_modulate = Color(1, 1, 1, 0.5)
+	l.pixel_size = 0.24 / 48.0 * maxf(0.8, extra_scale)
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.top_level = true
+	l.modulate.a = 0.0
+	add_child(l)
+	var h := height * extra_scale
+	var a := randf() * TAU
+	var r := 0.35 + randf() * 0.25
+	var off := Vector3(cos(a) * r, 0, sin(a) * r)
+	var from := off + Vector3(0, h + 0.35, 0) if aura == "snow" else off + Vector3(0, 0.2, 0)
+	var to := off * 1.3 + Vector3(0, 0.1, 0) if aura == "snow" else off * 1.2 + Vector3(0, h + 0.55, 0)
+	l.global_position = global_position + from
+	_aura_items.append({"node": l, "t": 0.0, "life": randf_range(1.8, 2.6), "from": from, "to": to, "ph": randf() * TAU})

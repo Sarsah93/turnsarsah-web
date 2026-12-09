@@ -788,7 +788,7 @@ func _story_result() -> void:
 # ───────────────────────── 꾸미기(옷장) ─────────────────────────
 var _ward_sel := ""
 ## 꾸미기 필터: 진영(sector) · 얻는 곳(src: story/ach/event, 이벤트면 시즌까지) · 보유(own: owned/locked/wearing). "" = 전체
-var _ward_f := {"sector": "", "src": "", "season": "", "own": ""}
+var _ward_f := {"sector": "", "src": "", "season": "", "own": "", "sort": ""}
 
 static func ward_src_kind(sk: Dictionary) -> String:
 	var src: Dictionary = sk.src
@@ -811,7 +811,11 @@ func _ward_match(sk: Dictionary, f: Dictionary) -> bool:
 	return true
 
 func _ward_filtered() -> Array:
-	return Cosmetics.ordered().filter(func(sk): return _ward_match(sk, _ward_f))
+	var out := Cosmetics.ordered().filter(func(sk): return _ward_match(sk, _ward_f))
+	if _ward_f.get("sort", "") == "owned":
+		# 보유 먼저: 가진 것 / 안 가진 것 두 덩어리로 나누되 각 덩어리 안의 순서(같은 유닛끼리 나란히)는 그대로
+		out = out.filter(func(sk): return Cosmetics.owned(sk.id)) + out.filter(func(sk): return not Cosmetics.owned(sk.id))
+	return out
 
 ## 필터 칩 한 줄 묶음: 값이 있는(그 조건에 스킨이 1개 이상인) 칩만 보여 준다
 func _ward_filter_bar(c: bool, n: int) -> Control:
@@ -863,8 +867,11 @@ func _ward_filter_bar(c: bool, n: int) -> Control:
 	var g_own := _ward_group()
 	for o in [["", "WARD_F_ALL", ""], ["owned", "WARD_F_OWNED", "✓"], ["locked", "WARD_F_LOCKED", "🔒"], ["wearing", "WARD_F_WEARING", "👕"]]:
 		g_own.add_child(_ward_chip(("" if o[0] == "" else o[2] + " ") + tr(o[1]), "own", o[0], fs, Style.GREEN))
-	g_own.add_child(Style.chip(tr("WARD_F_COUNT") % n, Style.GOLD, fs, Style.INK))
 	r2.add_child(g_own)
+	var g_sort := _ward_group()
+	g_sort.add_child(_ward_chip("⇅ " + tr("WARD_SORT_OWNED"), "sort", "" if _ward_f.get("sort", "") == "owned" else "owned", fs, Style.GOLD, _ward_f.get("sort", "") == "owned"))
+	g_sort.add_child(Style.chip(tr("WARD_F_COUNT") % n, Style.GOLD, fs, Style.INK))
+	r2.add_child(g_sort)
 	box.add_child(r2)
 	return box
 
@@ -876,8 +883,8 @@ func _ward_group() -> HBoxContainer:
 const SEASON_ICON := {"christmas": "🎄", "halloween": "🎃", "valentine": "💝", "whiteday": "🍬"}
 
 ## 누르면 켜지는 필터 칩. 켜진 칩은 색이 차고, 꺼진 칩은 흰 바탕
-func _ward_chip(text: String, key: String, val: String, fs: int, col: Color) -> Button:
-	var on: bool = _ward_f[key] == val
+func _ward_chip(text: String, key: String, val: String, fs: int, col: Color, force_on = null) -> Button:
+	var on: bool = _ward_f.get(key, "") == val if force_on == null else bool(force_on) # 토글 칩(정렬)은 force_on 으로 켜짐 표시
 	var b := Button.new()
 	b.text = text
 	b.focus_mode = Control.FOCUS_NONE

@@ -37,7 +37,7 @@ def main():
     sym = {c for c in need - emo if c in sym_src}
     # 이모지로 그리면 더 예쁜 일반 기호(♠♥ 등)는 기호 글꼴 우선
     for c in list(emo):
-        if c in sym_src and c < 0x1F000 and c not in (0x2B50, 0x26A1, 0x2728, 0x26A0, 0x2694, 0x23F8):
+        if c in sym_src and c < 0x1F000 and c not in (0x2B50, 0x26A1, 0x2728, 0x26A0, 0x2694, 0x23F8, 0x2600, 0x2744):
             emo.discard(c); sym.add(c)
     missing = need - emo - sym
     cjk = [c for c in missing if 0x3000 <= c <= 0x9FFF or 0xFF00 <= c <= 0xFFEF]

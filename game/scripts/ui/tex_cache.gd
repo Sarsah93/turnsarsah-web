@@ -30,6 +30,8 @@ static func thumb(def_id: String, skin := "") -> ImageTexture:
 	return t
 
 static func card(rank: int, suit: String) -> ImageTexture:
+	if inst == null: # 개발용 장면처럼 TexCache 없이 유닛만 띄울 때
+		return null
 	var key := "%d%s" % [rank, suit]
 	if inst._cards.has(key):
 		return inst._cards[key]

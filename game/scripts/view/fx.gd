@@ -68,21 +68,23 @@ func poof(at: Vector3, color: String) -> void:
 	_items.append({"kind": "poof", "t": 0.0, "life": 0.6, "from": at, "to": at, "node": g, "size": 1.0})
 
 ## 휘두르기 호: 시전자 앞쪽으로 작은 조각들이 차례로 나타났다 사라짐 (때리기·베기)
-func slash(at: Vector3, dir: Vector3, color: String, radius := 0.8, wide := 1.6) -> void:
+func slash(at: Vector3, dir: Vector3, color: String, radius := 0.8, wide := 1.6, thick := 1.0) -> void:
 	var g := Node3D.new()
 	g.position = at
 	add_child(g)
 	var base := atan2(dir.x, dir.z)
-	for j in 9:
+	var nd := 9 if wide < 3.0 else 18 # 한 바퀴 베기는 조각을 더 촘촘히
+	for j in nd:
 		var mi := MeshInstance3D.new()
 		mi.mesh = _sphere
 		mi.material_override = _mat(Color.html(color).lightened(0.45), true).duplicate()
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		var a := base - wide / 2.0 + wide * j / 8.0
+		var a := base - wide / 2.0 + wide * j / float(nd - 1)
 		mi.position = Vector3(sin(a), 0.0, cos(a)) * radius
+		mi.set_meta("th", thick)
 		mi.scale = Vector3(0.06, 0.06, 0.06)
 		g.add_child(mi)
-	_items.append({"kind": "slash", "t": 0.0, "life": 0.32, "from": at, "to": at, "node": g, "size": radius})
+	_items.append({"kind": "slash", "t": 0.0, "life": 0.32 + (0.08 if thick > 1.0 else 0.0), "from": at, "to": at, "node": g, "size": radius})
 
 ## 반투명 반구 (방패)
 func dome(at: Vector3, radius: float, color: String) -> void:
@@ -130,6 +132,184 @@ func shock(at: Vector3, radius: float) -> void:
 func bubbles(at: Vector3, color: String) -> void:
 	sparkles(at, color, 7, 0.45, 0.9, 0.6)
 
+# ───────── 스킬 개성용 재료 (SkillFx 가 조합해 씀) ─────────
+static var _box: BoxMesh
+static var _quad: QuadMesh
+static var _cyl: CylinderMesh
+
+func _ensure_more() -> void:
+	if _box == null:
+		_box = BoxMesh.new()
+		_box.size = Vector3.ONE * 2.0
+		_quad = QuadMesh.new()
+		_quad.size = Vector2(2.0, 2.0)
+		_cyl = CylinderMesh.new()
+		_cyl.top_radius = 1.0
+		_cyl.bottom_radius = 1.0
+		_cyl.height = 1.0
+		_cyl.radial_segments = 8
+		_cyl.rings = 1
+
+## 떠오르는 이모지 (💤 ❓ 🍄 💋 …): 톡 튀어나와 떠오르며 사라짐
+func emoji(at: Vector3, text: String, size := 0.5, life := 1.0, rise := 0.6, drift := Vector3.ZERO) -> void:
+	var l := Label3D.new()
+	l.text = text
+	l.font = Style.font()
+	l.font_size = 64
+	l.outline_size = 10
+	l.outline_modulate = Color(1, 1, 1, 0.9)
+	l.pixel_size = size / 64.0
+	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	l.no_depth_test = true
+	l.render_priority = 3
+	l.position = at
+	add_child(l)
+	_items.append({"kind": "emoji", "t": 0.0, "life": life, "from": at, "to": at + Vector3(0, rise, 0) + drift, "node": l, "size": size})
+
+## 파편 튀기기: 사방으로 튀어 중력으로 떨어짐. shape = ball / cube / flake(납작 회전) / coin
+func burst(at: Vector3, colors: Array, n := 10, speed := 2.0, up := 2.0, grav := 6.0, size := 0.07, life := 0.9, shape := "ball", dir := Vector3.ZERO, spread := 1.0) -> void:
+	_ensure_more()
+	if not Settings.fx_full():
+		n = maxi(3, n / 2)
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	for j in n:
+		var col := Color.html(str(colors[j % colors.size()]))
+		var mi := MeshInstance3D.new()
+		mi.mesh = _sphere if shape == "ball" else (_box if shape == "cube" else (_cyl if shape == "coin" else _quad))
+		mi.material_override = _mat(col, shape == "flake").duplicate() if shape == "flake" else _mat(col)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := randf() * TAU
+		var hv := Vector3(cos(a), 0, sin(a)) * randf_range(0.35, 1.0) * spread
+		if dir != Vector3.ZERO:
+			hv = (dir.normalized() + hv * 0.45)
+		mi.set_meta("v", hv * speed + Vector3(0, up * randf_range(0.6, 1.2), 0))
+		mi.set_meta("spin", Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)))
+		var sz := size * randf_range(0.7, 1.3)
+		mi.set_meta("sz", Vector3(sz, sz * (0.25 if shape == "coin" else 1.0), sz))
+		mi.scale = mi.get_meta("sz")
+		g.add_child(mi)
+	_items.append({"kind": "burst", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": grav})
+
+## 광선: 시전자 → 대상 굵은 빛줄기가 번쩍
+func beam(from: Vector3, to: Vector3, color: String, width := 0.08, life := 0.45) -> void:
+	_ensure_more()
+	var m := _mat(Color(Color.html(color).lightened(0.3), 0.9), true).duplicate() as StandardMaterial3D
+	var n := _mesh(_cyl, m)
+	var d := to - from
+	n.position = (from + to) / 2.0
+	if d.length() > 0.01:
+		n.look_at_from_position(n.position, to, Vector3.UP if absf(d.normalized().y) < 0.95 else Vector3.RIGHT)
+		n.rotate_object_local(Vector3.RIGHT, PI / 2.0)
+	n.set_meta("len", d.length())
+	_items.append({"kind": "beam", "t": 0.0, "life": life, "from": from, "to": to, "node": n, "size": width})
+
+## 나선: 빛 알갱이가 몸을 감으며 올라감 (붕대·명상)
+func spiral(at: Vector3, color: String, radius := 0.5, height := 1.2, life := 0.9, n := 14, size := 0.06) -> void:
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	if not Settings.fx_full():
+		n = maxi(5, n / 2)
+	for j in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _sphere
+		mi.material_override = _mat(Color.html(color))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.scale = Vector3.ONE * size
+		mi.set_meta("j", float(j) / n)
+		g.add_child(mi)
+	g.set_meta("r", radius)
+	g.set_meta("h", height)
+	_items.append({"kind": "spiral", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": size})
+
+## 기둥: 바닥에서 솟았다 가라앉는 덩어리들 (모래성·수정)
+func pillars(at: Vector3, color: String, n := 6, radius := 0.7, height := 0.6, life := 1.0, shape := "cube") -> void:
+	_ensure_more()
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	for j in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _box if shape == "cube" else _cyl
+		var col := Color.html(color).lerp(Color.WHITE, randf() * 0.25)
+		mi.material_override = _mat(col)
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var a := j / float(n) * TAU
+		mi.position = Vector3(cos(a), 0, sin(a)) * radius
+		mi.rotation = Vector3(randf_range(-0.2, 0.2), a, randf_range(-0.2, 0.2))
+		mi.set_meta("h", height * randf_range(0.7, 1.2))
+		mi.set_meta("w", 0.09 + randf() * 0.05)
+		g.add_child(mi)
+	_items.append({"kind": "pillars", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": 1.0})
+
+## 브레스: 원뿔로 퍼져 나가는 알갱이
+func cone(from: Vector3, to: Vector3, colors: Array, n := 18, spread := 0.5, life := 0.6, size := 0.08) -> void:
+	var g := Node3D.new()
+	g.position = from
+	add_child(g)
+	if not Settings.fx_full():
+		n = maxi(6, n / 2)
+	var d := to - from
+	var side := d.cross(Vector3.UP).normalized()
+	for j in n:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _sphere
+		mi.material_override = _mat(Color.html(str(colors[j % colors.size()])))
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.scale = Vector3.ONE * 0.001
+		mi.set_meta("to", d * randf_range(0.8, 1.15) + side * randf_range(-spread, spread) + Vector3(0, randf_range(-0.15, 0.3), 0))
+		mi.set_meta("delay", randf() * 0.4)
+		mi.set_meta("sz", size * randf_range(0.7, 1.4))
+		g.add_child(mi)
+	_items.append({"kind": "cone", "t": 0.0, "life": life, "from": from, "to": to, "node": g, "size": size})
+
+## 거미줄: 대상 발밑에 방사형 줄 + 동심원
+func web(at: Vector3, radius := 0.7, life := 1.2) -> void:
+	_ensure_more()
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	var m := _mat(Color(1, 1, 1, 0.85), true)
+	for j in 8:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _box
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.rotation.y = j * PI / 8.0
+		g.add_child(mi)
+	for j in 2:
+		var mi := MeshInstance3D.new()
+		mi.mesh = _ring
+		mi.material_override = m
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		mi.set_meta("ring", 0.45 + j * 0.4)
+		g.add_child(mi)
+	_items.append({"kind": "web", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": radius})
+
+## 앙! 위아래 턱이 닫힘
+func jaws(at: Vector3, dir: Vector3, color := "#ffffff", size := 0.5, life := 0.45) -> void:
+	_ensure_more()
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	g.rotation.y = atan2(dir.x, dir.z)
+	for j in 2:
+		var half := Node3D.new()
+		g.add_child(half)
+		for t_i in 4: # 이빨
+			var mi := MeshInstance3D.new()
+			mi.mesh = _box
+			mi.material_override = _mat(Color.html(color))
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			mi.position = Vector3((t_i - 1.5) * size * 0.3, (-1 if j == 0 else 1) * -size * 0.12, 0)
+			mi.rotation.z = PI / 4.0
+			mi.scale = Vector3.ONE * size * 0.09
+			half.add_child(mi)
+		half.set_meta("side", 1.0 if j == 0 else -1.0)
+	_items.append({"kind": "jaws", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": size})
+
 func clear() -> void:
 	for it in _items:
 		(it.node as Node).queue_free()
@@ -164,9 +344,11 @@ func _process(dt: float) -> void:
 			"slash":
 				var j := 0
 				for c in n.get_children():
-					var show_k := clampf((k * 1.6 - j / 12.0) * 3.0, 0.0, 1.0)
+					var nd := n.get_child_count()
+					var show_k := clampf((k * 1.6 - j / (nd * 1.33)) * 3.0, 0.0, 1.0)
 					var fade := 1.0 - clampf((k - 0.45) / 0.55, 0.0, 1.0)
-					(c as Node3D).scale = Vector3(0.11, 0.05, 0.11) * show_k * (0.6 + 0.4 * sin(j / 8.0 * PI))
+					var th: float = c.get_meta("th", 1.0)
+					(c as Node3D).scale = Vector3(0.11, 0.05, 0.11) * th * show_k * (0.6 + 0.4 * sin(j / float(nd - 1) * PI))
 					((c as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.a = 0.95 * fade
 					j += 1
 			"dome":
@@ -184,6 +366,64 @@ func _process(dt: float) -> void:
 					var a := t_now() * 6.0 + j * TAU / 3.0
 					(c as Node3D).position = Vector3(cos(a), 0.05 * sin(a * 2.0), sin(a)) * float(e.size)
 					j += 1
+			"emoji":
+				var l := n as Label3D
+				var pop := minf(1.0, k * 6.0)
+				var sc := (0.4 + 0.75 * pop - 0.15 * maxf(0.0, pop - 0.85)) * (1.0 - maxf(0.0, k - 0.75) * 2.0)
+				l.position = (e.from as Vector3).lerp(e.to, 1.0 - pow(1.0 - k, 2.0))
+				l.scale = Vector3.ONE * maxf(0.01, sc)
+				l.modulate.a = 1.0 - maxf(0.0, k - 0.7) / 0.3
+				l.outline_modulate.a = l.modulate.a * 0.9
+			"burst":
+				var grav: float = e.size
+				var tt: float = e.t
+				for c in n.get_children():
+					var v: Vector3 = c.get_meta("v")
+					var p := v * tt + Vector3(0, -0.5 * grav * tt * tt, 0)
+					p.y = maxf(p.y, -(e.from as Vector3).y + 0.02)
+					(c as Node3D).position = p
+					(c as Node3D).rotation += (c.get_meta("spin") as Vector3) * dt
+					(c as Node3D).scale = (c.get_meta("sz") as Vector3) * (1.0 - maxf(0.0, k - 0.7) / 0.3)
+			"beam":
+				var w: float = float(e.size) * sin(minf(1.0, k * 3.0) * PI / 2.0) * (1.0 - k)
+				n.scale = Vector3(w, float(n.get_meta("len")), w)
+				((n as MeshInstance3D).material_override as StandardMaterial3D).albedo_color.a = 0.9 * (1.0 - k)
+			"spiral":
+				var r: float = n.get_meta("r")
+				var h: float = n.get_meta("h")
+				for c in n.get_children():
+					var jj: float = c.get_meta("j")
+					var u := clampf(k * 1.4 - jj * 0.4, 0.0, 1.0)
+					var a := jj * TAU * 2.0 + k * 9.0
+					(c as Node3D).position = Vector3(cos(a) * r * (1.0 - u * 0.4), u * h, sin(a) * r * (1.0 - u * 0.4))
+					(c as Node3D).scale = Vector3.ONE * float(e.size) * sin(u * PI)
+			"pillars":
+				var up := sin(minf(1.0, k * 4.0) * PI / 2.0) * (1.0 - maxf(0.0, k - 0.7) / 0.3)
+				for c in n.get_children():
+					var h: float = c.get_meta("h")
+					var w: float = c.get_meta("w")
+					(c as Node3D).scale = Vector3(w, h * 0.5 * up, w)
+					(c as Node3D).position.y = h * 0.5 * up
+			"cone":
+				for c in n.get_children():
+					var u := clampf((e.t - float(c.get_meta("delay"))) / (float(e.life) * 0.6), 0.0, 1.0)
+					(c as Node3D).position = (c.get_meta("to") as Vector3) * u
+					(c as Node3D).scale = Vector3.ONE * float(c.get_meta("sz")) * sin(u * PI) * (1.0 + u)
+			"web":
+				var r: float = float(e.size) * minf(1.0, k * 5.0)
+				var fade := 1.0 - maxf(0.0, k - 0.7) / 0.3
+				for c in n.get_children():
+					if c.has_meta("ring"):
+						var rr: float = r * float(c.get_meta("ring"))
+						(c as Node3D).scale = Vector3(rr, 0.02, rr) * fade
+					else:
+						(c as Node3D).scale = Vector3(r, 0.006, 0.012) * fade
+			"jaws":
+				var close := sin(minf(1.0, k * 2.5) * PI / 2.0)
+				var fade := 1.0 - maxf(0.0, k - 0.6) / 0.4
+				for half in n.get_children():
+					(half as Node3D).position.y = float(half.get_meta("side")) * float(e.size) * 0.45 * (1.0 - close)
+					(half as Node3D).scale = Vector3.ONE * maxf(0.01, fade)
 			"poof":
 				var j := 0
 				for c in n.get_children():

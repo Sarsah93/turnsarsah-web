@@ -54,3 +54,4 @@ WARD_F_LOCKED,Not owned,미보유,未所持,未拥有,未擁有
 WARD_F_WEARING,Wearing,착용 중,着用中,穿戴中,穿戴中
 WARD_F_COUNT,%d skins,%d개,%d個,%d款,%d款
 WARD_F_EMPTY,No skins match these filters.,조건에 맞는 스킨이 없어요.,条件に合うスキンがありません。,没有符合条件的皮肤。,沒有符合條件的造型。
+WARD_SORT_OWNED,Owned first,보유 먼저,所持を先に,已拥有优先,已擁有優先

@@ -556,9 +556,18 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if a == null:
 				return
 			var va: UnitView = fviews.get(a.id)
-			if va: va.cast()
-			# 스킬 종류별 소리 + 몸집에 따른 높낮이, 아군은 기합 옹알이
-			Audio.sfx("sk_" + str(ev.get("kind", "strike")), clampf(sqrt(Audio.voice_pitch(a.def)), 0.85, 1.2), 0.0, 90)
+			var bb: Combat.Fighter = c.by_id(ev.dst) if ev.dst >= 0 else null
+			# 유닛 개성 연출(몸동작·이펙트·소리 + 스킨 장식). 조커는 따라 한 유닛의 연출로
+			var mimic := ""
+			if a.def == Defs.WILD_ID and _mimic_of.has(a.id):
+				var ms: Combat.Fighter = c.by_id(_mimic_of[a.id])
+				if ms: mimic = ms.def
+			var styled := SkillFx.play(fx, va, _fpos(a, 0.0), _fpos(bb, 0.0) if bb else null, a.def, va.skin if va else "", mimic)
+			if not styled:
+				if va: va.cast()
+				# 스킬 종류별 소리 + 몸집에 따른 높낮이
+				Audio.sfx("sk_" + str(ev.get("kind", "strike")), clampf(sqrt(Audio.voice_pitch(a.def)), 0.85, 1.2), 0.0, 90)
+			# 아군은 기합 옹알이
 			if a.team == Game.my_team or c.by_id(ev.src).is_boss:
 				Audio.babble(a.def, "excited")
 			var col: String = Defs.SUIT_COLOR[Defs.unit(a.def).suit]
@@ -571,9 +580,10 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			var b: Combat.Fighter = c.by_id(ev.dst) if ev.dst >= 0 else null
 			if b and ev.radius > 0:
 				fx.ring(_fpos(b, 0.2), 0.6 + ev.radius * 0.95, col)
-			if b and ev.kind in ["bolt", "dot", "stun"]:
-				fx.projectile(_fpos(a, 0.8), _fpos(b, 0.6), col, 0.22, 0.16)
-			_skill_fx(c, a, b, str(ev.get("kind", "")), int(ev.get("radius", 0)), col)
+			if not styled:
+				if b and ev.kind in ["bolt", "dot", "stun"]:
+					fx.projectile(_fpos(a, 0.8), _fpos(b, 0.6), col, 0.22, 0.16)
+				_skill_fx(c, a, b, str(ev.get("kind", "")), int(ev.get("radius", 0)), col)
 			if a.is_boss:
 				_zoom(_fpos(a, 0.5), 0.9)
 				_kick(0.12)
