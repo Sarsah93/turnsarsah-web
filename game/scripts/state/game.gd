@@ -1502,6 +1502,9 @@ func _net_advance(dt: float) -> void:
 					# 결과 문구는 서버 판정을 따른다 (기기마다 소수점 차이로 화면이 살짝 달라도 결과는 같게)
 					var won := net_winner == 0 if net_winner > -2 else combat.winner == my_team
 					var lost := net_winner == 1 if net_winner > -2 else combat.winner == their_team()
+					if net_winner > -2:
+						var local_w: int = combat.winner if combat.winner < 0 else (0 if combat.winner == my_team else 1)
+						print("[net] combat check ", "ok" if local_w == net_winner else "DESYNC", " local=", local_w, " server=", net_winner)
 					Audio.sfx("win" if won else ("lose" if lost else "draw"))
 					Settings.vibrate(40 if won else 80)
 					var mine: Array = combat.fighters.filter(func(f): return f.team == my_team and f.alive)

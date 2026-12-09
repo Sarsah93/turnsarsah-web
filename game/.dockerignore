@@ -1,0 +1,8 @@
+.godot/
+docs/
+tests/
+tools/
+web/
+*.md
+Dockerfile
+.dockerignore

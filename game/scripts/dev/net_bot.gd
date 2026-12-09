@@ -13,12 +13,16 @@ func _arg(k: String, d := "") -> String:
 			return a.substr(k.length() + 3)
 		if a == "--" + k:
 			return "1"
+	if OS.has_feature("web"):
+		var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % k, true)
+		if q != null and str(q) != "":
+			return str(q)
 	return d
 
 func _ready() -> void:
 	Settings.values["nickname"] = _arg("name", "NetBot")
 	Net.status_changed.connect(_on_status)
-	Net.connect_client(_arg("url", Net.LOCAL_URL))
+	Net.connect_client(_arg("url", Net.server_url()))
 
 func _on_status() -> void:
 	if Net.status == "error":
@@ -43,7 +47,9 @@ func _process(dt: float) -> void:
 		return
 	if Game.screen == "result":
 		print("[bot] RESULT place=", Game.me().place, " rounds=", _rounds, " hp=", Game.me().hp)
-		get_tree().quit(0)
+		if not OS.has_feature("web"):
+			get_tree().quit(0)
+		set_process(false)
 		return
 	_t += dt
 	if _t < 0.4:

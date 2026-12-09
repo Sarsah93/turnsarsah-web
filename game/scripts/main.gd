@@ -14,6 +14,11 @@ var tex: TexCache
 
 func _ready() -> void:
 	_init_locale()
+	if _arg("simhash") != "" or _web_query("simhash") != "": # 결정성 검사 (dev)
+		print("SIMHASH ", load("res://scripts/dev/simhash.gd").run())
+		if DisplayServer.get_name() == "headless":
+			get_tree().quit()
+			return
 	if _arg("cb") == "1": # 촬영용: 색약 모드 (저장 안 함)
 		Settings.values["colorblind"] = true
 		Defs.apply_palette(true)
@@ -65,6 +70,8 @@ func _ready() -> void:
 	if _arg("autoplay") != "":
 		var ap: Node = load("res://scripts/dev/autoplay.gd").new()
 		add_child(ap)
+	if _arg("netbot") != "" or _web_query("netbot") != "": # 개발용: 온라인 자동 시험 (웹: ?netbot=1&server=ws://...)
+		add_child(load("res://scripts/dev/net_bot.gd").new())
 	var shot := _arg("shot")
 	if shot != "":
 		await get_tree().process_frame
@@ -75,6 +82,12 @@ func _ready() -> void:
 		add_child(load("res://scripts/dev/tut_run.gd").new())
 	if OS.get_environment("SNAP_OUT") != "":
 		add_child(load("res://scripts/dev/snap.gd").new())
+
+func _web_query(key: String) -> String:
+	if not OS.has_feature("web"):
+		return ""
+	var q = JavaScriptBridge.eval("new URLSearchParams(location.search).get('%s') || ''" % key, true)
+	return str(q) if q != null else ""
 
 func _arg(key: String) -> String:
 	for a in OS.get_cmdline_user_args():

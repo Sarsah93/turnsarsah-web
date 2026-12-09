@@ -79,6 +79,23 @@ GitHub Actions의 `gapday-ios-xcode-project.zip`을 받아 풀고 `ios/gapday.xc
 - 스레드 없는 템플릿(`web_nothreads`)이라 특별한 서버 헤더 없이 어디서나 실행됩니다. 세로로 들면 "가로로 돌려 주세요" 안내가 뜹니다.
 - 용량: 약 45MB(대부분 엔진 wasm). Pages가 gzip으로 보내 실제 전송은 약 15MB.
 
+## S. 온라인 대전 서버 (실시간 8인)
+게임 규칙을 그대로 돌리는 **권위 서버**(Godot 헤드리스)입니다. 클라이언트는 서버가 보낸 시드로 전투를 직접 재생하고, 승패는 서버 판정을 따릅니다.
+- 내 PC에서: `godot --headless --path game res://scenes/server.tscn -- --port=8910` → 게임에서 🌐 온라인 → 빠른 대전
+  - 시험 봇: `godot --headless --path game res://scenes/net_bot.tscn -- --url=ws://127.0.0.1:8910 --name=Bot1` (여러 개 띄우면 사람 자리로 들어감)
+  - 웹 빌드에서 자동 시험: `index.html?netbot=1&server=ws://127.0.0.1:8910`
+  - 결정성 검사: `--simhash=1` (웹: `?simhash=1`) → 리눅스와 웹의 해시가 같아야 함 (2026-12 확인: 같음)
+- 도커: `docker build -t gapday-server game/` → `docker run -p 8910:8910 gapday-server`
+  - 호스팅이 주는 `PORT` 환경변수를 따릅니다. 메모리 약 150MB + 방당 수 MB, CPU는 전투 계산 때만 잠깐.
+- **HTTPS 페이지(GitHub Pages)에서는 `wss://` 주소만 붙습니다.** 호스팅 쪽 TLS 프록시(Fly.io·Render·Railway 기본 제공, 직접 VPS면 Caddy 등)를 앞에 두세요.
+- 클라이언트가 찾는 서버 주소(앞에 있는 것이 우선):
+  1. 설정에 저장된 `server_url` (온라인 화면 맨 아래에 표시)
+  2. 웹 주소창 `?server=wss://...`
+  3. `game/scripts/net/net.gd` 의 `DEFAULT_URL` 상수 ← **호스팅을 정하면 여기에 넣고 다시 빌드**
+  4. 없으면 `ws://127.0.0.1:8910` (내 PC)
+- 프로토콜 버전 `Net.PROTO`: 서버·클라이언트 규칙이 바뀌면 올립니다(다르면 "업데이트 필요" 안내).
+- 빠른 대전: 20초 대기 후 빈자리는 봇. 방 코드: 4글자, 방장이 시작. 나가거나 끊기면 그 자리를 봇이 이어서 둡니다.
+
 ## 3. 버전·식별자 (출시 전 확정 필요)
 | 항목 | 현재 값 | 비고 |
 |---|---|---|
