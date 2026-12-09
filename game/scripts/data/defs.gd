@@ -10,6 +10,7 @@ extends Node
 const SUITS := ["S", "H", "D", "C"]
 const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
 const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
+const ROLE_ICON := {"tank": "🛡", "fighter": "⚔", "assassin": "🗡", "ranged": "🏹", "caster": "🔮"}
 # 색: 기본 / 색약 모드(오카베-이토 계열, 빨강·초록을 서로 구분되는 주황·청록·파랑으로). apply_palette() 가 아래 var 들을 바꿔 끼운다.
 var SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
 var COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}
@@ -345,6 +346,8 @@ const SHOP_ODDS := [
 ]
 const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
 const REROLL_COST := 2
+const MERGE_GOLD := 1 # 합성 1번마다 다음 라운드에 주는 골드
+const JOKER_SUB_MAX_COST := 3 # 조커 '합성 대체'로 바꿀 수 있는 최대 코스트(조커 값 3골드 → 판매로 이득을 못 보게)
 const XP_COST := 4
 const BENCH_SIZE := 9
 const BOARD_COLS := 7

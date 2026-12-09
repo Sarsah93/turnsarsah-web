@@ -649,6 +649,18 @@ func _build_players() -> void:
 		v.add_child(cell)
 		_rows[p.idx] = cell
 
+## 이 유닛 중 가장 높은 별(없으면 0) — 2·3성만 있어도 상점에 '보유' 표시
+func _owned_star(me: Dictionary, def_id: String) -> int:
+	var best := 0
+	for u in me.bench:
+		if u != null and u.def == def_id:
+			best = maxi(best, int(u.star))
+	for b in me.board:
+		if b.unit.def == def_id:
+			best = maxi(best, int(b.unit.star))
+	return best
+
+## 합성 재료가 되는 1성 수
 func _owned(me: Dictionary, def_id: String) -> int:
 	var n := 0
 	for u in me.bench:
@@ -847,6 +859,24 @@ func _build_shop() -> void:
 		cards.add_child(_shop_card(me, i))
 	h.add_child(cards)
 	shop_cards = cards
+	if Game.shop_closed():
+		# 셔플·증강을 고르는 중: 지금 상점은 곧 새로 뽑히므로 흐리게 하고 못 누르게
+		rb.disabled = true
+		cards.modulate = Color(1, 1, 1, 0.3)
+		for c in cards.get_children():
+			if c is Button:
+				c.disabled = true
+				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var note := Style.chip("🎁 " + tr("LBL_SHOP_CLOSED"), Style.INK, 15 if compact else 18)
+		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		note.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		note.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		note.grow_vertical = Control.GROW_DIRECTION_BOTH
+		var holder := Control.new()
+		holder.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		holder.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		holder.add_child(note)
+		shop.add_child(holder)
 	# 오른쪽: 골드·잠금·연승
 	var right := VBoxContainer.new()
 	right.custom_minimum_size.x = 112 if compact else 150
@@ -910,12 +940,19 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	if compact:
 		mc.scale = Vector2(0.8, 0.8)
 	port.add_child(mc)
-	var owned := _owned(me, id)
+	var ones := _owned(me, id)
+	var owned := _owned_star(me, id)
 	if owned > 0:
-		var will_merge := owned >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
-		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED") % owned, Style.GOLD if will_merge else Style.INK, 13)
+		var will_merge := ones >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
+		var oc := Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED_STAR") % owned, Style.GOLD if will_merge else Style.INK, 13)
 		port.add_child(oc)
 		_pin_top_right(oc, port, 6 * k)
+	# 역할(탱커·전사…): 초상화 왼쪽 아래
+	var rc := Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Color(Style.INK, 0.72), 10 if compact else 12)
+	rc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	port.add_child(rc)
+	rc.reset_size()
+	rc.position = Vector2(4 * k, port.size.y - rc.size.y - 3 * k)
 	# 코스트: 초상화 오른쪽 아래 모서리에 걸쳐 붙임 → 아래 이름·특성 줄은 카드 폭을 온전히 쓴다
 	var cost := Style.chip("🪙%d" % d.cost, cc, 13 if compact else 16)
 	b.add_child(cost)
@@ -1101,7 +1138,7 @@ func _build_unit_info() -> void:
 		tags.add_child(Style.chip(tr("TRAIT_" + d.sector), Color.html(Defs.trait_def(d.sector).color), 14))
 	else:
 		tags.add_child(Style.chip(tr("LBL_WILD"), Color("#a35cff"), 14))
-	tags.add_child(Style.chip(tr("ROLE_" + d.role), Style.INK_SOFT, 14))
+	tags.add_child(Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Style.INK_SOFT, 14))
 	hv.add_child(tags)
 	hv.add_child(Style.label("🪙 " + tr("LBL_COST") % d.cost, 15, Style.INK_SOFT))
 	head.add_child(hv)
@@ -1159,6 +1196,25 @@ func _build_unit_info() -> void:
 			var nl := Style.label(note, 13, Style.INK_SOFT)
 			nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			v.add_child(nl)
+		if int(u.get("pend", 0)) > 0:
+			var pl := Style.label(tr("LBL_MERGE_GOLD_NEXT") % (int(u.pend) * Defs.MERGE_GOLD), 13, Color("#b07a00"))
+			pl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			pl.custom_minimum_size.x = 300
+			v.add_child(pl)
+		if u.def == Defs.WILD_ID and f.where == "bench" and Game.phase != "combat":
+			# 조커 합성 대체: 코스트 3 이하 유닛과 같은 유닛(별 그대로)으로 바뀐다
+			var picking: bool = Game.joker_pick == u.uid
+			var n_t := Game.joker_targets(Game.me(), u.uid).size()
+			var jb := Style.button(("✕ " + tr("BTN_CANCEL")) if picking else ("🃏 " + tr("BTN_JOKER_SUB")), Style.PAPER if picking else Color("#e9dcff"), 17, Game.start_joker_pick.bind(u.uid))
+			jb.disabled = n_t == 0 and not picking
+			v.add_child(jb)
+			var hint := tr("LBL_JOKER_PICK") if picking else (tr("LBL_JOKER_SUB_DESC") % Defs.JOKER_SUB_MAX_COST if n_t > 0 else tr("LBL_JOKER_NO_TARGET") % Defs.JOKER_SUB_MAX_COST)
+			var hl := Style.label(hint, 13, Color("#7a4fd0") if picking else Style.INK_SOFT)
+			hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			hl.custom_minimum_size.x = 300
+			hl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			v.add_child(hl)
 	unit_info.reset_size()
 	var ux := size.x - unit_info.size.x - 14
 	var uy := size.y - shop_h - 24 - unit_info.size.y

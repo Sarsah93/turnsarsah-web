@@ -411,7 +411,7 @@ func c_act(action: String, args: Array) -> void:
 	if r != null and _allow(id) and action in ACTIONS and _args_ok(args):
 		r.act(id, action, args)
 
-const ACTIONS := ["buy", "reroll", "buy_xp", "lock", "sell", "move", "equip", "augment", "draft"]
+const ACTIONS := ["buy", "reroll", "buy_xp", "lock", "sell", "move", "equip", "augment", "draft", "joker"]
 
 ## 행동 인자: 개수·크기·자료형 제한 (자세한 규칙 검사는 ServerGame.act)
 static func _args_ok(args: Array) -> bool:

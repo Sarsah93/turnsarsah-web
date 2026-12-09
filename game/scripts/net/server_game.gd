@@ -67,10 +67,7 @@ func _mark(p: Dictionary) -> void:
 # ───────────────────────── 라운드 흐름 ─────────────────────────
 func _begin_round() -> void:
 	for p in players:
-		for u in p.bench:
-			if u != null: u.erase("fresh")
-		for b in p.board:
-			b.unit.erase("fresh")
+		_settle_merges(p)
 	fights = []
 	if info.kind == "draft":
 		var cands: Array = rng.shuffle(Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1)))
@@ -145,10 +142,10 @@ func act(pi: int, action: String, args: Array) -> void:
 		return
 	match action:
 		"buy":
-			if phase in ["planning", "augment", "combat"] and args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] < p.shop.size():
+			if phase in ["planning", "combat"] and args.size() == 1 and args[0] is int and args[0] >= 0 and args[0] < p.shop.size():
 				buy(args[0], p)
 		"reroll":
-			if phase in ["planning", "augment", "combat"]:
+			if phase in ["planning", "combat"]:
 				reroll(p)
 		"buy_xp":
 			if phase in ["planning", "augment", "combat"]:
@@ -164,6 +161,9 @@ func act(pi: int, action: String, args: Array) -> void:
 		"equip":
 			if args.size() == 2 and args[0] is int and args[1] is String:
 				equip(args[0], args[1], p)
+		"joker":
+			if args.size() == 2 and args[0] is String and args[1] is String:
+				joker_sub(args[0], args[1], p)
 		"augment":
 			if phase == "augment" and args.size() == 1 and args[0] in aug_choices.get(pi, []):
 				_take_augment(p, args[0])

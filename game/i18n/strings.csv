@@ -504,3 +504,19 @@ ACH_story_stars,Starry Table,별빛 테이블,星降るテーブル,星光牌桌
 ACH_story_stars_DESC,Collect every star in the Expedition.,원정의 별 모두 모으기,遠征の星をすべて集める,集齐远征的所有星星,集齊遠征的所有星星
 OPT_SOUND_OFF,Turn this sound off,이 소리 끄기,この音をオフ,关闭此声音,關閉此聲音
 OPT_SOUND_ON,Turn this sound on,이 소리 켜기,この音をオン,开启此声音,開啟此聲音
+LBL_OWNED_STAR,Owned ★%d,보유 ★%d,所持 ★%d,已有 ★%d,已有 ★%d
+LBL_SHOP_CLOSED,A new shop opens after your pick,고르고 나면 새 상점이 열려요,選んだあとに新しいショップが開きます,选完后会开启新商店,選完後會開啟新商店
+MSG_NO_EQUIP_COMBAT,Can't equip items during combat,전투 중에는 아이템을 장착할 수 없어요,戦闘中はアイテムを装備できません,战斗中无法装备物品,戰鬥中無法裝備物品
+BTN_CANCEL,Cancel,취소,キャンセル,取消,取消
+BTN_JOKER_SUB,Merge Stand-in,합성 대체,合成の代わり,合成替身,合成替身
+LBL_JOKER_SUB_DESC,"Turns into a copy of a unit (cost %d or less), keeping its stars.","유닛(코스트 %d 이하)과 같은 유닛으로 바뀌어요. 별은 그대로예요.",ユニット(コスト%d以下)と同じユニットに変わります。星はそのまま。,变成某个单位(费用%d及以下)的同款，星级不变。,變成某個單位(費用%d及以下)的同款，星級不變。
+LBL_JOKER_PICK,Tap the unit to copy,바꿀 유닛을 누르세요,変えるユニットをタップ,点击要变成的单位,點擊要變成的單位
+LBL_JOKER_NO_TARGET,No unit of cost %d or less to copy,바꿀 수 있는 유닛(코스트 %d 이하)이 없어요,変えられるユニット(コスト%d以下)がありません,没有可变成的单位(费用%d及以下),沒有可變成的單位(費用%d及以下)
+MSG_JOKER_DONE,Wildy became %s!,와일디가 %s(으)로 변신!,ワイルディが%sに変身!,威尔迪变成了%s!,威爾迪變成了%s!
+MSG_JOKER_NO_COMBAT,Not during combat,전투 중에는 할 수 없어요,戦闘中はできません,战斗中无法进行,戰鬥中無法進行
+MSG_JOKER_PICK,Pick another unit,다른 유닛을 고르세요,ほかのユニットを選んでください,请选择其他单位,請選擇其他單位
+MSG_JOKER_BENCH,Move the Joker to the bench first,조커를 대기석에 두어야 해요,ジョーカーをベンチに置いてください,请先把小丑放到备战席,請先把小丑放到備戰席
+MSG_JOKER_COST,Only units of cost 3 or less,코스트 3 이하 유닛만 돼요,コスト3以下のユニットだけです,仅限费用3及以下的单位,僅限費用3及以下的單位
+MSG_JOKER_NONE_LEFT,No copies of that unit left,그 유닛 카드가 더 남아 있지 않아요,そのユニットのカードが残っていません,该单位的卡牌已用完,該單位的卡牌已用完
+MSG_MERGE_GOLD,Merge bonus +%d 🪙,합성 보너스 +%d 🪙,合成ボーナス +%d 🪙,合成奖励 +%d 🪙,合成獎勵 +%d 🪙
+LBL_MERGE_GOLD_NEXT,Merge bonus +%d 🪙 next round if you keep it,"합성 보너스 +%d 🪙: 다음 라운드까지 가지고 있으면 받아요",合成ボーナス +%d 🪙：次のラウンドまで持っていればもらえます,合成奖励 +%d 🪙：保留到下一回合即可获得,合成獎勵 +%d 🪙：保留到下一回合即可獲得

@@ -91,9 +91,18 @@ func _draw() -> void:
 			if UnitView.card_style == "tag" and uv.show_card:
 				_rank_tag(font, Vector2(sp.x, y - 14), uv.def_id)
 			if uv.has_meta("cost_tag"):
-				_cost_pill(font, Vector2(sp.x, y + 6), Defs.unit(uv.def_id).cost)
+				var dd: Dictionary = Defs.unit(uv.def_id)
+				_cost_pill(font, Vector2(sp.x, y + 6), dd.cost)
+				# 셔플 게이트: 코스트 아래에 역할(탱커·전사…)
+				var rs := "%s %s" % [Defs.ROLE_ICON.get(dd.role, ""), tr("ROLE_" + dd.role)]
+				var rw := font.get_string_size(rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
+				draw_style_box(Style.box(Color(Style.INK, 0.72), Color(0, 0, 0, 0), 8, 0, 0), Rect2(sp.x - rw / 2, y + 9, rw, 18))
+				_text(font, Vector2(sp.x, y + 23), rs, 13, Color.WHITE)
 			else:
 				_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
+				var pend: int = uv.get_meta("pend", 0)
+				if pend > 0: # 합성 보너스: 다음 라운드에 받을 골드
+					_text(font, Vector2(sp.x, y + 24), "+%d🪙" % (pend * Defs.MERGE_GOLD), 14, Color("#ffd35c"), 4)
 			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
 			if not items.is_empty(): # 숫자표 오른쪽에 작은 배지로 (얼굴을 가리지 않게)
 				var isz: float = uv.get_meta("item_px", 19.0)

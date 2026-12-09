@@ -171,6 +171,19 @@ static func apply(id: String, main: Node) -> void:
 				Game.draft.append({"def": ids[i], "item": items[i], "taken_by": 3 if i == 2 else (5 if i == 6 else null)})
 			Game.phase = "draft"
 			Game.changed.emit()
+		"40", "41": # 상점: 보유 ★ 딱지·역할 / 조커 합성 대체 고르기 (41 = 셔플 중 닫힌 상점)
+			base_state(3, 2)
+			var me := Game.me()
+			var b0: Dictionary = me.board[0].unit
+			me.shop = [b0.def, "troll", "goblin_archer", "spider", "sand_snake"]
+			Game._add_unit(me, Defs.WILD_ID)
+			var jk = me.bench.filter(func(u): return u != null and u.def == Defs.WILD_ID)[0]
+			if id == "41":
+				await apply("9", main)
+				return
+			Game.select(jk.uid)
+			Game.start_joker_pick(jk.uid)
+			Game.changed.emit()
 		"10":
 			base_state(6, 3)
 			var places := [1, 2, 4, 3, 5, 7, 8, 6]

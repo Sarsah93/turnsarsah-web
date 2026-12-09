@@ -35,6 +35,7 @@ var enemy_board: Array = []
 var augment_choices: Array = []
 var draft: Array = []                # [{def, item, taken_by}]
 var selected := ""
+var joker_pick := ""                # 조커 합성 대체: 바꿀 대상을 고르는 중인 조커 uid
 var draft_sel := -1                 # 셔플 게이트: 눌러서 살펴보는 중인 칸(확정 전)
 var speed := 1.0
 var seed := 1
@@ -169,8 +170,93 @@ func _return_shop(shop: Array) -> void:
 			pool[id] = pool.get(id, 0) + 1
 
 func _return_unit(u: Dictionary) -> void:
-	var n := 1 if u.star == 1 else (3 if u.star == 2 else 9)
-	pool[u.def] = pool.get(u.def, 0) + n
+	pool[u.def] = pool.get(u.def, 0) + copies_of(u)
+
+## 지난 라운드에 합성해 아직 가진 유닛의 합성 보너스(합성 1번 = MERGE_GOLD)를 주고 '막 합성' 표시를 지운다
+static func _settle_merges(p: Dictionary) -> int:
+	var g := 0
+	var all: Array = p.bench.filter(func(u): return u != null)
+	for b in p.board:
+		all.append(b.unit)
+	for u in all:
+		g += int(u.get("pend", 0)) * Defs.MERGE_GOLD
+		u.erase("pend")
+		u.erase("fresh")
+	p.gold += g
+	return g
+
+## 이 유닛에 들어간 카드 장수(★1 = 1, ★2 = 2, ★3 = 4, ★4 = 8)
+static func copies_of(u: Dictionary) -> int:
+	return int(pow(Defs.MERGE_COPIES, int(u.star) - 1))
+
+# ───────────────────────── 조커 '합성 대체' ─────────────────────────
+## 대기석의 조커를 다른 유닛(코스트 JOKER_SUB_MAX_COST 이하)과 같은 유닛으로 바꿀 수 있나. 안 되면 이유 문자열 키
+func joker_sub_error(p: Dictionary, joker_uid: String, target_uid: String) -> String:
+	if phase == "combat":
+		return "MSG_JOKER_NO_COMBAT"
+	if is_puzzle() or talking:
+		return "MSG_JOKER_NO_COMBAT"
+	var j := find_unit(p, joker_uid)
+	if j.is_empty() or j.unit.def != Defs.WILD_ID:
+		return "MSG_JOKER_PICK"
+	if j.where != "bench":
+		return "MSG_JOKER_BENCH"
+	var t := find_unit(p, target_uid)
+	if t.is_empty() or t.unit.def == Defs.WILD_ID:
+		return "MSG_JOKER_PICK"
+	if Defs.unit(t.unit.def).cost > Defs.JOKER_SUB_MAX_COST:
+		return "MSG_JOKER_COST"
+	if pool.get(t.unit.def, 0) < copies_of(j.unit):
+		return "MSG_JOKER_NONE_LEFT"
+	return ""
+
+## 바꿀 수 있는 대상 uid 목록 (정보창에서 빛내기용)
+func joker_targets(p: Dictionary, joker_uid: String) -> Array:
+	var out: Array = []
+	for u in p.bench:
+		if u != null and joker_sub_error(p, joker_uid, u.uid) == "":
+			out.append(u.uid)
+	for b in p.board:
+		if joker_sub_error(p, joker_uid, b.unit.uid) == "":
+			out.append(b.unit.uid)
+	return out
+
+func joker_sub(joker_uid: String, target_uid: String, p: Dictionary = {}) -> void:
+	var mine := p.is_empty()
+	if mine:
+		p = me()
+		if is_online():
+			var e0 := joker_sub_error(p, joker_uid, target_uid)
+			if e0 != "":
+				Audio.sfx("error")
+				show_banner(tr(e0), "", "#7a6d8f", "info", 1.4)
+				return
+			Net.act("joker", [joker_uid, target_uid])
+			return
+	var err := joker_sub_error(p, joker_uid, target_uid)
+	if err != "":
+		if mine:
+			Audio.sfx("error")
+			show_banner(tr(err), "", "#7a6d8f", "info", 1.4)
+		return
+	var j := find_unit(p, joker_uid)
+	var t := find_unit(p, target_uid)
+	var n := copies_of(j.unit)
+	pool[t.unit.def] -= n
+	pool[Defs.WILD_ID] = pool.get(Defs.WILD_ID, 0) + n
+	var nu := make_unit(t.unit.def, int(j.unit.star), j.unit.items)
+	for k in ["fresh", "pend"]: # 이번 라운드에 합친 조커였다면 그 표시도 이어받음
+		if j.unit.has(k):
+			nu[k] = j.unit[k]
+	_dress(p, nu)
+	p.bench[j.index] = nu
+	if selected == joker_uid:
+		selected = nu.uid
+	if mine:
+		Audio.sfx("draft_pick")
+		show_banner(tr("MSG_JOKER_DONE") % Defs.unit_name(nu.def), "", "#a35cff", "info", 1.4)
+	_merge_fx(p, _try_merge(p))
+	changed.emit()
 
 ## 같은 유닛 MERGE_COPIES 개 → 별 업그레이드 (연쇄)
 static func _try_merge(p: Dictionary) -> String:
@@ -221,6 +307,10 @@ static func _try_merge(p: Dictionary) -> String:
 		else:
 			p.bench[p.bench.find(null)] = up
 		up.fresh = true # 다음 라운드부터 판매 보너스
+		var pend := 1 # 합성 1번 = 1골드. 다음 라운드 시작 때 아직 가지고 있으면 준다(바로 팔아 버는 일 방지)
+		for e in three:
+			pend += int(e.u.get("pend", 0))
+		up.pend = pend
 		merged = up.uid
 	return merged
 
@@ -376,6 +466,24 @@ static func _bot_arrange(p: Dictionary) -> void:
 		carriers[0].unit.items.append(p.items.pop_front())
 		merge_items(carriers[0].unit.items)
 
+## 봇: 대기석 조커로 바로 합성이 되는 유닛이 있으면 바꾼다
+func _bot_joker(p: Dictionary) -> void:
+	for guard in 3:
+		var done := false
+		for u in p.bench:
+			if u == null or u.def != Defs.WILD_ID:
+				continue
+			for tid in joker_targets(p, u.uid):
+				var t := find_unit(p, tid)
+				if int(t.unit.star) == int(u.star):
+					joker_sub(u.uid, tid, p)
+					done = true
+					break
+			if done:
+				break
+		if not done:
+			return
+
 func _bot_turn(p: Dictionary) -> void:
 	var target: int = TARGET_LEVEL[mini(stage, TARGET_LEVEL.size() - 1)]
 	while p.level < target and p.level < Defs.MAX_LEVEL and p.gold >= Defs.XP_COST + 2:
@@ -405,6 +513,7 @@ func _bot_turn(p: Dictionary) -> void:
 			p.shop = _roll_shop(p)
 		else:
 			break
+	_bot_joker(p)
 	_bot_arrange(p)
 
 static func _gain_xp(p: Dictionary, n: int) -> void:
@@ -484,6 +593,7 @@ func quit_to_menu() -> void:
 	combat = null
 	phase = "planning"
 	selected = ""
+	joker_pick = ""
 	draft_sel = -1
 	combat_end_wait = -1.0
 	draft_wait = -1.0
@@ -529,8 +639,12 @@ func new_game(p_seed: int = -1) -> void:
 	set_screen("game")
 	_begin_round()
 
+## 셔플·증강을 고르는 동안은 상점을 닫는다(고른 뒤 새 상점이 열리므로 지금 상점은 곧 버려짐)
+func shop_closed() -> bool:
+	return phase in ["draft", "augment"]
+
 func buy(slot: int, p: Dictionary = {}) -> void:
-	if is_puzzle() or talking:
+	if is_puzzle() or talking or shop_closed():
 		return
 	if p.is_empty() and is_online():
 		var q := me()
@@ -561,7 +675,7 @@ func buy(slot: int, p: Dictionary = {}) -> void:
 	changed.emit()
 
 func reroll(p: Dictionary = {}) -> void:
-	if is_puzzle() or talking:
+	if is_puzzle() or talking or shop_closed():
 		return
 	if p.is_empty() and is_online():
 		Audio.sfx("reroll" if me().gold >= Defs.REROLL_COST else "error")
@@ -693,6 +807,11 @@ func move(uid: String, dest: Dictionary, p: Dictionary = {}) -> void:
 	changed.emit()
 
 func equip(item_idx: int, uid: String, p: Dictionary = {}) -> void:
+	if phase == "combat": # 전투 중에는 아이템을 끼울 수 없다
+		if p.is_empty():
+			Audio.sfx("error")
+			show_banner(tr("MSG_NO_EQUIP_COMBAT"), "", "#7a6d8f", "info", 1.4)
+		return
 	if p.is_empty():
 		p = me()
 		if is_online():
@@ -721,7 +840,19 @@ func select_draft(i: int) -> void:
 	changed.emit()
 
 func select(uid: String) -> void:
+	if joker_pick != "": # 조커 합성 대체: 다음에 누른 유닛으로 바꾼다(빈 곳·조커 자신 = 취소)
+		var j := joker_pick
+		joker_pick = ""
+		if uid != "" and uid != j:
+			joker_sub(j, uid)
+			return
 	selected = uid
+	changed.emit()
+
+## 조커 정보창의 [합성 대체]: 누르면 바꿀 유닛 고르기 시작(다시 누르면 취소)
+func start_joker_pick(joker_uid: String) -> void:
+	joker_pick = "" if joker_pick == joker_uid else joker_uid
+	Audio.sfx("ui_click")
 	changed.emit()
 
 func set_speed(v: float) -> void:
@@ -791,6 +922,7 @@ func start_combat() -> void:
 			defs.append(b.unit.def)
 		story.snap = {"hand": combat.hands[0].type if p.board.size() > 0 else "HIGH_CARD", "traits": Synergy.compute_traits(p.board), "units": defs}
 	phase = "combat"
+	joker_pick = ""
 	selected = ""
 	combat_end_wait = -1.0
 	_accum = 0.0
@@ -990,11 +1122,10 @@ func _to_planning() -> void:
 	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
 
 func _begin_round() -> void:
-	for p in players: # 지난 라운드에 합성한 유닛도 이제 판매 보너스를 받는다
-		for u in p.bench:
-			if u != null: u.erase("fresh")
-		for b in p.board:
-			b.unit.erase("fresh")
+	for p in players: # 지난 라운드에 합성한 유닛도 이제 판매 보너스를 받는다 + 합성 보너스 골드
+		var g := _settle_merges(p)
+		if g > 0 and p.idx == me_idx:
+			show_banner(tr("MSG_MERGE_GOLD") % g, "", "#ffb21e", "info", 1.4)
 	if info.kind == "draft":
 		var cands: Array = rng.shuffle(Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1)))
 		draft = []
@@ -1232,10 +1363,9 @@ func _story_round_begin(resumed := false) -> void:
 	boss = Story.boss_def(r)
 	story.enemy = Story.enemy_board(r)
 	var p := me()
-	for u in p.bench:
-		if u != null: u.erase("fresh")
-	for b in p.board:
-		b.unit.erase("fresh")
+	var mg := _settle_merges(p)
+	if mg > 0 and not Story.is_battle_only(spec):
+		show_banner(tr("MSG_MERGE_GOLD") % mg, "", "#ffb21e", "info", 1.4)
 	if Story.is_battle_only(spec):
 		p.shop = [null, null, null, null, null]
 	elif not resumed:
@@ -1462,6 +1592,7 @@ func net_combat(m: Dictionary) -> void:
 	me().last_hand = combat.hands[my_team].type
 	_track_combat_start(me())
 	phase = "combat"
+	joker_pick = ""
 	selected = ""
 	combat_end_wait = -1.0
 	_accum = 0.0

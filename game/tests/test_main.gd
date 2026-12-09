@@ -360,6 +360,82 @@ func _ready() -> void:
 	for f in ["test_save.cfg", "test_save.cfg.bak", "test_save.cfg.tmp"]:
 		DirAccess.remove_absolute("user://" + f)
 	SaveFile.use_path("user://gapday.cfg")
+	_test_shop_rules()
 	sg.free()
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
+
+## 상점·합성·조커 규칙
+func _test_shop_rules() -> void:
+	Game.new_game(4321)
+	var p: Dictionary = Game.me()
+	p.bench = []
+	for i in Defs.BENCH_SIZE: p.bench.append(null)
+	p.board = []
+	p.items = []
+	p.gold = 50
+	# 카드 반환 장수: ★1 1장, ★2 2장, ★3 4장
+	eq("copies ★3", Game.copies_of({"star": 3}), 4)
+	var before: int = Game.pool["goblin"]
+	Game._return_unit(Game.make_unit("goblin", 2))
+	eq("return ★2 → 2 cards", Game.pool["goblin"] - before, 2)
+	Game.pool["goblin"] = before
+	# 셔플·증강 중엔 상점이 닫힌다
+	Game.phase = "draft"
+	p.shop = ["goblin", null, null, null, null]
+	var g0: int = p.gold
+	Game.buy(0)
+	eq("no buy in draft", p.gold, g0)
+	Game.reroll()
+	eq("no reroll in draft", p.gold, g0)
+	Game.phase = "planning"
+	# 합성 보너스: 다음 라운드에 아직 있으면 1골드, 바로 팔면 없음
+	Game._add_unit(p, "goblin")
+	Game._add_unit(p, "goblin")
+	var m: Array = p.bench.filter(func(u): return u != null and u.def == "goblin")
+	eq("merged pend 1", m.size() == 1 and int(m[0].get("pend", 0)) == 1, true)
+	g0 = p.gold
+	eq("settle +1", Game._settle_merges(p), 1)
+	eq("settle gold", p.gold, g0 + 1)
+	eq("pend cleared", m[0].has("pend") or m[0].has("fresh"), false)
+	Game._add_unit(p, "goblin")
+	Game._add_unit(p, "goblin") # ★1+★1 → ★2, ★2+★2 → ★3 연쇄 = 2번
+	m = p.bench.filter(func(u): return u != null and u.def == "goblin")
+	eq("chain pend 2", m.size() == 1 and int(m[0].star) == 3 and int(m[0].get("pend", 0)) == 2, true)
+	g0 = p.gold
+	Game.sell(m[0].uid)
+	eq("sold before settle: no bonus", Game._settle_merges(p), 0)
+	eq("sell value plain", p.gold - g0, 4)
+	# 전투 중 장착 금지
+	Game._add_unit(p, "troll")
+	var tr_u = p.bench.filter(func(u): return u != null and u.def == "troll")[0]
+	p.items = [Defs.ITEMS[0].id]
+	Game.phase = "combat"
+	Game.equip(0, tr_u.uid)
+	eq("no equip in combat", p.items.size(), 1)
+	Game.phase = "planning"
+	Game.equip(0, tr_u.uid)
+	eq("equip in planning", p.items.size(), 0)
+	# 조커 합성 대체
+	Game._add_unit(p, "goblin_archer")
+	Game._add_unit(p, Defs.WILD_ID)
+	var jk = p.bench.filter(func(u): return u != null and u.def == Defs.WILD_ID)[0]
+	var ar = p.bench.filter(func(u): return u != null and u.def == "goblin_archer")[0]
+	eq("joker cannot copy troll (cost)", Game.joker_sub_error(p, jk.uid, tr_u.uid), "MSG_JOKER_COST" if Defs.unit("troll").cost > 3 else "")
+	Game.phase = "combat"
+	eq("joker no combat", Game.joker_sub_error(p, jk.uid, ar.uid), "MSG_JOKER_NO_COMBAT")
+	Game.phase = "planning"
+	var pa: int = Game.pool["goblin_archer"]
+	var pw: int = Game.pool[Defs.WILD_ID]
+	Game.joker_sub(jk.uid, ar.uid, p)
+	var arch: Array = p.bench.filter(func(u): return u != null and u.def == "goblin_archer")
+	eq("joker → merged ★2", arch.size() == 1 and int(arch[0].star) == 2, true)
+	eq("no joker left", p.bench.any(func(u): return u != null and u.def == Defs.WILD_ID), false)
+	eq("pool: archer -1, joker +1", [Game.pool["goblin_archer"] - pa, Game.pool[Defs.WILD_ID] - pw], [-1, 1])
+	# 보드 위 조커는 안 됨
+	Game._add_unit(p, Defs.WILD_ID)
+	var jk2 = p.bench.filter(func(u): return u != null and u.def == Defs.WILD_ID)[0]
+	p.bench[p.bench.find(jk2)] = null
+	p.board.append({"unit": jk2, "hex": Vector2i(3, 0)})
+	eq("joker on board refused", Game.joker_sub_error(p, jk2.uid, arch[0].uid), "MSG_JOKER_BENCH")
+	Game.phase = "intro"
 	get_tree().quit(1 if fail else 0)

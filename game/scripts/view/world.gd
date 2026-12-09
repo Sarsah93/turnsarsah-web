@@ -298,8 +298,13 @@ func _on_changed() -> void:
 		v.target = pos
 		v.extra_scale = BENCH_SCALE if slot.kind == "bench" else 1.0
 		v.set_meta("items", w.unit.items)
+		v.set_meta("pend", int(w.unit.get("pend", 0)))
 		v.set_meta("slot", slot)
 		v.set_ring(ring_col if uid in scoring else null)
+	if Game.joker_pick != "" and Game.combat == null: # 조커가 바꿀 수 있는 유닛을 보랏빛으로
+		for tid in Game.joker_targets(Game.me(), Game.joker_pick):
+			if views.has(tid):
+				views[tid].set_ring(Color("#a35cff"))
 	_sync_preview()
 	_sync_draft()
 
