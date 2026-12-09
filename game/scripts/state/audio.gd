@@ -127,6 +127,25 @@ func _say_later(syl: String, pitch: float, delay: float) -> void:
 	p.volume_db = -3.0
 	p.play()
 
+# 웹: 브라우저는 화면을 처음 누르기 전에 시작한 소리를 버린다(타이틀 배경음이 안 들리던 원인)
+#     → 첫 입력 때 지금 배경음을 다시 튼다.
+var _gesture := false
+func _input(e: InputEvent) -> void:
+	if _gesture or not enabled or not OS.has_feature("web"):
+		return
+	if (e is InputEventMouseButton or e is InputEventScreenTouch or e is InputEventKey) and e.is_pressed():
+		_gesture = true
+		_restart_bgm()
+
+func _restart_bgm() -> void:
+	await get_tree().create_timer(0.2).timeout # 브라우저 오디오가 깨어날 틈
+	var n := _bgm_name
+	_bgm_name = ""
+	if n == "":
+		_pick_bgm()
+	else:
+		play_bgm(n, 0.3)
+
 # ───────────────────────── 배경음 ─────────────────────────
 func _pick_bgm() -> void:
 	var want := "title"
