@@ -10,10 +10,16 @@ var _back := ""          # 설정 창을 닫을 때 돌아갈 창 (일시정지�
 var _toast := ""
 
 func _ready() -> void:
+	process_mode = Node.PROCESS_MODE_ALWAYS
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	visible = false
 	Settings.changed.connect(func(): if _mode == "settings": _build())
+
+## 안전장치: 창 없이 게임만 멈춰 있는 일이 없게 (멈춤은 이 창이 열려 있을 때만)
+func _process(_dt: float) -> void:
+	if Game.paused and not is_open():
+		Game.set_paused(false)
 
 func is_open() -> bool:
 	return _mode != ""
@@ -83,6 +89,10 @@ func _build() -> void:
 	dim.color = Color(0.16, 0.1, 0.24, 0.55)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
+	# 바깥(어두운 막)을 누르면 닫기 = 게임 재개 (확인 창은 실수 방지로 제외)
+	dim.gui_input.connect(func(e: InputEvent):
+		if _mode in ["pause", "settings", "credits"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+			close())
 	add_child(dim)
 	var c := _compact()
 	var pan := Style.panel(Style.PAPER, 24)
