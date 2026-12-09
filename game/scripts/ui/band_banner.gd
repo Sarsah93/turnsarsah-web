@@ -11,6 +11,7 @@ const STRIPE := 26.0
 const EDGE := 6.0
 const IN_T := 0.28
 const OUT_T := 0.26
+const SKEW := 0.2 # 라디안, 양수 = 글자 윗부분이 오른쪽으로 (이탤릭)
 
 var fx := "" # "", "shine", "crack"
 var c1 := Color("#ffb21e")
@@ -21,6 +22,7 @@ var t := 0.0
 var _dim: ColorRect
 var _band: Control
 var _title: Label
+var _tnode: Node2D # 제목을 기울이는 틀: 글꼴 변형은 한글(Jua)과 CJK 대체 글꼴에서 기울기 방향이 달라 노드째 기울인다
 var _sub: PanelContainer
 var _crack: PackedVector2Array
 var _chips: Array = [] # [pos, vel, rot, size]
@@ -51,14 +53,16 @@ func play(title: String, sub: String, col: Color, kind_fx: String, secs: float) 
 		c.queue_free()
 	var italic := FontVariation.new()
 	italic.base_font = Style.font()
-	italic.variation_transform = Transform2D(Vector2(1, 0), Vector2(-0.2, 1), Vector2.ZERO) # 기울임
 	italic.variation_embolden = 0.4
 	_title = Style.label(title, 58 if kind_fx == "" else 70, Color.WHITE, 14)
 	_title.add_theme_font_override("font", italic)
 	_title.add_theme_color_override("font_outline_color", Style.INK)
 	_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_title.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_band.add_child(_title)
+	_tnode = Node2D.new()
+	_tnode.skew = SKEW
+	_band.add_child(_tnode)
+	_tnode.add_child(_title)
 	_sub = null
 	if sub != "":
 		_sub = PanelContainer.new()
@@ -88,7 +92,8 @@ func _layout() -> void:
 	var vs := size
 	_band.position = Vector2(vs.x * 0.5, vs.y * 0.3)
 	_title.reset_size()
-	_title.position = -_title.size / 2 + Vector2(0, -2)
+	_tnode.position = Vector2(0, -2)
+	_title.position = -_title.size / 2
 	_title.pivot_offset = _title.size / 2
 	if _sub:
 		_sub.reset_size()

@@ -144,7 +144,7 @@ const RAW_UNITS := [
 	["saurus", "swamp", "H", 10, "fighter", {"kind": "cleave", "power": 2.2, "radius": 1},
 		{"body": "bean", "skin": "#4a90b0", "accent": "#e0c060", "ears": "fin", "tail": "long", "weapon": "club", "eyes": "angry"}],
 	["kroxigor", "swamp", "C", 11, "tank", {"kind": "stun", "power": 250, "duration": 1.5, "radius": 1},
-		{"body": "quad", "skin": "#3f8a68", "accent": "#d9a55a", "ears": "fin", "tail": "long", "spikes": true, "weapon": "chakram", "eyes": "angry"}],
+		{"body": "golem", "skin": "#3f8a68", "accent": "#d9a55a", "ears": "fin", "tail": "long", "spikes": true, "weapon": "chakram", "eyes": "angry"}],
 	["lizard_king", "swamp", "S", 13, "fighter", {"kind": "strike", "power": 4.5},
 		{"body": "bean", "skin": "#3a8a8a", "accent": "#ffd35c", "ears": "fin", "tail": "long", "hat": "crown", "weapon": "sword", "eyes": "glow"}],
 ]

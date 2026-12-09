@@ -535,6 +535,13 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 				tail(body, spec, 0.2, -bw * 0.8)
 				wing_nodes = wings(body, spec, arm_y + 0.05, -bw * 0.6)
 				crystals(body, spec.get("crystals", ""), arm_y + 0.02, -bw * 0.75)
+				if spec.get("spikes", false): # 등줄기 가시 (위에서 아래로 작아짐)
+					for i in 4:
+						var ang := 0.55 - i * 0.42
+						var c := Vector3(0, 0.07 + bw * 1.05, 0)
+						var pz := -cos(ang) * bw * 0.92
+						var py := c.y + sin(ang) * bw * 1.1
+						part(body, "cone:4", spec.accent, {"pos": Vector3(0, py, pz - 0.02), "rot": Vector3(-PI / 2 + ang * 0.6, 0, 0), "scale": Vector3(0.07, 0.18 - i * 0.025, 0.09)})
 				if spec.get("shell", false):
 					part(body, "sphere:14", spec.accent, {"pos": Vector3(0, arm_y - 0.05, -bw * 0.55), "scale": Vector3(bw * 0.95, bw * 1.05, bw * 0.6)})
 		"blob":
@@ -662,6 +669,8 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 		if spec.has("weapon"):
 			if spec.weapon == "shield" and arm_l != null:
 				weapon(arm_l, "shield")
+			elif arm_r != null and spec.weapon == "chakram": # 고리 날을 옆으로 들어 앞에서 둥글게 보이게
+				weapon(P.new(arm_r.g, Transform3D(Basis.from_euler(Vector3(0.1, -0.7, -0.25)).scaled(Vector3.ONE * 1.15), Vector3(0.12, -0.02, 0.1))), "chakram")
 			elif arm_r != null:
 				var hand := P.new(arm_r.g, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.02, -0.14, 0.06)))
 				weapon(hand, spec.weapon)
