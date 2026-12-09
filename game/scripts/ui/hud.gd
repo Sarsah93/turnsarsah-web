@@ -256,9 +256,40 @@ func refresh() -> void:
 	_build_hand()
 	_build_players()
 	_build_shop()
+	_fit_shop_height()
 	_build_inventory()
 	_build_unit_info()
 	_build_modal()
+	_fit_small_screen()
+
+var _trait_rows_cap := 99
+
+## 상점 내용(레벨 버튼·골드·연승)이 정해 둔 높이보다 크면 화면 밖으로 밀려나지 않게 위로 키운다
+func _fit_shop_height() -> void:
+	var need := shop.get_combined_minimum_size().y
+	if need <= shop_h + 0.5:
+		return
+	shop_h = need
+	shop.offset_top = -shop_h - 10
+	sell_hint.offset_top = -shop_h - 60
+	sell_hint.offset_bottom = -shop_h - 60
+
+## 폰처럼 낮은 화면: 왼쪽 열이 전리품 줄을 덮으면 시너지 줄 수를 줄이고,
+## 위 진행 막대가 양옆 패널과 겹치면 그 사이 폭에 맞춰 줄인다.
+func _fit_small_screen() -> void:
+	var limit := inventory.position.y - 6.0
+	if traits_panel.visible:
+		_trait_rows_cap = 99
+		while _trait_rows_cap > 1 and left_col.position.y + left_col.get_combined_minimum_size().y > limit:
+			_trait_rows_cap = mini(_trait_rows_cap, 7) - 1
+			_build_traits()
+	var lx := left_col.position.x + side_w + 8.0
+	var rx := size.x - 14.0 - players_panel.custom_minimum_size.x - 8.0
+	var tw := tracker.get_combined_minimum_size().x
+	var k := clampf((rx - lx) / maxf(tw, 1.0), 0.6, 1.0)
+	tracker.pivot_offset = Vector2(0, 0)
+	tracker.scale = Vector2(k, k)
+	tracker.position.x = (lx + rx - tw * k) / 2.0 if k < 1.0 else (size.x - tw) / 2.0
 
 func _process(dt: float) -> void:
 	if Game.screen != "game" or Game.players.is_empty():
@@ -495,7 +526,7 @@ func _build_traits() -> void:
 		e.custom_minimum_size.x = side_w - 30
 		v.add_child(e)
 		return
-	var max_rows := 6 if compact else 7
+	var max_rows := mini(6 if compact else 7, _trait_rows_cap)
 	for t in traits.slice(0, max_rows):
 		var td: Dictionary = Defs.trait_def(t.id)
 		var row := HBoxContainer.new()

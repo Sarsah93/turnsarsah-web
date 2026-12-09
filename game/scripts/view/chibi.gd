@@ -316,7 +316,7 @@ func headwear(head: P, spec: Dictionary, r: float) -> void:
 			part(head, "cone:6", "#ffd35c" if crown else "#fff1d6", {
 				"pos": Vector3(sx * r * (0.35 if n == 3 else 0.5), r * 0.85, -r * 0.05), "rot": Vector3(-0.2, 0, sx * -0.35),
 				"scale": Vector3(r * (0.16 if big else 0.11), r * (0.55 if big else 0.36), r * (0.16 if big else 0.11))})
-	if spec.has("hood"):
+	if spec.get("hood", "") != "":
 		part(head, "sphere:14", spec.hood, {"pos": Vector3(0, r * 0.08, -r * 0.12), "scale": Vector3(r * 1.08, r * 1.08, r * 1.0)})
 	match spec.get("hat", ""):
 		"crown":
@@ -399,9 +399,200 @@ func extras(head: P, spec: Dictionary, r: float) -> void:
 				for sx in [-1.0, 1.0]:
 					part(head, "octa", gc, {"pos": Vector3(sx * r * 0.55, r * 0.8, -r * 0.1), "rot": Vector3(0, 0, sx * -0.4), "scale": Vector3(r * 0.1, r * 0.24, r * 0.1), "emissive": true})
 				part(head, "octa", gc, {"pos": Vector3(0, r * 0.62, r * 0.82), "scale": Vector3(r * 0.08, r * 0.12, r * 0.06), "emissive": true})
+			# ── 시즌 스킨 장식 (크리스마스·할로윈·발렌타인·화이트데이) ──
+			"santa": # 산타 모자: 뒤로 꺾인 원뿔 + 흰 털 테 + 방울
+				var rot := Vector3(-0.55, 0, 0.3)
+				var cp := Vector3(0, r * 0.98, -r * 0.18)
+				part(head, "cone:10", spec.get("santa_color", "#e0404a"), {"pos": cp, "rot": rot, "scale": Vector3(r * 0.8, r * 0.95, r * 0.8)})
+				part(head, "torus", "#ffffff", {"pos": Vector3(0, r * 0.6, -r * 0.02), "rot": Vector3(PI / 2 - 0.15, 0, 0), "scale": Vector3(r * 0.9, r * 0.9, r * 2.2)})
+				part(head, "sphere:10", "#ffffff", {"pos": cp + _euler(rot) * Vector3(0, r * 0.48, 0), "scale": r * 0.17})
+			"elf_hat": # 요정 모자: 길쭉한 초록 원뿔 + 빨간 테 + 금방울
+				var rot := Vector3(-0.3, 0, -0.45)
+				var cp := Vector3(-r * 0.12, r * 1.08, -r * 0.1)
+				part(head, "cone:10", spec.get("elf_color", "#3fa05a"), {"pos": cp, "rot": rot, "scale": Vector3(r * 0.72, r * 1.15, r * 0.72)})
+				part(head, "torus", "#e0404a", {"pos": Vector3(0, r * 0.56, -r * 0.02), "rot": Vector3(PI / 2 - 0.12, 0, 0), "scale": Vector3(r * 0.86, r * 0.86, r * 1.6)})
+				part(head, "sphere:8", "#ffd35c", {"pos": cp + _euler(rot) * Vector3(0, r * 0.6, 0), "scale": r * 0.13, "emissive": true})
+			"holly": # 호랑가시 잎 + 빨간 열매
+				var hp := Vector3(r * 0.5, r * 0.74, r * 0.3)
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:6", "#2f8a52", {"pos": hp + Vector3(sx * r * 0.14, 0, 0), "rot": Vector3(0, 0, sx * 1.1), "scale": Vector3(r * 0.08, r * 0.22, r * 0.05)})
+				for i in 3:
+					part(head, "sphere:6", "#e0304a", {"pos": hp + Vector3((i - 1) * r * 0.07, r * 0.06 + (i % 2) * r * 0.05, r * 0.05), "scale": r * 0.065})
+			"scarf": # 목도리 + 늘어진 끝자락
+				var sc: String = spec.get("scarf_color", "#e0404a")
+				part(head, "torus", sc, {"pos": Vector3(0, -r * 0.8, 0.0), "rot": Vector3(PI / 2 + 0.12, 0, 0), "scale": Vector3(r * 0.74, r * 0.74, r * 2.6)})
+				part(head, "box", sc, {"pos": Vector3(r * 0.32, -r * 1.12, r * 0.6), "rot": Vector3(0.25, 0, 0.18), "scale": Vector3(r * 0.24, r * 0.5, r * 0.08)})
+				part(head, "box", "#ffffff", {"pos": Vector3(r * 0.37, -r * 1.3, r * 0.66), "rot": Vector3(0.25, 0, 0.18), "scale": Vector3(r * 0.25, r * 0.06, r * 0.09), "outline": false})
+			"tophat": # 실크해트
+				var tc: String = spec.get("tophat_color", "#2a2438")
+				part(head, "cyl:14", tc, {"pos": Vector3(0, r * 0.8, 0), "rot": Vector3(-0.1, 0, 0.12), "scale": Vector3(r * 0.78, r * 0.06, r * 0.78)})
+				part(head, "cyl:14", tc, {"pos": Vector3(r * 0.06, r * 1.14, -r * 0.03), "rot": Vector3(-0.1, 0, 0.12), "scale": Vector3(r * 0.5, r * 0.66, r * 0.5)})
+				part(head, "cyl:14", spec.get("band_color", "#e0404a"), {"pos": Vector3(r * 0.02, r * 0.93, -r * 0.01), "rot": Vector3(-0.1, 0, 0.12), "scale": Vector3(r * 0.52, r * 0.13, r * 0.52), "outline": false})
+			"carrot_nose": # 당근 코
+				part(head, "cone:8", "#ff8a2a", {"pos": Vector3(0, -r * 0.14, r * 1.08), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 0.11, r * 0.5, r * 0.11)})
+			"rednose": # 루돌프 코
+				part(head, "sphere:10", "#ff3a4a", {"pos": Vector3(0, -r * 0.16, r * 0.96), "scale": r * 0.15, "emissive": true})
+			"antlers": # 사슴뿔
+				var ac: String = spec.get("antler_color", "#9a6a42")
+				for sx in [-1.0, 1.0]:
+					var bp := Vector3(sx * r * 0.46, r * 1.0, -r * 0.08)
+					part(head, "cone:6", ac, {"pos": bp, "rot": Vector3(0, 0, sx * -0.3), "scale": Vector3(r * 0.09, r * 0.75, r * 0.09)})
+					part(head, "cone:6", ac, {"pos": bp + Vector3(sx * r * 0.2, r * 0.05, 0), "rot": Vector3(0, 0, sx * -1.15), "scale": Vector3(r * 0.07, r * 0.4, r * 0.07)})
+					part(head, "cone:6", ac, {"pos": bp + Vector3(sx * r * 0.02, r * 0.22, 0), "rot": Vector3(0, 0, sx * 0.45), "scale": Vector3(r * 0.06, r * 0.32, r * 0.06)})
+			"lights": # 꼬마전구 줄
+				part(head, "torus", "#2f6a3a", {"pos": Vector3(0, r * 0.48, 0), "rot": Vector3(PI / 2 - 0.1, 0, 0), "scale": Vector3(r * 0.95, r * 0.95, r * 0.5), "outline": false})
+				var lc := ["#ff5f6d", "#ffd35c", "#5ac8e0", "#8fe07a", "#c4a8ff"]
+				for i in 9:
+					var ang := i / 9.0 * TAU
+					part(head, "sphere:6", lc[i % 5], {"pos": Vector3(cos(ang) * r * 0.95, r * 0.46 + sin(ang) * r * 0.1, sin(ang) * r * 0.95), "scale": Vector3(r * 0.08, r * 0.11, r * 0.08), "outline": false, "emissive": true})
+			"star_top": # 트리 꼭대기 별
+				part(head, "octa", "#ffd35c", {"pos": Vector3(0, r * 1.3, 0), "scale": Vector3(r * 0.24, r * 0.32, r * 0.12), "emissive": true})
+				part(head, "octa", "#fff3a0", {"pos": Vector3(0, r * 1.3, 0), "rot": Vector3(0, 0, PI / 4), "scale": Vector3(r * 0.2, r * 0.27, r * 0.1), "emissive": true, "outline": false})
+			"beard": # 산타 수염
+				part(head, "sphere:12", "#ffffff", {"pos": Vector3(0, -r * 0.55, r * 0.6), "scale": Vector3(r * 0.62, r * 0.48, r * 0.38)})
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:8", "#ffffff", {"pos": Vector3(sx * r * 0.17, -r * 0.26, r * 0.9), "rot": Vector3(0, 0, sx * 0.35), "scale": Vector3(r * 0.22, r * 0.1, r * 0.09)})
+			"icing": # 진저브레드 아이싱 물결
+				for i in 12:
+					var ang := i / 12.0 * TAU
+					part(head, "sphere:6", "#ffffff", {"pos": Vector3(cos(ang) * r * 0.9, r * (0.42 + (i % 2) * 0.09), sin(ang) * r * 0.9), "scale": Vector3(r * 0.09, r * 0.05, r * 0.09), "outline": false})
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:6", "#ff7a9a", {"pos": Vector3(sx * r * 0.52, -r * 0.22, r * 0.78), "scale": Vector3(r * 0.1, r * 0.07, r * 0.05), "outline": false})
+			"bowtie": # 나비넥타이
+				var bt: String = spec.get("bowtie_color", "#e0404a")
+				var bp := Vector3(0, -r * 0.9, r * 0.5)
+				for sx in [-1.0, 1.0]:
+					part(head, "cone:4", bt, {"pos": bp + Vector3(sx * r * 0.2, 0, 0), "rot": Vector3(0, 0, sx * PI / 2), "scale": Vector3(r * 0.15, r * 0.28, r * 0.09)})
+				part(head, "sphere:8", bt, {"pos": bp, "scale": r * 0.09})
+			"witch_hat": # 마녀 모자: 넓은 챙 + 휘어진 원뿔 + 금띠
+				var wc: String = spec.get("witch_color", "#5a3a8a")
+				part(head, "cyl:16", wc, {"pos": Vector3(0, r * 0.78, 0), "rot": Vector3(-0.08, 0, 0.1), "scale": Vector3(r * 1.3, r * 0.05, r * 1.3)})
+				part(head, "cone:12", wc, {"pos": Vector3(r * 0.08, r * 1.35, -r * 0.05), "rot": Vector3(-0.18, 0, -0.2), "scale": Vector3(r * 0.66, r * 1.15, r * 0.66)})
+				part(head, "cyl:12", spec.get("band_color", "#ffd35c"), {"pos": Vector3(r * 0.02, r * 0.88, 0), "rot": Vector3(-0.08, 0, 0.1), "scale": Vector3(r * 0.64, r * 0.11, r * 0.64), "outline": false})
+			"pumpkin_hat": # 머리 위 작은 잭오랜턴
+				var pc := Vector3(0, r * 1.05, 0)
+				for i in 6:
+					var ang := i / 6.0 * TAU
+					part(head, "sphere:10", "#ff8a2a", {"pos": pc + Vector3(cos(ang) * r * 0.17, 0, sin(ang) * r * 0.17), "scale": Vector3(r * 0.25, r * 0.27, r * 0.25)})
+				part(head, "cyl:6", "#4a7a3a", {"pos": pc + Vector3(0, r * 0.3, 0), "rot": Vector3(0, 0, 0.25), "scale": Vector3(r * 0.05, r * 0.16, r * 0.05)})
+				for sx in [-1.0, 1.0]:
+					part(head, "octa", "#ffe066", {"pos": pc + Vector3(sx * r * 0.12, r * 0.05, r * 0.41), "scale": Vector3(r * 0.06, r * 0.06, r * 0.03), "emissive": true, "outline": false})
+				part(head, "box", "#ffe066", {"pos": pc + Vector3(0, -r * 0.09, r * 0.41), "scale": Vector3(r * 0.2, r * 0.04, r * 0.03), "emissive": true, "outline": false})
+			"stem": # 호박 꼭지 + 잎 + 덩굴
+				part(head, "cyl:6", "#5a7a3a", {"pos": Vector3(0, r * 1.02, 0), "rot": Vector3(0, 0, 0.2), "scale": Vector3(r * 0.08, r * 0.26, r * 0.08)})
+				part(head, "sphere:6", "#4fae5a", {"pos": Vector3(r * 0.2, r * 0.98, 0), "rot": Vector3(0, 0, -1.0), "scale": Vector3(r * 0.09, r * 0.22, r * 0.05)})
+				part(head, "torus", "#4fae5a", {"pos": Vector3(-r * 0.16, r * 1.0, 0), "scale": Vector3(r * 0.1, r * 0.1, r * 0.4), "outline": false})
+			"bolts": # 프랑켄 목 볼트
+				for sx in [-1.0, 1.0]:
+					part(head, "cyl:8", "#9aa3b5", {"pos": Vector3(sx * r * 0.95, -r * 0.35, 0), "rot": Vector3(0, 0, PI / 2), "scale": Vector3(r * 0.08, r * 0.32, r * 0.08)})
+					part(head, "cyl:8", "#c8d0dc", {"pos": Vector3(sx * r * 1.1, -r * 0.35, 0), "rot": Vector3(0, 0, PI / 2), "scale": Vector3(r * 0.14, r * 0.06, r * 0.14)})
+			"stitches": # 이마 꿰맨 자국
+				var sp := Vector3(r * 0.18, r * 0.48, r * 0.86)
+				part(head, "box", "#3a2a3a", {"pos": sp, "rot": Vector3(-0.55, 0, 0.18), "scale": Vector3(r * 0.42, r * 0.035, r * 0.03), "outline": false})
+				for i in 3:
+					part(head, "box", "#3a2a3a", {"pos": sp + Vector3((i - 1) * r * 0.13, (i - 1) * r * 0.025, 0.0), "rot": Vector3(-0.55, 0, 0.18), "scale": Vector3(r * 0.03, r * 0.15, r * 0.03), "outline": false})
+			"collar": # 뱀파이어 망토 깃
+				var cc: String = spec.get("collar_color", "#4a2a6a")
+				for sx in [-1.0, 1.0]:
+					var cp := Vector3(sx * r * 0.72, -r * 0.05, -r * 0.42)
+					var rot := Vector3(0.2, sx * 0.75, sx * -0.55)
+					part(head, "box", cc, {"pos": cp, "rot": rot, "scale": Vector3(r * 0.72, r * 1.05, r * 0.05)})
+					part(head, "box", "#d0304a", {"pos": cp + _euler(rot) * Vector3(0, 0, r * 0.035), "rot": rot, "scale": Vector3(r * 0.6, r * 0.9, r * 0.02), "outline": false})
+			"wisps": # 둥둥 떠다니는 도깨비불 (바깥 푸른 불꽃 + 안쪽 흰 심지)
+				var wc: String = spec.get("wisp_color", "#b48cff")
+				for i in 3:
+					var ang := i / 3.0 * TAU + 0.9
+					var wp := Vector3(cos(ang) * r * 1.4, r * (0.45 + 0.3 * i), sin(ang) * r * 0.75)
+					part(head, "sphere:10", wc, {"pos": wp, "scale": r * 0.15, "emissive": true})
+					part(head, "cone:10", wc, {"pos": wp + Vector3(0, r * 0.2, 0), "rot": Vector3(0, 0, 0.25 * (i - 1)), "scale": Vector3(r * 0.14, r * 0.36, r * 0.14), "emissive": true})
+					part(head, "sphere:8", "#ffffff", {"pos": wp + Vector3(0, -r * 0.01, r * 0.06), "scale": r * 0.08, "emissive": true, "outline": false})
+					part(head, "cone:8", "#ffffff", {"pos": wp + Vector3(0, r * 0.1, r * 0.06), "scale": Vector3(r * 0.07, r * 0.18, r * 0.07), "emissive": true, "outline": false})
+			"candy_corn": # 캔디콘 (노랑·주황·흰 띠)
+				part(head, "cone:10", "#ffd35c", {"pos": Vector3(0, r * 1.13, 0), "scale": Vector3(r * 0.24, r * 0.5, r * 0.24)})
+				part(head, "cone:10", "#ff8a2a", {"pos": Vector3(0, r * 1.2, 0), "scale": Vector3(r * 0.178, r * 0.36, r * 0.178), "outline": false})
+				part(head, "cone:10", "#ffffff", {"pos": Vector3(0, r * 1.29, 0), "scale": Vector3(r * 0.088, r * 0.18, r * 0.088), "outline": false})
+			"heart_clip": # 하트 머리핀
+				heart(head, Vector3(r * 0.55, r * 0.74, r * 0.35), r * 0.3, spec.get("heart_color", "#ff5f8a"), false, Vector3(0, 0.5, -0.35))
+			"hearts_orbit": # 머리 주위를 도는 하트
+				var hc := ["#ff5f8a", "#ff9ec4", "#ff3a5a"]
+				for i in 3:
+					var ang := i / 3.0 * TAU + 0.5
+					heart(head, Vector3(cos(ang) * r * 1.4, r * (0.55 + 0.25 * i), sin(ang) * r * 0.6), r * 0.2, hc[i], true, Vector3(0, -ang * 0.3, 0.2 * (i - 1)))
+			"halo": # 천사 고리
+				part(head, "torus", "#ffe066", {"pos": Vector3(0, r * 1.32, -r * 0.05), "rot": Vector3(PI / 2 + 0.2, 0, 0), "scale": Vector3(r * 0.5, r * 0.5, r * 0.9), "emissive": true, "outline": false})
+			"rose": # 장미 한 송이
+				var rc: String = spec.get("rose_color", "#e0304a")
+				var rp := Vector3(r * 0.5, r * 0.8, r * 0.42)
+				part(head, "sphere:10", rc, {"pos": rp, "scale": Vector3(r * 0.24, r * 0.2, r * 0.24)})
+				part(head, "torus", Color.html(rc).darkened(0.25).to_html(false), {"pos": rp + Vector3(0, r * 0.12, 0), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 0.1, r * 0.1, r * 0.8), "outline": false})
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:6", "#3f9a4a", {"pos": rp + Vector3(sx * r * 0.2, -r * 0.1, -r * 0.02), "rot": Vector3(0, 0, sx * 1.2), "scale": Vector3(r * 0.07, r * 0.17, r * 0.04)})
+			"ribbon": # 커다란 리본
+				var rb: String = spec.get("ribbon_color", "#ff5f8a")
+				for sx in [-1.0, 1.0]:
+					part(head, "sphere:10", rb, {"pos": Vector3(sx * r * 0.28, r * 1.0, 0), "rot": Vector3(0, 0, sx * 0.5), "scale": Vector3(r * 0.3, r * 0.18, r * 0.13)})
+					part(head, "box", rb, {"pos": Vector3(sx * r * 0.12, r * 0.82, r * 0.05), "rot": Vector3(0, 0, sx * 0.35), "scale": Vector3(r * 0.09, r * 0.24, r * 0.04)})
+				part(head, "sphere:8", rb, {"pos": Vector3(0, r * 0.98, 0.0), "scale": r * 0.11})
+			"sprinkles": # 알록달록 스프링클
+				var sc := ["#ff5f8a", "#ffd35c", "#5ac8e0", "#8fe07a", "#c4a8ff", "#ffffff"]
+				for i in 16:
+					var yy := 0.42 + (i % 6) * 0.1
+					var ang := i * 2.39996
+					var rr := sqrt(maxf(0.0, 1.0 - yy * yy)) * r * 1.03
+					part(head, "box", sc[i % 6], {"pos": Vector3(cos(ang) * rr, yy * r * 1.03, sin(ang) * rr), "rot": Vector3(ang, ang * 1.7, 0.6), "scale": Vector3(r * 0.06, r * 0.17, r * 0.06), "outline": false})
+			"choco_drip": # 초콜릿 코팅 + 흘러내림
+				var dc: String = spec.get("choco_color", "#6a3c22")
+				part(head, "sphere:16", dc, {"pos": Vector3(0, r * 0.4, -r * 0.02), "scale": Vector3(r * 1.04, r * 0.66, r * 1.04)})
+				for i in 9:
+					var ang := i / 9.0 * TAU + 0.2
+					if sin(ang) > 0.55:
+						continue # 얼굴 앞은 비움
+					part(head, "sphere:8", dc, {"pos": Vector3(cos(ang) * r * 0.96, r * 0.12, sin(ang) * r * 0.96), "scale": Vector3(r * 0.13, r * 0.24, r * 0.12)})
+			"cherry": # 체리
+				part(head, "sphere:10", "#e0304a", {"pos": Vector3(r * 0.05, r * 1.1, 0), "scale": r * 0.16})
+				part(head, "cyl:6", "#4a7a3a", {"pos": Vector3(r * 0.12, r * 1.32, 0), "rot": Vector3(0, 0, -0.5), "scale": Vector3(r * 0.025, r * 0.26, r * 0.025), "outline": false})
+			"macaron": # 마카롱 모자
+				var mc: String = spec.get("macaron_color", "#b8e8d0")
+				part(head, "cyl:16", mc, {"pos": Vector3(0, r * 0.9, 0), "rot": Vector3(0, 0, 0.15), "scale": Vector3(r * 0.52, r * 0.15, r * 0.52)})
+				part(head, "cyl:16", "#fffaf0", {"pos": Vector3(-r * 0.015, r * 1.02, 0), "rot": Vector3(0, 0, 0.15), "scale": Vector3(r * 0.48, r * 0.09, r * 0.48), "outline": false})
+				part(head, "cyl:16", mc, {"pos": Vector3(-r * 0.03, r * 1.14, 0), "rot": Vector3(0, 0, 0.15), "scale": Vector3(r * 0.52, r * 0.15, r * 0.52)})
+			"cotton_candy": # 솜사탕 구름
+				var cc := ["#ffb3d9", "#b3d9ff", "#ffd6ec", "#c8e6ff"]
+				for i in 7:
+					var ang := i / 6.0 * TAU
+					var cp := Vector3(0, r * 1.12, 0) if i == 6 else Vector3(cos(ang) * r * 0.42, r * 0.88, sin(ang) * r * 0.42)
+					part(head, "sphere:10", cc[i % 4], {"pos": cp, "scale": r * (0.34 if i == 6 else 0.28)})
+			"lolly": # 머리에 꽂은 롤리팝
+				var lc: String = spec.get("lolly_color", "#ff7ab8")
+				part(head, "cyl:6", "#ffffff", {"pos": Vector3(r * 0.25, r * 1.05, 0), "rot": Vector3(0, 0, -0.3), "scale": Vector3(r * 0.04, r * 0.55, r * 0.04)})
+				var lp := Vector3(r * 0.4, r * 1.42, 0)
+				part(head, "cyl:16", lc, {"pos": lp, "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(r * 0.3, r * 0.08, r * 0.3)})
+				part(head, "torus", "#ffffff", {"pos": lp + Vector3(0, 0, r * 0.045), "scale": Vector3(r * 0.19, r * 0.19, r * 0.3), "outline": false})
+				part(head, "torus", "#ffffff", {"pos": lp + Vector3(0, 0, r * 0.045), "scale": Vector3(r * 0.08, r * 0.08, r * 0.3), "outline": false})
+
+## 하트 모양: 동그란 두 봉우리 + 아래로 뾰족한 원뿔 (s = 크기)
+func heart(p: P, pos: Vector3, s: float, col: String, emissive := false, rot := Vector3.ZERO) -> void:
+	var hp := P.new(p.g, p.xf * Transform3D(_euler(rot), pos))
+	for sx in [-1.0, 1.0]:
+		part(hp, "sphere:10", col, {"pos": Vector3(sx * s * 0.42, s * 0.15, 0), "scale": Vector3(s * 0.5, s * 0.5, s * 0.32), "emissive": emissive})
+	part(hp, "cone:10", col, {"pos": Vector3(0, -s * 0.38, 0), "rot": Vector3(0, 0, PI), "scale": Vector3(s * 0.88, s * 0.72, s * 0.32), "emissive": emissive})
 
 func weapon(hand: P, kind: String) -> void:
 	match kind:
+		"candy_cane": # 지팡이 사탕
+			part(hand, "cyl:8", "#ffffff", {"pos": Vector3(0, 0.14, 0), "scale": Vector3(0.024, 0.44, 0.024)})
+			for i in 4:
+				part(hand, "torus", "#e0404a", {"pos": Vector3(0, -0.02 + i * 0.1, 0), "rot": Vector3(PI / 2 + 0.35, 0, 0), "scale": Vector3(0.026, 0.026, 0.14), "outline": false})
+			part(hand, "smile", "#ffffff", {"pos": Vector3(0.07, 0.36, 0), "scale": Vector3(0.07, 0.07, 0.085)})
+			part(hand, "cyl:8", "#e0404a", {"pos": Vector3(0.14, 0.33, 0), "scale": Vector3(0.024, 0.06, 0.024)})
+		"lollipop": # 롤리팝
+			part(hand, "cyl:6", "#ffffff", {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.018, 0.36, 0.018)})
+			part(hand, "cyl:16", "#ff7ab8", {"pos": Vector3(0, 0.36, 0), "rot": Vector3(PI / 2, 0, 0), "scale": Vector3(0.13, 0.035, 0.13)})
+			part(hand, "torus", "#ffffff", {"pos": Vector3(0, 0.36, 0.02), "scale": Vector3(0.085, 0.085, 0.12), "outline": false})
+			part(hand, "torus", "#ffffff", {"pos": Vector3(0, 0.36, 0.02), "scale": Vector3(0.04, 0.04, 0.12), "outline": false})
+		"heart_wand": # 하트 지팡이
+			part(hand, "cyl:6", "#ffd35c", {"pos": Vector3(0, 0.12, 0), "scale": Vector3(0.02, 0.42, 0.02)})
+			heart(hand, Vector3(0, 0.4, 0), 0.11, "#ff5f8a", true)
 		"sword":
 			part(hand, "box", "#e8eef8", {"pos": Vector3(0, 0.22, 0), "scale": Vector3(0.06, 0.38, 0.025)})
 			part(hand, "box", "#c49a5a", {"pos": Vector3(0, 0.02, 0), "scale": Vector3(0.18, 0.04, 0.05)})

@@ -132,6 +132,25 @@ static func apply(id: String, main: Node) -> void:
 			Game.set_screen("map")
 		"3":
 			base_state(3, 2)
+		"49", "50": # 드래그 중: 대기석 유닛을 보드 칸(49) / 대기석 칸(50) 위로 끌고 있는 모습
+			base_state(3, 2)
+			await main.get_tree().create_timer(0.3).timeout
+			var w: World = main.world
+			var me := Game.me()
+			var uid := ""
+			for b in me.bench:
+				if b != null:
+					uid = b.uid
+					break
+			var s := {"kind": "board", "hex": Vector2i(3, 2)} if id == "49" else {"kind": "bench", "i": 6}
+			w.drag_uid = uid
+			w.pressing = true
+			w.drag_pos = World.slot_world(s) + Vector3(0.15, 0, 0.25)
+			w.hover_slot = s
+			w.hl.visible = true
+			var sw := World.slot_world(s)
+			w.hl.position = Vector3(sw.x, 0.15 if s.kind == "board" else 0.33, sw.z)
+			w.hl.scale = Vector3.ONE if s.kind == "board" else Vector3(0.62, 1, 0.62)
 		"4":
 			base_state(3, 2)
 			Game.select(Game.me().board[0].unit.uid)

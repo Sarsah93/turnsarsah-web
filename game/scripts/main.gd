@@ -164,8 +164,14 @@ func _wanted_ui_scale() -> float:
 	var short_in := _short_side_inches()
 	if short_in <= 0.0:
 		return 1.0
-	# 짧은 변 2.8인치(폰) → 1.5배, 5.5인치(큰 태블릿) 이상 → 1배
-	return clampf(remap(short_in, 2.8, 5.5, 1.5, 1.0), 1.0, 1.5)
+	# 짧은 변 2.8인치(폰) → 1.75배, 5.5인치(큰 태블릿) 이상 → 1배 (폰 가로 화면에서 글자·터치 영역을 키움)
+	var f := clampf(remap(short_in, 2.8, 5.5, 1.75, 1.0), 1.0, 1.75)
+	# 화면비가 좁은 폰(16:9 등)은 캔버스 폭이 1100 아래로 줄면 상점 카드 5장이 안 들어가므로 그만큼만 키운다
+	var win := Vector2(DisplayServer.window_get_size())
+	if win.x > 0 and win.y > 0:
+		var canvas_h := 900.0 if win.x / win.y >= 1600.0 / 900.0 else 1600.0 * win.y / win.x
+		f = minf(f, maxf(1.0, canvas_h * win.x / win.y / 1100.0))
+	return f
 
 ## 화면 짧은 변의 대략적인 실제 길이(인치). 모르면 0(배율 1).
 func _short_side_inches() -> float:

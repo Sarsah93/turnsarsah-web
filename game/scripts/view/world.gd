@@ -23,7 +23,8 @@ var cloud_node: Node3D
 var board_root: Node3D
 var units_root: Node3D
 var scene_root: Node3D          # 모드별 장식(타이틀·지도·결과)
-var hl: MeshInstance3D          # 드래그 대상 칸 하이라이트
+var hl: Node3D                  # 드래그 대상 칸 하이라이트 (반투명 칸 + 맥동하는 테두리)
+var _hl_ring: MeshInstance3D
 var avatar: Node3D
 var opp_avatar: Node3D
 
@@ -217,19 +218,38 @@ func _build_tiles(sec: String) -> void:
 
 func _build_board() -> void:
 	_build_tiles(sector if sector != "" else "meadow")
-	# 하이라이트 칸
-	hl = MeshInstance3D.new()
+	# 하이라이트 칸: 반투명 채움 + 굵은 육각 테두리(맥동). 들어 올린 유닛에 가려도 테두리가 칸 밖으로 보이게 조금 크게
+	hl = Node3D.new()
+	var fill := MeshInstance3D.new()
 	var cm := CylinderMesh.new()
 	cm.top_radius = Hex.SIZE * 0.9
 	cm.bottom_radius = Hex.SIZE * 0.9
-	cm.height = 0.04
+	cm.height = 0.03
 	cm.radial_segments = 6
-	hl.mesh = cm
-	hl.rotation.y = PI / 6
+	cm.rings = 1
+	fill.mesh = cm
+	fill.rotation.y = PI / 6
 	var m := StandardMaterial3D.new()
 	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	m.albedo_color = Color("#ffe28a")
-	hl.material_override = m
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.albedo_color = Color(1.0, 0.93, 0.55, 0.75)
+	fill.material_override = m
+	hl.add_child(fill)
+	_hl_ring = MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = Hex.SIZE * 0.86
+	tm.outer_radius = Hex.SIZE * 1.02
+	tm.rings = 6
+	tm.ring_segments = 4
+	_hl_ring.mesh = tm
+	_hl_ring.rotation.y = PI / 6
+	_hl_ring.position.y = 0.03
+	_hl_ring.scale = Vector3(1, 0.5, 1)
+	var rm := StandardMaterial3D.new()
+	rm.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	rm.albedo_color = Color("#ff9f1c")
+	_hl_ring.material_override = rm
+	hl.add_child(_hl_ring)
 	hl.visible = false
 	board_root.add_child(hl)
 
@@ -349,7 +369,9 @@ func _sync_draft() -> void:
 			var d: Dictionary = Game.draft[i]
 			var a := i / float(n) * TAU
 			# 앞줄이 아래 상점에 가리지 않도록 고리를 납작하게, 살짝 뒤로
-			var pos := Vector3(cos(a) * 3.4, UNIT_Y, sin(a) * 2.0 - 0.55)
+			# 앞쪽 절반은 더 앞으로 당겨 뒷줄과 겹치지 않게 (폰처럼 낮은 화면에서 특히)
+			var sz := sin(a)
+			var pos := Vector3(cos(a) * 3.4, UNIT_Y, sz * (2.0 if sz < 0.0 else 3.3) - 0.55)
 			var v := _new_view("draft%d" % i, d.def, 1)
 			v.position = pos
 			v.target = pos
@@ -587,6 +609,9 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 func _process(dt: float) -> void:
 	t += dt
 	_update_camera(dt)
+	if hl and hl.visible:
+		var pulse := 1.0 + sin(t * 9.0) * 0.06
+		_hl_ring.scale = Vector3(pulse, 0.5, pulse)
 	if mode == "game":
 		if Game.combat != null:
 			_update_combat()
@@ -1122,8 +1147,9 @@ func _input(e: InputEvent) -> void:
 			hl.visible = not s.is_empty()
 			if not s.is_empty():
 				var w := slot_world(s)
-				hl.position = Vector3(w.x, 0.15 if s.kind == "board" else 0.14, w.z)
-				hl.scale = Vector3.ONE if s.kind == "board" else Vector3(0.7, 1, 0.7)
+				# 대기석 자리는 단상(윗면 ≈0.32) 위에 올려야 보인다
+				hl.position = Vector3(w.x, 0.15 if s.kind == "board" else 0.33, w.z)
+				hl.scale = Vector3.ONE if s.kind == "board" else Vector3(0.62, 1, 0.62)
 	elif e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and not e.pressed:
 		pressing = false
 		hl.visible = false
