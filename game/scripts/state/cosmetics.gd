@@ -35,7 +35,35 @@ const SKINS := [
 		"model": {"skin": "#e4eefa", "accent": "#8fb8e0", "belly": "#ffffff", "acc": ["beanie"], "acc_color": "#ff6b8a"}},
 	{"id": "wolf_rider_arctic", "unit": "wolf_rider", "src": {"ach": "codex_all"},
 		"model": {"skin": "#8fd1c0", "accent": "#5a7fc8", "mount": "#f4f6ff", "acc": ["beanie"], "acc_color": "#5ac8e0"}},
+	# ── 시즌 한정 (시안 전체는 scripts/dev/season_skin_sheet.gd) ──
+	{"id": "goblin_archer_rudolph", "unit": "goblin_archer", "src": {"season": "christmas"},
+		"model": {"hood": "", "skin": "#a8dd88", "acc": ["antlers", "rednose"], "eyes": "big"}},
+	{"id": "sand_golem_tree", "unit": "sand_golem", "src": {"season": "christmas"},
+		"model": {"skin": "#3f8a52", "accent": "#2f6a3a", "acc": ["lights", "star_top"]}},
+	{"id": "cave_bear_santa", "unit": "cave_bear", "src": {"season": "christmas"},
+		"model": {"accent": "#e0404a", "acc": ["santa", "beard"]}},
+	{"id": "mummy_franken", "unit": "mummy", "src": {"season": "halloween"},
+		"model": {"skin": "#a8d890", "bandage_color": "#e8e0c8", "eyes": "half", "acc": ["bolts", "stitches"]}},
+	{"id": "bat_vampire", "unit": "bat", "src": {"season": "halloween"},
+		"model": {"skin": "#3a2a4a", "accent": "#d0304a", "eyes": "glow", "mouth": "fang", "acc": ["collar"]}},
+	{"id": "wraith_wisp", "unit": "wraith", "src": {"season": "halloween"},
+		"model": {"skin": "#e0d4ff", "hood": "#b48cff", "acc": ["wisps"]}},
+	{"id": "slime_choco_berry", "unit": "slime", "src": {"season": "valentine"},
+		"model": {"skin": "#ffb3cf", "accent": "#fff0f6", "acc": ["choco_drip", "cherry"]}},
+	{"id": "vulture_cupid", "unit": "vulture", "src": {"season": "valentine"},
+		"model": {"skin": "#fff0f6", "accent": "#ffb3d1", "acc": ["halo", "heart_clip"]}},
+	{"id": "slann_heart_king", "unit": "slann", "src": {"season": "valentine"},
+		"model": {"crown_color": "#ff8fb8", "weapon": "heart_wand", "acc": ["hearts_orbit"]}},
+	{"id": "wild_macaron", "unit": "wild_bot", "src": {"season": "whiteday"},
+		"model": {"skin": "#fff0f6", "accent": "#b8e8d0", "acc": ["macaron"]}},
+	{"id": "sand_snake_marshmallow", "unit": "sand_snake", "src": {"season": "whiteday"},
+		"model": {"skin": "#fff8f0", "accent": "#ffd6e6", "eyes": "happy", "marks": ["blush"], "acc": ["cherry"]}},
+	{"id": "skink_lollipop", "unit": "skink", "src": {"season": "whiteday"},
+		"model": {"skin": "#ffb3d1", "accent": "#ffffff", "weapon": "lollipop"}},
 ]
+
+## 시즌 한정 스킨을 지금 누구에게나 열어 둘지. 잠글 때 false 로 (개발 빌드 "dev" 에서는 계속 무료)
+const SEASON_SKINS_OPEN := true
 
 static var equipped := {}   # unit def → skin id
 static var seen := {}       # skin id → true (알림 끔)
@@ -99,6 +127,8 @@ static func owned(id: String) -> bool:
 	if src.has("ach"):
 		Records._ensure()
 		return Records.achieved.has(src.ach)
+	if src.has("season"):
+		return SEASON_SKINS_OPEN or BuildInfo.BUILD == "dev"
 	return false
 
 static func _chapter_cleared(n: int) -> bool:
@@ -160,4 +190,6 @@ static func source_text(id: String) -> String:
 		return TranslationServer.translate("SKIN_SRC_STARS") % int(src.stars)
 	if src.has("ach"):
 		return TranslationServer.translate("SKIN_SRC_ACH") % TranslationServer.translate("ACH_" + src.ach)
+	if src.has("season"):
+		return TranslationServer.translate("SKIN_SRC_SEASON") % TranslationServer.translate("SEASON_" + src.season)
 	return TranslationServer.translate("SKIN_SRC_PREMIUM")

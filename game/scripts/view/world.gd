@@ -964,11 +964,31 @@ func _build_title_showcase() -> void:
 		if ev == "christmas":
 			cp.scale = Vector3.ONE * 0.82 # 별이 로고에 닿지 않게
 		scene_root.add_child(cp)
+		# 그 기념일 한정 스킨을 입은 유닛들을 앞쪽 잘 보이는 자리에 세운다
+		var skins := {}
+		for sk in Cosmetics.SKINS:
+			if sk.src.get("season", "") == ev:
+				skins[sk.unit] = sk.id
+		var rest := ids.filter(func(id): return not skins.has(id))
+		var feat: Array = skins.keys()
+		# 작은 유닛은 앞쪽(3번 자리), 덩치 큰 유닛은 옆·뒤(1·7번) → 트리와 로봇을 가리지 않게
+		feat.sort_custom(func(a, b): return float(Defs.unit(a).model.get("scale", 1.0)) < float(Defs.unit(b).model.get("scale", 1.0)))
+		var slots := [3, 1, 7]
+		var out: Array = []
+		out.resize(9)
+		for j in mini(feat.size(), slots.size()):
+			out[slots[j]] = feat[j]
+		var ri := 0
+		for j in 9:
+			if out[j] == null and ri < rest.size():
+				out[j] = rest[ri]
+				ri += 1
+		ids = out.filter(func(x): return x != null)
 		var r := 2.5
 		for i in ids.size():
 			var k := i if i < ids.size() / 2 else i + 1 # 맨 앞 가운데 자리는 비워 둠(로봇 자리)
 			var a := lerpf(-2.55, 2.55, k / float(ids.size()))
-			var v := _new_view("t%d" % i, ids[i], 1)
+			var v := _new_view("t%d" % i, ids[i], 1, skins.get(ids[i], ""))
 			v.position = c + Vector3(sin(a) * r, UNIT_Y, cos(a) * r)
 			v.show_card = false
 			preview.append(v)
