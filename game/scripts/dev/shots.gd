@@ -309,7 +309,7 @@ static func apply(id: String, main: Node) -> void:
 						p.bench[i] = null
 						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
 					Game.changed.emit()
-		"28", "29": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
+		"28", "29", "51", "52": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
 			Story._ensure()
 			Story.save_enabled = false
 			Cosmetics._ensure()
@@ -320,8 +320,13 @@ static func apply(id: String, main: Node) -> void:
 			Records.achieved["streak5"] = 1
 			Cosmetics.equipped = {"goblin": "goblin_festival", "troll": "troll_snow", "mummy": "mummy_sundial"}
 			Cosmetics.seen = {"goblin_festival": true, "troll_snow": true}
-			if id == "28":
+			if id in ["28", "51", "52"]:
 				main.screens._ward_sel = "mummy_sundial"
+				if id == "51": # 필터: 이벤트 · 할로윈
+					main.screens._ward_f = {"sector": "", "src": "event", "season": "halloween", "own": ""}
+					main.screens._ward_sel = "bat_vampire"
+				elif id == "52": # 필터: 사막 · 보유
+					main.screens._ward_f = {"sector": "desert", "src": "", "season": "", "own": "owned"}
 				Game.set_screen("wardrobe")
 			else:
 				base_state(3, 2)

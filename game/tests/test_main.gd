@@ -361,8 +361,9 @@ func _ready() -> void:
 		DirAccess.remove_absolute("user://" + f)
 	SaveFile.use_path("user://gapday.cfg")
 	_test_shop_rules()
-	sg.free()
+	# 결과를 먼저 찍는다: 엔진 정리(free) 도중 가끔 나는 크래시가 결과를 가리지 않게
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
+	sg.free()
 
 ## 상점·합성·조커 규칙
 func _test_shop_rules() -> void:

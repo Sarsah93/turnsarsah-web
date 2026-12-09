@@ -787,6 +787,123 @@ func _story_result() -> void:
 
 # ───────────────────────── 꾸미기(옷장) ─────────────────────────
 var _ward_sel := ""
+## 꾸미기 필터: 진영(sector) · 얻는 곳(src: story/ach/event, 이벤트면 시즌까지) · 보유(own: owned/locked/wearing). "" = 전체
+var _ward_f := {"sector": "", "src": "", "season": "", "own": ""}
+
+static func ward_src_kind(sk: Dictionary) -> String:
+	var src: Dictionary = sk.src
+	if src.has("season"): return "event"
+	if src.has("ach"): return "ach"
+	if src.has("premium"): return "premium"
+	return "story"
+
+func _ward_match(sk: Dictionary, f: Dictionary) -> bool:
+	if f.sector != "" and Defs.unit(sk.unit).get("sector", "") != f.sector:
+		return false
+	if f.src != "" and ward_src_kind(sk) != f.src:
+		return false
+	if f.src == "event" and f.season != "" and sk.src.get("season", "") != f.season:
+		return false
+	match f.own:
+		"owned": return Cosmetics.owned(sk.id)
+		"locked": return not Cosmetics.owned(sk.id)
+		"wearing": return Cosmetics.equipped_of(sk.unit) == sk.id
+	return true
+
+func _ward_filtered() -> Array:
+	return Cosmetics.ordered().filter(func(sk): return _ward_match(sk, _ward_f))
+
+## 필터 칩 한 줄 묶음: 값이 있는(그 조건에 스킨이 1개 이상인) 칩만 보여 준다
+func _ward_filter_bar(c: bool, n: int) -> Control:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4 if c else 6)
+	var fs := 13 if c else 16
+	# 진영
+	var r1 := HFlowContainer.new()
+	r1.add_theme_constant_override("h_separation", 5)
+	r1.add_theme_constant_override("v_separation", 5)
+	var secs: Array = []
+	for sk in Cosmetics.SKINS:
+		var se: String = Defs.unit(sk.unit).get("sector", "")
+		if se != "" and not secs.has(se):
+			secs.append(se)
+	var order := ["meadow", "desert", "forest", "cave", "swamp", "joker"]
+	secs.sort_custom(func(a, b): return order.find(a) < order.find(b))
+	r1.add_child(_ward_chip("✨ " + tr("WARD_F_ALL"), "sector", "", fs, Style.INK))
+	for se in secs:
+		var t: Dictionary = Defs.trait_def(se) if se != "joker" else {}
+		var icon: String = t.get("icon", "🃏")
+		var col := Color.html(t.get("color", "#7f5aa8"))
+		var nm: String = tr("TRAIT_" + se) if se != "joker" else tr("SECTOR_joker")
+		r1.add_child(_ward_chip(icon + " " + nm, "sector", se, fs, col))
+	box.add_child(r1)
+	# 얻는 곳 (+이벤트면 시즌) · 보유 — 묶음째로만 줄바꿈 (칩 하나만 다음 줄로 떨어지지 않게)
+	var r2 := HFlowContainer.new()
+	r2.add_theme_constant_override("h_separation", 14 if not c else 10)
+	r2.add_theme_constant_override("v_separation", 5)
+	var g_src := _ward_group()
+	var kinds := {}
+	for sk in Cosmetics.SKINS:
+		kinds[ward_src_kind(sk)] = true
+	g_src.add_child(_ward_chip(tr("WARD_F_ALL"), "src", "", fs, Style.INK))
+	for k in [["story", "🗺"], ["ach", "🏆"], ["event", "🎉"], ["premium", "💎"]]:
+		if kinds.has(k[0]):
+			g_src.add_child(_ward_chip(k[1] + " " + tr("WARD_F_" + k[0].to_upper()), "src", k[0], fs, Style.PINK if k[0] == "event" else Style.SKY))
+	r2.add_child(g_src)
+	if _ward_f.src == "event":
+		var g_sea := _ward_group()
+		var seasons: Array = []
+		for sk in Cosmetics.SKINS:
+			var sn: String = sk.src.get("season", "")
+			if sn != "" and not seasons.has(sn):
+				seasons.append(sn)
+		for sn in seasons:
+			g_sea.add_child(_ward_chip(SEASON_ICON.get(sn, "🎉") + " " + tr("SEASON_" + sn), "season", sn, fs, Style.PINK))
+		r2.add_child(g_sea)
+	var g_own := _ward_group()
+	for o in [["", "WARD_F_ALL", ""], ["owned", "WARD_F_OWNED", "✓"], ["locked", "WARD_F_LOCKED", "🔒"], ["wearing", "WARD_F_WEARING", "👕"]]:
+		g_own.add_child(_ward_chip(("" if o[0] == "" else o[2] + " ") + tr(o[1]), "own", o[0], fs, Style.GREEN))
+	g_own.add_child(Style.chip(tr("WARD_F_COUNT") % n, Style.GOLD, fs, Style.INK))
+	r2.add_child(g_own)
+	box.add_child(r2)
+	return box
+
+func _ward_group() -> HBoxContainer:
+	var g := HBoxContainer.new()
+	g.add_theme_constant_override("separation", 5)
+	return g
+
+const SEASON_ICON := {"christmas": "🎄", "halloween": "🎃", "valentine": "💝", "whiteday": "🍬"}
+
+## 누르면 켜지는 필터 칩. 켜진 칩은 색이 차고, 꺼진 칩은 흰 바탕
+func _ward_chip(text: String, key: String, val: String, fs: int, col: Color) -> Button:
+	var on: bool = _ward_f[key] == val
+	var b := Button.new()
+	b.text = text
+	b.focus_mode = Control.FOCUS_NONE
+	b.add_theme_font_size_override("font_size", fs)
+	var fg := Color.WHITE if on and col.get_luminance() < 0.62 else Style.INK
+	for st in ["font_color", "font_hover_color", "font_pressed_color", "font_focus_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(st, fg)
+	var bg := col if on else Color.WHITE
+	for st in [["normal", bg, 2], ["hover", bg.lightened(0.12) if on else Color("#fffbe8"), 2], ["pressed", bg.darkened(0.08), 0]]:
+		var sb := Style.box(st[1], Style.INK if on else Color("#c9bfd8"), 12, 3 if on else 2, st[2])
+		sb.content_margin_left = 10
+		sb.content_margin_right = 10
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
+		b.add_theme_stylebox_override(st[0], sb)
+	b.custom_minimum_size = Vector2(0, 34 if _compact() else 40) # 손가락으로 누르기 쉬운 높이
+	b.pressed.connect(func():
+		_ward_f[key] = val
+		if key == "src" and val != "event":
+			_ward_f.season = ""
+		var shown := _ward_filtered()
+		if not shown.is_empty() and not shown.any(func(sk): return sk.id == _ward_sel):
+			_ward_sel = shown[0].id
+		Audio.sfx("ui_click")
+		show_screen("wardrobe"))
+	return b
 
 func _wardrobe() -> void:
 	var vs := _area()
@@ -815,17 +932,28 @@ func _wardrobe() -> void:
 	left.position = Vector2(mx, y0)
 	left.size = Vector2(vs.x - mx * 2 - side_w - gap, vs.y - y0 - (10 if c else 20))
 	add_child(left)
+	var lv := VBoxContainer.new()
+	lv.add_theme_constant_override("separation", 6 if c else 10)
+	left.add_child(lv)
+	var shown := _ward_filtered()
+	lv.add_child(_ward_filter_bar(c, shown.size()))
 	var sc := ScrollContainer.new()
 	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	left.add_child(sc)
+	sc.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	lv.add_child(sc)
 	var cw := 104.0 if c else 150.0
 	var grid := GridContainer.new()
 	grid.columns = maxi(1, int((left.size.x - 30) / (cw + 8)))
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	sc.add_child(grid)
-	for sk in Cosmetics.ordered(): # 같은 유닛 스킨끼리 나란히
+	for sk in shown: # 같은 유닛 스킨끼리 나란히
 		grid.add_child(_skin_cell(sk, cw, c))
+	if shown.is_empty():
+		var em := Style.label("🔍 " + tr("WARD_F_EMPTY"), 15 if c else 20, Style.INK_SOFT)
+		em.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		em.custom_minimum_size = Vector2(left.size.x - 60, 0)
+		grid.add_child(em)
 	# 오른쪽: 고른 스킨 크게 + 입히기
 	var sk: Dictionary = Cosmetics.skin(_ward_sel)
 	var own := Cosmetics.owned(sk.id)

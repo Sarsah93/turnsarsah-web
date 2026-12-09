@@ -44,3 +44,13 @@ SKIN_slann_heart_king,Heart King,하트 왕,ハートの王様,爱心国王,愛�
 SKIN_wild_macaron,Macaron Bot,마카롱 봇,マカロンボット,马卡龙机器人,馬卡龍機器人
 SKIN_sand_snake_marshmallow,Marshmallow Snake,마시멜로 뱀,マシュマロヘビ,棉花糖蛇,棉花糖蛇
 SKIN_skink_lollipop,Lollipop Skink,롤리팝 스킨크,キャンディスキンク,棒棒糖石龙子,棒棒糖石龍子
+WARD_F_ALL,All,전체,すべて,全部,全部
+WARD_F_STORY,Expedition,원정,遠征,远征,遠征
+WARD_F_ACH,Achievements,업적,実績,成就,成就
+WARD_F_EVENT,Events,이벤트,イベント,活动,活動
+WARD_F_PREMIUM,Premium,프리미엄,プレミアム,高级,高級
+WARD_F_OWNED,Owned,보유,所持,已拥有,已擁有
+WARD_F_LOCKED,Not owned,미보유,未所持,未拥有,未擁有
+WARD_F_WEARING,Wearing,착용 중,着用中,穿戴中,穿戴中
+WARD_F_COUNT,%d skins,%d개,%d個,%d款,%d款
+WARD_F_EMPTY,No skins match these filters.,조건에 맞는 스킨이 없어요.,条件に合うスキンがありません。,没有符合条件的皮肤。,沒有符合條件的造型。
