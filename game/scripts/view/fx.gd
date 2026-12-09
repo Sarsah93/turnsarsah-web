@@ -177,7 +177,7 @@ func burst(at: Vector3, colors: Array, n := 10, speed := 2.0, up := 2.0, grav :=
 	for j in n:
 		var col := Color.html(str(colors[j % colors.size()]))
 		var mi := MeshInstance3D.new()
-		mi.mesh = _sphere if shape == "ball" else (_box if shape == "cube" else (_cyl if shape == "coin" else _quad))
+		mi.mesh = _sphere if shape == "ball" else (_box if shape in ["cube", "card"] else (_cyl if shape == "coin" else _quad))
 		mi.material_override = _mat(col, shape == "flake").duplicate() if shape == "flake" else _mat(col)
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		var a := randf() * TAU
@@ -187,7 +187,7 @@ func burst(at: Vector3, colors: Array, n := 10, speed := 2.0, up := 2.0, grav :=
 		mi.set_meta("v", hv * speed + Vector3(0, up * randf_range(0.6, 1.2), 0))
 		mi.set_meta("spin", Vector3(randf_range(-9, 9), randf_range(-9, 9), randf_range(-9, 9)))
 		var sz := size * randf_range(0.7, 1.3)
-		mi.set_meta("sz", Vector3(sz, sz * (0.25 if shape == "coin" else 1.0), sz))
+		mi.set_meta("sz", Vector3(sz * 0.75, sz, sz * 0.06) if shape == "card" else Vector3(sz, sz * (0.25 if shape == "coin" else 1.0), sz))
 		mi.scale = mi.get_meta("sz")
 		g.add_child(mi)
 	_items.append({"kind": "burst", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": grav})
@@ -310,6 +310,76 @@ func jaws(at: Vector3, dir: Vector3, color := "#ffffff", size := 0.5, life := 0.
 		half.set_meta("side", 1.0 if j == 0 else -1.0)
 	_items.append({"kind": "jaws", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": size})
 
+## 던진 창: 포물선으로 날아가 바닥에 꽂혔다가 사라짐 (창 자루 + 촉)
+func spear(from: Vector3, to: Vector3, life := 1.0, shaft := "#a8783a", tip := "#e8eef8", length := 0.75) -> void:
+	_ensure_more()
+	var g := Node3D.new()
+	g.position = from
+	add_child(g)
+	var sh := MeshInstance3D.new()
+	sh.mesh = _cyl
+	sh.material_override = _mat(Color.html(shaft))
+	sh.scale = Vector3(0.025, length, 0.025)
+	sh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(sh)
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.0
+	cm.bottom_radius = 1.0
+	cm.height = 1.0
+	cm.radial_segments = 4
+	var tp := MeshInstance3D.new()
+	tp.mesh = cm
+	tp.material_override = _mat(Color.html(tip))
+	tp.position = Vector3(0, length * 0.5 + 0.07, 0)
+	tp.scale = Vector3(0.06, 0.15, 0.06)
+	tp.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	g.add_child(tp)
+	_items.append({"kind": "spear", "t": 0.0, "life": life, "from": from, "to": to, "node": g, "size": length})
+
+static func _basis_y(y: Vector3) -> Basis:
+	y = y.normalized()
+	var x := y.cross(Vector3.UP)
+	if x.length() < 0.01:
+		x = Vector3.RIGHT
+	x = x.normalized()
+	return Basis(x, y, x.cross(y))
+
+## 콧방울: 반투명 방울이 부풀었다 톡 터짐 (낮잠)
+func bubble(at: Vector3, color := "#bfe8ff", size := 0.22, life := 1.1) -> void:
+	var m := _mat(Color(Color.html(color), 0.5), true).duplicate() as StandardMaterial3D
+	var n := _mesh(_sphere, m)
+	n.position = at
+	n.scale = Vector3.ONE * 0.01
+	_items.append({"kind": "bubble", "t": 0.0, "life": life, "from": at, "to": at, "node": n, "size": size, "col": color})
+
+## 쪽! 입술: 통통한 위아래 입술이 톡 나타나 살짝 떠오르며 사라짐
+func lips(at: Vector3, color := "#ff4f7a", size := 0.3, life := 0.9) -> void:
+	var g := Node3D.new()
+	g.position = at
+	add_child(g)
+	var mt := _mat(Color.html(color))
+	for sx in [-1.0, 1.0]: # 윗입술 두 봉우리
+		var mi := MeshInstance3D.new()
+		mi.mesh = _sphere
+		mi.material_override = mt
+		mi.position = Vector3(sx * 0.22, 0.09, 0)
+		mi.scale = Vector3(0.3, 0.13, 0.12)
+		mi.rotation.z = -sx * 0.25
+		g.add_child(mi)
+	var lo := MeshInstance3D.new() # 아랫입술
+	lo.mesh = _sphere
+	lo.material_override = mt
+	lo.position = Vector3(0, -0.1, 0)
+	lo.scale = Vector3(0.42, 0.15, 0.13)
+	g.add_child(lo)
+	var hi := MeshInstance3D.new() # 반짝 하이라이트
+	hi.mesh = _sphere
+	hi.material_override = _mat(Color("#ffd1dc"))
+	hi.position = Vector3(0.12, -0.08, 0.1)
+	hi.scale = Vector3(0.08, 0.035, 0.03)
+	g.add_child(hi)
+	_items.append({"kind": "lips", "t": 0.0, "life": life, "from": at, "to": at + Vector3(0, 0.45, 0), "node": g, "size": size})
+
 func clear() -> void:
 	for it in _items:
 		(it.node as Node).queue_free()
@@ -424,6 +494,34 @@ func _process(dt: float) -> void:
 				for half in n.get_children():
 					(half as Node3D).position.y = float(half.get_meta("side")) * float(e.size) * 0.45 * (1.0 - close)
 					(half as Node3D).scale = Vector3.ONE * maxf(0.01, fade)
+			"spear":
+				var fk := minf(1.0, k / 0.55) # 날아가는 구간
+				var d: Vector3 = (e.to as Vector3) - (e.from as Vector3)
+				var arc := 0.25 + d.length() * 0.18
+				var p: Vector3 = (e.from as Vector3).lerp(e.to, fk) + Vector3(0, sin(fk * PI) * arc, 0)
+				var vel := d + Vector3(0, cos(fk * PI) * PI * arc, 0)
+				if fk >= 1.0:
+					vel = d + Vector3(0, -PI * arc * 0.7, 0) # 꽂힌 각도 유지
+				n.position = p
+				n.basis = _basis_y(vel)
+				var fade := 1.0 - maxf(0.0, k - 0.8) / 0.2
+				n.scale = Vector3.ONE * maxf(0.01, fade)
+			"bubble":
+				var grow := minf(1.0, k / 0.8)
+				var wob := 1.0 + sin(e.t * 14.0) * 0.06
+				var r: float = float(e.size) * grow
+				n.scale = Vector3(r * wob, r / wob, r * wob)
+				if k >= 0.8 and not e.has("popped"):
+					e["popped"] = true
+					burst(n.position, [e.col, "#ffffff"], 8, 1.4, 1.0, 4.0, 0.035, 0.5)
+				if k >= 0.8:
+					n.scale = Vector3.ONE * 0.001
+			"lips":
+				var pop := minf(1.0, k * 5.0)
+				var sc := (0.3 + 0.85 * pop - 0.15 * maxf(0.0, pop - 0.8)) * (1.0 - maxf(0.0, k - 0.7) / 0.3)
+				n.scale = Vector3.ONE * float(e.size) * maxf(0.01, sc) * 2.2
+				n.position = (e.from as Vector3).lerp(e.to, 1.0 - pow(1.0 - k, 2.0))
+				n.rotation.z = sin(e.t * 9.0) * 0.12
 			"poof":
 				var j := 0
 				for c in n.get_children():

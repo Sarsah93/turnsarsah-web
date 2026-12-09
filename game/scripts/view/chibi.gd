@@ -863,8 +863,10 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			elif arm_r != null and spec.weapon == "chakram": # 고리 날을 옆으로 들어 앞에서 둥글게 보이게
 				weapon(P.new(arm_r.g, Transform3D(Basis.from_euler(Vector3(0.1, -0.7, -0.25)).scaled(Vector3.ONE * 1.15), Vector3(0.12, -0.02, 0.1))), "chakram")
 			elif arm_r != null:
-				var hand := P.new(arm_r.g, Transform3D(Basis(Vector3.RIGHT, 0.5), Vector3(0.02, -0.14, 0.06)))
+				# 무기는 따로 묶어 둔다 → 스킬 연출에서 숨겼다 다시 보이게(던지기) 할 수 있음
+				var hand := group(P.new(arm_r.g), "Weapon", Vector3(0.02, -0.14, 0.06), Vector3(0.5, 0, 0))
 				weapon(hand, spec.weapon)
+				root.set_meta("weapon", hand.g)
 
 	if spec.has("acc"):
 		extras(acc_head if acc_head != null else head, spec, head_r)

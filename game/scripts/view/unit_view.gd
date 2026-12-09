@@ -16,6 +16,7 @@ var head: Node3D
 var arm_l: Node3D
 var arm_r: Node3D
 var wings: Array = []
+var weapon: Node3D            # 손에 든 무기 (던지기 연출에서 잠깐 숨김)
 var mat: ShaderMaterial
 var height := 1.0
 var card: Sprite3D
@@ -45,7 +46,6 @@ var aura := ""                 # 시즌 스킨 주변 효과: snow / ember / hea
 var aura_on := true            # 끄고 싶은 곳(초상화 등)에서 false
 var _aura_t := 0.0
 var _aura_items: Array = []    # {node, t, life, from, to}
-const AURA_GLYPHS := {"snow": ["❄"], "ember": ["🦇", "🎃", "👻"], "heart": ["💗", "💕"], "candy": ["🍬", "🍭", "✨"]}
 
 func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	uid = p_uid
@@ -67,6 +67,7 @@ func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 	arm_l = model.get_meta("arm_l") if model.has_meta("arm_l") else null
 	arm_r = model.get_meta("arm_r") if model.has_meta("arm_r") else null
 	wings = model.get_meta("wings")
+	weapon = model.get_meta("weapon") if model.has_meta("weapon") else null
 	mat = model.get_meta("material")
 	phase_off = randf() * TAU
 	# 카드 (발 앞쪽, 항상 카메라를 향함)
@@ -140,7 +141,7 @@ const MOTION_LEN := {
 	"swing": 0.55, "slam": 0.7, "dash": 0.5, "leap": 0.75, "roar": 0.8, "throw": 0.55, "wiggle": 0.7,
 	"curl": 0.75, "bounce": 0.9, "flap": 0.9, "float": 1.0, "nod": 0.8, "drum": 0.9, "tail_whip": 0.6,
 	"coil": 0.6, "nap": 1.1, "hug": 0.8, "kiss": 0.6, "stomp": 0.7, "roll": 0.7, "vanish": 0.8,
-	"glitch": 0.7, "aim": 0.6, "spin2": 0.6, "jab": 0.55, "headbutt": 0.55,
+	"glitch": 0.7, "aim": 0.6, "spin2": 0.6, "jab": 0.55, "jab3": 0.75, "headbutt": 0.55,
 }
 
 static func _eo(x: float) -> float: # ease out
@@ -311,12 +312,32 @@ static func _motion(m: String, k: float) -> Dictionary:
 			p.z = 0.35 * sin(f * PI)
 			ar = -2.0 * sin(f * PI)
 			r.x = 0.15 * sin(f * PI)
+		"jab3": # 세 번 콕콕콕
+			var ph := k * 3.0
+			var f := ph - floorf(ph)
+			p.z = 0.32 * sin(f * PI)
+			ar = -2.0 * sin(f * PI)
+			r.x = 0.14 * sin(f * PI)
+			r.y = (floorf(ph) - 1.0) * 0.18 # 찌를 때마다 살짝 다른 방향
 		"headbutt": # 머리 숙여 박치기
 			var w := _seg(k, 0.0, 0.35)
 			var q := _seg(k, 0.35, 1.0)
 			r.x = -0.2 * w * (1.0 - q) + 0.6 * sin(q * PI)
 			p.z = -0.1 * w + 0.6 * sin(q * PI)
 	return {"p": p, "r": r, "s": s, "al": al, "ar": ar}
+
+## 무기를 잠깐 숨김 (던진 창이 날아가는 동안)
+func hide_weapon(secs: float) -> void:
+	if weapon == null:
+		return
+	weapon.visible = false
+	get_tree().create_timer(secs, false).timeout.connect(func():
+		if is_instance_valid(weapon): weapon.visible = true)
+
+func hand_pos() -> Vector3:
+	if weapon and weapon.is_inside_tree():
+		return weapon.global_position
+	return global_position + Vector3(0, height * extra_scale * 0.6, 0)
 
 func die() -> void:
 	dead = true
@@ -399,43 +420,50 @@ func _process(dt: float) -> void:
 		card.global_rotation = Vector3(-PI / 2 + 0.25, 0.0, 0.0)
 		card.scale = Vector3.ONE * extra_scale
 
-## 시즌 스킨: 몸 주변에 작은 눈송이·박쥐·하트·사탕이 이따금 떠다님
+## 시즌 스킨: 몸 주변에 작은 입자(눈송이·보라 불티·분홍 방울·파스텔 조각)가 이따금 떠다님
+const AURA_COLORS := {"snow": ["#ffffff", "#e8f4ff"], "ember": ["#b48cff", "#ff9f1c"], "heart": ["#ff8fb8", "#ffd1dc"], "candy": ["#b8e8d0", "#ffd6e6", "#c8d2ff"]}
+static var _aura_mesh: SphereMesh
+
 func _update_aura(dt: float) -> void:
 	var i := _aura_items.size() - 1
 	while i >= 0:
 		var it: Dictionary = _aura_items[i]
 		it.t += dt
-		var l: Label3D = it.node
+		var m: MeshInstance3D = it.node
 		var k: float = it.t / it.life
-		if k >= 1.0 or not is_instance_valid(l):
-			if is_instance_valid(l): l.queue_free()
+		if k >= 1.0 or not is_instance_valid(m):
+			if is_instance_valid(m): m.queue_free()
 			_aura_items.remove_at(i)
 		else:
-			l.global_position = global_position + (it.from as Vector3).lerp(it.to, k) + Vector3(sin(it.t * 3.0 + it.ph) * 0.08, 0, 0)
-			l.modulate.a = sin(k * PI) * 0.9
-			l.outline_modulate.a = l.modulate.a * 0.6
+			m.global_position = global_position + (it.from as Vector3).lerp(it.to, k) + Vector3(sin(it.t * 3.0 + it.ph) * 0.08, 0, 0)
+			m.scale = Vector3.ONE * float(it.sz) * sin(k * PI)
 		i -= 1
 	_aura_t -= dt
-	if _aura_t > 0.0 or dead or not aura_on or not is_visible_in_tree() or not Settings.fx_full() or _aura_items.size() >= 4:
+	if _aura_t > 0.0 or dead or not aura_on or not is_visible_in_tree() or not Settings.fx_full() or _aura_items.size() >= 6:
 		return
-	_aura_t = randf_range(0.9, 1.7)
-	var g: Array = AURA_GLYPHS.get(aura, ["✨"])
-	var l := Label3D.new()
-	l.text = g[randi() % g.size()]
-	l.font = Style.font()
-	l.font_size = 48
-	l.outline_size = 8
-	l.outline_modulate = Color(1, 1, 1, 0.5)
-	l.pixel_size = 0.24 / 48.0 * maxf(0.8, extra_scale)
-	l.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-	l.top_level = true
-	l.modulate.a = 0.0
-	add_child(l)
+	_aura_t = randf_range(0.5, 1.0)
+	if _aura_mesh == null:
+		_aura_mesh = SphereMesh.new()
+		_aura_mesh.radius = 1.0
+		_aura_mesh.height = 2.0
+		_aura_mesh.radial_segments = 8
+		_aura_mesh.rings = 4
+	var cols: Array = AURA_COLORS.get(aura, ["#ffffff"])
+	var m := MeshInstance3D.new()
+	m.mesh = _aura_mesh
+	var mt := StandardMaterial3D.new()
+	mt.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mt.albedo_color = Color.html(cols[randi() % cols.size()])
+	m.material_override = mt
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	m.top_level = true
+	m.scale = Vector3.ONE * 0.001
+	add_child(m)
 	var h := height * extra_scale
 	var a := randf() * TAU
 	var r := 0.35 + randf() * 0.25
 	var off := Vector3(cos(a) * r, 0, sin(a) * r)
 	var from := off + Vector3(0, h + 0.35, 0) if aura == "snow" else off + Vector3(0, 0.2, 0)
 	var to := off * 1.3 + Vector3(0, 0.1, 0) if aura == "snow" else off * 1.2 + Vector3(0, h + 0.55, 0)
-	l.global_position = global_position + from
-	_aura_items.append({"node": l, "t": 0.0, "life": randf_range(1.8, 2.6), "from": from, "to": to, "ph": randf() * TAU})
+	m.global_position = global_position + from
+	_aura_items.append({"node": m, "t": 0.0, "life": randf_range(1.6, 2.4), "from": from, "to": to, "ph": randf() * TAU, "sz": randf_range(0.025, 0.045)})

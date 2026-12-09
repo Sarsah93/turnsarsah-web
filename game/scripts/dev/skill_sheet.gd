@@ -1,6 +1,7 @@
 # 개발용: 스킬 연출 시안 비교 영상 — 한 유닛의 시안 A/B/C 를 나란히 크게, 차례로 시전(소리 포함) → 다음 유닛.
 # 실행: --sector=meadow|desert|forest|cave|swamp  /  --sector=skins (기본 vs 스킨 입은 모습)
 #       --units=goblin,troll (원하는 유닛만)
+#       --picked (확정된 시안만, 한 화면에 세 유닛씩 / --sector=all 이면 전 지역)
 # 녹화: --write-movie out.avi --fixed-fps 30 (끝나면 저절로 종료)
 extends Node3D
 
@@ -22,11 +23,14 @@ func _ready() -> void:
 	var sector := "meadow"
 	var only: Array = []
 	var lang := "ko"
+	var picked := false
 	for a in OS.get_cmdline_user_args():
 		if a.begins_with("--sector="):
 			sector = a.substr(9)
 		elif a.begins_with("--units="):
 			only = a.substr(8).split(",")
+		elif a == "--picked":
+			picked = true
 		elif a.begins_with("--lang="):
 			lang = a.substr(7)
 	TranslationServer.set_locale(lang)
@@ -42,11 +46,21 @@ func _ready() -> void:
 			pages.append({"title": "%s — %s%s" % [un, tr("SKIN_" + sk.id), ("  (%s)" % tr("SEASON_" + season)) if season != "" else ""],
 				"slots": [[sk.unit, "", 0, "기본 모습"], [sk.unit, sk.id, 0, "스킨 착용"]]})
 	else:
-		var defs: Array = Defs.units.filter(func(d): return d.sector == sector).map(func(d): return d.id)
-		if sector == "swamp":
+		var defs: Array = Defs.units.filter(func(d): return d.sector == sector or sector == "all").map(func(d): return d.id)
+		if sector == "swamp" or sector == "all":
 			defs.append(Defs.WILD_ID)
 		if not only.is_empty():
 			defs = Array(only)
+		if picked:
+			var ss: Array = []
+			for id in defs:
+				var v: int = int(SkillFx.PICK.get(id, 0))
+				var un := Defs.unit_name(id) if id != Defs.WILD_ID else tr("NAME_WILDY")
+				ss.append([id, "", v, "%s\n%s  %s" % [un, "ABC"[v], SkillFx.variants(id)[v].n]])
+				if ss.size() == 3 or id == defs[-1]:
+					pages.append({"title": "확정 시안", "slots": ss})
+					ss = []
+			defs = []
 		for id in defs:
 			var st: Array = SkillFx.variants(id)
 			var un := Defs.unit_name(id) if id != Defs.WILD_ID else tr("NAME_WILDY")
