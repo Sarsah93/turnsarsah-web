@@ -163,9 +163,11 @@ func set_mode(m: String) -> void:
 			if island:
 				island.visible = false
 			_build_map()
+			_apply_weather_only()
 		"game":
 			set_sector(Game.sector())
 			avatar.position = Vector3(-5.6, 0.15, 3.2)
+			_apply_weather_only()
 			_on_changed()
 		"result", "story_result":
 			set_sector(Game.sector())
@@ -728,9 +730,8 @@ static func _cli(key: String) -> String:
 func _apply_ambience() -> void:
 	var now := Time.get_datetime_dict_from_system()
 	var hour: int = int(_cli("hour")) if _cli("hour") != "" else int(now.hour)
-	var month: int = int(_cli("month")) if _cli("month") != "" else int(now.month)
 	var tod := time_of_day(hour)
-	var sea := season_of(month)
+	var sea := Seasonal.season()
 	var sm := env.sky.sky_material as ProceduralSkyMaterial
 	_sun_energy0 = sun.light_energy
 	_sun_color0 = sun.light_color
@@ -767,14 +768,35 @@ func _apply_ambience() -> void:
 	add_child(_ambience)
 	if tod == "night":
 		_ambience.add_child(_stars())
-	var n := 24 if Settings.low_end() else 60
-	match sea:
+	_add_weather(24 if Settings.low_end() else 60)
+	if sea == "summer" and (tod == "night" or tod == "evening"):
+		_ambience.add_child(_fireflies(18 if Settings.low_end() else 36))
+
+## 계절·기념일에 맞춰 흩날리는 것(눈·꽃잎·낙엽·하트 색 조각). 타이틀과 인게임·지도에서 함께 쓴다.
+func _add_weather(n: int) -> void:
+	var ev := Seasonal.event()
+	match ev:
+		"valentine":
+			_ambience.add_child(_drift([Color("#ff8fb8"), Color("#ff5f6d"), Color("#ffd6e6")], n, -0.5, Vector2(0.24, 0.2), true))
+			return
+		"whiteday":
+			_ambience.add_child(_drift([Color("#8fd8ff"), Color("#ffb3cf"), Color("#b8f08a")], n, -0.5, Vector2(0.22, 0.22), true))
+			return
+	match Seasonal.season():
 		"spring": _ambience.add_child(_drift([Color("#ffc4dc"), Color("#ffe0ec")], n, -0.5, Vector2(0.26, 0.18), true))
 		"autumn": _ambience.add_child(_drift([Color("#ff9a3d"), Color("#e8603a"), Color("#ffc94d")], n, -0.7, Vector2(0.3, 0.22), true))
-		"winter": _ambience.add_child(_drift([Color.WHITE, Color("#f4f9ff")], n + 50, -0.45, Vector2(0.24, 0.24), false))
-		"summer":
-			if tod == "night" or tod == "evening":
-				_ambience.add_child(_fireflies(18 if Settings.low_end() else 36))
+		"winter": _ambience.add_child(_drift([Color.WHITE, Color("#f4f9ff")], n + n * 5 / 6, -0.45, Vector2(0.24, 0.24), false))
+
+## 인게임·지도: 하늘·빛은 그대로 두고 흩날리는 것만 (전투가 잘 보이게 양을 줄임)
+func _apply_weather_only() -> void:
+	if Settings.get_v("fx_reduced") == true:
+		return
+	_sun_energy0 = sun.light_energy
+	_sun_color0 = sun.light_color
+	_ambience = Node3D.new()
+	_ambience.name = "Ambience"
+	add_child(_ambience)
+	_add_weather(14 if Settings.low_end() else 30)
 
 func _clear_ambience() -> void:
 	if _ambience:
@@ -908,6 +930,25 @@ func _stars() -> MultiMeshInstance3D:
 # ───────────────────────── 장식 씬 ─────────────────────────
 func _build_title_showcase() -> void:
 	var ids := ["slime", "goblin", "skink", "bat", "turtle", "sphinx", "mummy", "spider", "lizardman"]
+	var ev := Seasonal.event()
+	if ev != "":
+		# 기념일: 가운데 큰 장식(트리·잭오랜턴·초콜릿 집·사탕 집)을 두고 그 둘레에 동그랗게 모인다
+		var c := Vector3(0, 0, -1.7)
+		var cp := Island.centerpiece(ev)
+		cp.position = c
+		if ev == "christmas":
+			cp.scale = Vector3.ONE * 0.82 # 별이 로고에 닿지 않게
+		scene_root.add_child(cp)
+		var r := 2.5
+		for i in ids.size():
+			var k := i if i < ids.size() / 2 else i + 1 # 맨 앞 가운데 자리는 비워 둠(로봇 자리)
+			var a := lerpf(-2.55, 2.55, k / float(ids.size()))
+			var v := _new_view("t%d" % i, ids[i], 1)
+			v.position = c + Vector3(sin(a) * r, UNIT_Y, cos(a) * r)
+			v.show_card = false
+			preview.append(v)
+		avatar.position = c + Vector3(0, 0.25, r + 0.5)
+		return
 	for i in ids.size():
 		var a := lerpf(-1.15, 1.15, i / float(ids.size() - 1))
 		var v := _new_view("t%d" % i, ids[i], 1)
