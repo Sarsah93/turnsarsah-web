@@ -21,6 +21,8 @@ const DEFAULTS := {
 	"dmg_meter": true,       # 전투 중 피해량 막대
 	"speed": 1.0,            # 기본 전투 속도
 	"lang": "",              # "" = 기기 언어
+	"nickname": "",          # 온라인 대전에서 보이는 이름 ("" = 처음 들어갈 때 하나 지어 줌)
+	"server_url": "",        # 온라인 서버 주소 ("" = 기본값)
 }
 
 var values := {}

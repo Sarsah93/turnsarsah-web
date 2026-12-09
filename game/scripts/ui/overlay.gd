@@ -53,7 +53,7 @@ func _draw() -> void:
 			var w := 64.0 if not f.is_boss else 110.0
 			var h := 9.0
 			var x0 := sp.x - w / 2
-			var ally := f.team == 0
+			var ally := f.team == Game.my_team
 			draw_rect(Rect2(x0 - 2, y - 2, w + 4, h + 4), Style.INK)
 			draw_rect(Rect2(x0, y, w, h), Color("#3a2d4f").lightened(0.25))
 			var hp := clampf(f.hp / f.max_hp, 0.0, 1.0)

@@ -43,6 +43,8 @@ var _banner_life := 0.0
 var _pending_item := -1
 var _upgraded := {} # 아이템 id → 합쳐진 시각(ms)
 var _tip_pinned := false
+var _rows := {}           # 플레이어 자리 → 목록 줄 (온라인 이모트를 그 줄 옆에 띄움)
+var _emote_open := false
 
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -52,6 +54,7 @@ func _ready() -> void:
 	Game.item_upgraded.connect(func(_who, id): _upgraded[id] = Time.get_ticks_msec())
 	Game.banner.connect(show_banner)
 	Game.combat_started.connect(_hand_reveal)
+	Net.emote_received.connect(show_emote)
 	if world:
 		world.slot_hover_changed.connect(_update_sell_hint)
 	refresh()
@@ -260,6 +263,8 @@ func _process(dt: float) -> void:
 		var total := 30.0 if Game.stage == 1 else 40.0
 		timer_bar.value = Game.timer / total * 100.0
 		timer_lbl.text = ("⏸" if Game.timer_held > 0.0 else "") + str(ceili(maxf(0.0, Game.timer)))
+	elif timer_lbl and is_instance_valid(timer_lbl) and Game.is_online():
+		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
 	if banner_box.visible:
 		_banner_t += dt
 		var k := _banner_t / _banner_life
@@ -328,8 +333,29 @@ func _build_tracker() -> void:
 		timer_lbl = Style.label("", 22, Style.INK)
 		timer_lbl.custom_minimum_size.x = 30
 		tracker_box.add_child(timer_lbl)
-		fight_btn = Style.button(tr("BTN_FIGHT"), Style.PINK, 18, Game.start_combat)
+		var waiting: bool = Game.is_online() and Game.me().get("ready", false)
+		fight_btn = Style.button(("✓ " + tr("LBL_READY_WAIT")) if waiting else tr("BTN_FIGHT"), Style.PAPER if waiting else Style.PINK, 16 if waiting else 18, Game.start_combat)
+		if waiting:
+			fight_btn.tooltip_text = tr("LBL_READY_WAIT_TIP")
 		tracker_box.add_child(fight_btn)
+	elif Game.is_online() and Game.phase in ["augment", "draft"]:
+		timer_lbl = Style.label("", 22, Style.INK)
+		timer_lbl.custom_minimum_size.x = 30
+		tracker_box.add_child(timer_lbl)
+	if Game.is_online(): # 이모트: 누르면 6개가 펼쳐짐
+		var eb := Style.button("😊", Style.PAPER, 18, func():
+			_emote_open = not _emote_open
+			refresh())
+		eb.custom_minimum_size = Vector2(40, 36)
+		tracker_box.add_child(eb)
+		if _emote_open:
+			for e in Net.EMOTES:
+				var b := Style.button(e, Color.WHITE, 18, func():
+					_emote_open = false
+					Net.emote(e)
+					refresh())
+				b.custom_minimum_size = Vector2(38, 36)
+				tracker_box.add_child(b)
 	var pb := Style.button("⏸", Style.PAPER, 18, func(): pause_requested.emit())
 	pb.custom_minimum_size = Vector2(40, 36)
 	pb.tooltip_text = "Esc"
@@ -345,7 +371,7 @@ func _build_combat_bar() -> void:
 	combat_bar.visible = true
 	var opp := ""
 	if Game.opponent is int:
-		opp = tr(Game.players[Game.opponent].name_key)
+		opp = Game.pname(Game.players[Game.opponent])
 	elif Game.opponent == "boss" and not Game.boss.is_empty():
 		opp = Defs.unit_name(Game.boss.unit)
 	elif Game.opponent is String and Game.opponent == "story":
@@ -381,7 +407,7 @@ func _build_dmg_meter() -> void:
 	head.add_child(Style.label("■", 12, Color("#5ac8e0")))
 	head.add_child(Style.label(tr("LBL_DMG_TAKEN"), 11 if compact else 13, Style.INK_SOFT))
 	v.add_child(head)
-	var mine: Array = Game.combat.fighters.filter(func(f): return f.team == 0)
+	var mine: Array = Game.combat.fighters.filter(func(f): return f.team == Game.my_team)
 	mine.sort_custom(func(a, b): return a.total_damage > b.total_damage)
 	var top := 1.0
 	for f in mine:
@@ -412,7 +438,7 @@ static func _short_num(x: float) -> String:
 func _hand_reveal() -> void:
 	if Game.combat == null:
 		return
-	var hand: Dictionary = Game.combat.hands[0]
+	var hand: Dictionary = Game.combat.hands[Game.my_team]
 	if hand.is_empty() or hand.get("cards", []).is_empty():
 		return
 	var key: String = hand.type
@@ -561,10 +587,10 @@ func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 
 func _build_hand() -> void:
 	clear(hand_panel)
-	var hand: Dictionary = Game.combat.hands[0] if Game.combat != null else Game.my_hand()
+	var hand: Dictionary = Game.combat.hands[Game.my_team] if Game.combat != null else Game.my_hand()
 	var v := hand_box(hand, tr("LBL_HAND"))
-	if Game.combat != null and not Game.combat.hands[1].is_empty() and not Game.combat.hands[1].cards.is_empty():
-		var e: Dictionary = Game.combat.hands[1]
+	if Game.combat != null and not Game.combat.hands[Game.their_team()].is_empty() and not Game.combat.hands[Game.their_team()].cards.is_empty():
+		var e: Dictionary = Game.combat.hands[Game.their_team()]
 		var row := HBoxContainer.new()
 		row.add_child(Style.label(tr("LBL_HAND_ENEMY"), 15, Style.INK_SOFT))
 		row.add_child(Style.chip(tr("HAND_" + e.type), Color.html(Defs.HAND_BONUS[e.type].color), 15))
@@ -581,10 +607,11 @@ func _build_players() -> void:
 	players_panel.add_child(v)
 	var ps: Array = Game.players.duplicate()
 	ps.sort_custom(func(a, b): return (a.alive and not b.alive) or (a.alive == b.alive and a.hp > b.hp))
+	_rows = {}
 	for p in ps:
 		# 모든 줄을 같은 여백의 칸에 담아, '나' 강조가 있어도 아이콘·바가 한 줄로 정렬되게
 		var cell := PanelContainer.new()
-		var sb := Style.box(Color("#ffe8f3") if p.human else Color(0, 0, 0, 0), Style.INK if p.human else Color(0, 0, 0, 0), 12, 2 if p.human else 0, 0)
+		var sb := Style.box(Color("#ffe8f3") if Game.is_me(p) else Color(0, 0, 0, 0), Style.INK if Game.is_me(p) else Color(0, 0, 0, 0), 12, 2 if Game.is_me(p) else 0, 0)
 		sb.content_margin_left = 5
 		sb.content_margin_right = 6
 		sb.content_margin_top = 2
@@ -602,7 +629,7 @@ func _build_players() -> void:
 		# 1줄: 이름(+VS) ……… 체력 숫자 / 2줄: 체력 바 (줄 높이를 아껴 8명이 한 패널에 들어가게)
 		var nm := HBoxContainer.new()
 		nm.add_theme_constant_override("separation", 4)
-		var nl := Style.label(tr(p.name_key), 14 if compact else 16, Style.INK if p.alive else Style.INK_SOFT)
+		var nl := Style.label(Game.pname(p), 14 if compact else 16, Style.INK if p.alive else Style.INK_SOFT)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
 		nm.add_child(nl)
@@ -612,7 +639,7 @@ func _build_players() -> void:
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		nm.add_child(n)
 		info.add_child(nm)
-		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if p.human else Color("#7ad1a8"), 120 if compact else 140, 8 if compact else 10)
+		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if Game.is_me(p) else Color("#7ad1a8"), 120 if compact else 140, 8 if compact else 10)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(b)
 		row.add_child(info)
@@ -620,6 +647,7 @@ func _build_players() -> void:
 			cell.modulate.a = 0.55
 		cell.add_child(row)
 		v.add_child(cell)
+		_rows[p.idx] = cell
 
 func _owned(me: Dictionary, def_id: String) -> int:
 	var n := 0
@@ -1147,6 +1175,14 @@ func _build_modal() -> void:
 	modal.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	if Game.phase != "augment" or Game.augment_choices.is_empty():
 		return
+	if Game.augment_wait: # 온라인: 골랐고 다른 사람을 기다림
+		var wl := Style.label("🛕 " + tr("LBL_WAITING_OTHERS"), 20 if compact else 26, Color.WHITE, 8)
+		wl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+		wl.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		wl.grow_vertical = Control.GROW_DIRECTION_BOTH
+		wl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		modal.add_child(wl)
+		return
 	modal.mouse_filter = Control.MOUSE_FILTER_STOP
 	banner_box.visible = false # 증강 제목과 같은 자리 → 겹치지 않게 배너는 바로 닫음
 	var dim := ColorRect.new()
@@ -1260,3 +1296,23 @@ func _unhandled_key_input(e: InputEvent) -> void:
 		KEY_E:
 			if Game.selected != "": Game.sell(Game.selected)
 		KEY_SPACE: Game.start_combat()
+
+
+## 온라인 이모트: 보낸 사람 줄 왼쪽에 이모지가 톡 튀어나왔다가 사라짐
+func show_emote(pidx: int, e: String) -> void:
+	var cell: Control = _rows.get(pidx)
+	var l := Style.label(e, 30 if compact else 36, Style.INK)
+	add_child(l)
+	l.reset_size()
+	var at := Vector2(size.x - 120, 80)
+	if cell != null and is_instance_valid(cell):
+		at = cell.global_position - global_position + Vector2(-l.size.x - 6, (cell.size.y - l.size.y) / 2)
+	l.position = at
+	l.pivot_offset = l.size / 2
+	l.scale = Vector2(0.3, 0.3)
+	var tw := create_tween()
+	tw.tween_property(l, "scale", Vector2.ONE, 0.25).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_interval(1.8)
+	tw.tween_property(l, "modulate:a", 0.0, 0.5)
+	tw.tween_callback(l.queue_free)
+	Audio.sfx("ui_click", 1.4)

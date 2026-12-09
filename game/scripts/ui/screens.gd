@@ -11,6 +11,9 @@ const LOCALES := [["en", "EN"], ["ko", "한국어"], ["ja", "日本語"], ["zh_C
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	Net.status_changed.connect(func():
+		if Game.screen == "online":
+			show_screen("online"))
 
 ## 이 화면이 쓸 수 있는 크기(안전 영역 안쪽)
 func _area() -> Vector2:
@@ -24,7 +27,7 @@ func show_screen(s: String) -> void:
 	Hud.clear(self)
 	if s != "result":
 		_graph_open = false
-		_graph_focus = 0
+		_graph_focus = Game.me_idx
 	visible = s != "game"
 	match s:
 		"title": _title()
@@ -33,6 +36,7 @@ func show_screen(s: String) -> void:
 		"story": _story()
 		"story_result": _story_result()
 		"wardrobe": _wardrobe()
+		"online": _online()
 
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
@@ -162,7 +166,7 @@ func _map() -> void:
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	var modes := [["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
 		["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, true],
-		["MODE_FRIENDS", "MODE_FRIENDS_DESC", "🤝", Style.GREEN, false]]
+		["MODE_ONLINE", "MODE_ONLINE_DESC", "🌐", Style.GREEN, true]]
 	for m in modes:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -177,6 +181,10 @@ func _map() -> void:
 				_story_ch = 0
 				_story_sel = ""
 				Game.set_screen("story"))
+		elif m[0] == "MODE_ONLINE":
+			b.pressed.connect(func():
+				Net.connect_client()
+				Game.set_screen("online"))
 		elif m[4]:
 			b.pressed.connect(func(): Game.new_game())
 		else:
@@ -255,12 +263,13 @@ func _result() -> void:
 		var r := HBoxContainer.new()
 		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 12 if c else 16, Style.INK))
 		r.add_child(Style.chip(p.icon, Color.html(p.color), 12 if c else 18))
-		r.add_child(Style.label(tr(p.name_key), 14 if c else 20, Style.PINK if p.human else Style.INK))
+		r.add_child(Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK))
 		bv.add_child(r)
 	if Game.history.size() >= 2:
 		var gl := Style.label("📈 " + tr("LBL_PLACE_GRAPH"), 13 if c else 16, Style.INK_SOFT)
 		bv.add_child(gl)
 		var g := PlaceGraph.new(Game.history, Game.players, true)
+		g.focus = Game.me_idx
 		g.custom_minimum_size = Vector2(180, 64) if c else Vector2(250, 110)
 		bv.add_child(g)
 		var more := Style.button("🔍 " + tr("BTN_GRAPH_DETAIL"), Style.PAPER, 13 if c else 17, func():
@@ -323,10 +332,21 @@ func _result() -> void:
 	# 하단 버튼
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 16)
-	var again := Style.button("🔁 " + tr("BTN_AGAIN"), Style.PINK, 22 if c else 30, func(): Game.new_game())
+	var online := Game.is_online()
+	var again := Style.button("🔁 " + tr("BTN_AGAIN"), Style.PINK, 22 if c else 30, func():
+		if online:
+			Net.leave_room()
+			Game.net_leave()
+		else:
+			Game.new_game())
 	again.custom_minimum_size = Vector2(200, 50) if c else Vector2(280, 76)
 	row.add_child(again)
-	var home := Style.button("🏠 " + tr("BTN_TITLE"), Style.PAPER, 22 if c else 30, Game.set_screen.bind("title"))
+	var home := Style.button("🏠 " + tr("BTN_TITLE"), Style.PAPER, 22 if c else 30, func():
+		if online:
+			Net.leave_room()
+			Game.mode = "arena"
+			Game.me_idx = 0
+		Game.set_screen("title"))
 	home.custom_minimum_size = Vector2(160, 50) if c else Vector2(220, 76)
 	row.add_child(home)
 	add_child(row)
@@ -395,10 +415,10 @@ func _graph_detail() -> void:
 		var b := Style.button(p.icon, Color.html(p.color) if on else Color(Color.html(p.color), 0.35), 14 if c else 18, func():
 			_graph_focus = p.idx
 			show_screen("result"))
-		b.tooltip_text = tr(p.name_key)
+		b.tooltip_text = Game.pname(p)
 		lg.add_child(b)
 	side.add_child(lg)
-	side.add_child(Style.label(tr(Game.players[_graph_focus].name_key) + " · " + (tr("LBL_PLACE") % Game.players[_graph_focus].place), 15 if c else 18, Style.INK))
+	side.add_child(Style.label(Game.pname(Game.players[_graph_focus]) + " · " + (tr("LBL_PLACE") % Game.players[_graph_focus].place), 15 if c else 18, Style.INK))
 	# 내 유닛 피해 (판 전체 합)
 	var hd := HBoxContainer.new()
 	hd.add_child(Style.label(tr("LBL_DMG_METER"), 15 if c else 18, Style.INK))
@@ -897,3 +917,176 @@ func _skin_cell(sk: Dictionary, cw: float, c: bool) -> Button:
 		b.add_child(ch)
 		ch.position = Vector2(4, 4)
 	return b
+
+
+# ───────────────────────── 온라인 대전 (대기실) ─────────────────────────
+var _code_text := ""
+
+func _online() -> void:
+	var vs := _area()
+	var c := _compact()
+	var top := HBoxContainer.new()
+	top.add_theme_constant_override("separation", 8)
+	top.position = Vector2(14 if c else 20, 10 if c else 18)
+	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 17 if c else 20, func():
+		Net.leave_room()
+		Net.disconnect_client()
+		Game.set_screen("map")))
+	top.add_child(Style.chip("🌐 " + tr("MODE_ONLINE"), Style.INK, 18 if c else 22))
+	var st: Array = {"online": ["🟢 " + tr("NET_ONLINE"), Style.GREEN], "connecting": ["🟡 " + tr("NET_CONNECTING"), Style.GOLD],
+		"error": ["🔴 " + tr("NET_OFFLINE"), Style.RED], "offline": ["⚪ " + tr("NET_OFFLINE"), Style.INK_SOFT]}.get(Net.status, ["", Style.INK_SOFT])
+	top.add_child(Style.chip(st[0], Color.WHITE, 14 if c else 18, Style.INK))
+	if Net.status in ["error", "offline"]:
+		top.add_child(Style.button("↻ " + tr("NET_RETRY"), Style.GOLD, 15 if c else 18, func(): Net.connect_client()))
+	add_child(top)
+	top.reset_size()
+	var y0 := top.position.y + top.size.y + (8 if c else 16)
+	var pw := minf(vs.x - 40, 760.0 if c else 980.0)
+	var pan := Style.panel(Style.PAPER, 22)
+	pan.position = Vector2((vs.x - pw) / 2, y0)
+	pan.custom_minimum_size.x = pw
+	add_child(pan)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8 if c else 14)
+	pan.add_child(v)
+	if Net.lobby.is_empty():
+		_online_menu(v, c)
+	else:
+		_online_lobby(v, c)
+	if Net.error_key != "":
+		var e := Style.label("⚠ " + tr(Net.error_key), 14 if c else 18, Style.RED)
+		e.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		v.add_child(e)
+	# 내용 높이에 맞추고 남은 공간 가운데에
+	pan.reset_size()
+	pan.position.y = y0 + maxf(0.0, (vs.y - y0 - pan.size.y) * 0.35)
+
+func _line_edit(text: String, max_len: int, w: float, fs: int) -> LineEdit:
+	var e := LineEdit.new()
+	e.text = text
+	e.max_length = max_len
+	e.custom_minimum_size = Vector2(w, 0)
+	e.add_theme_font_size_override("font_size", fs)
+	e.add_theme_color_override("font_color", Style.INK)
+	e.add_theme_color_override("font_placeholder_color", Color(Style.INK_SOFT, 0.6))
+	e.add_theme_color_override("caret_color", Style.PINK)
+	for st in ["normal", "read_only"]:
+		var b := Style.box(Color.WHITE, Style.INK, 12, 3, 0)
+		b.content_margin_left = 12
+		b.content_margin_right = 12
+		b.content_margin_top = 4
+		b.content_margin_bottom = 4
+		e.add_theme_stylebox_override(st, b)
+	var f := Style.box(Color("#fffbe8"), Style.PINK, 12, 3, 0)
+	f.content_margin_left = 12
+	f.content_margin_right = 12
+	f.content_margin_top = 4
+	f.content_margin_bottom = 4
+	e.add_theme_stylebox_override("focus", f)
+	return e
+
+func _online_menu(v: VBoxContainer, c: bool) -> void:
+	var on := Net.is_client()
+	var nr := HBoxContainer.new()
+	nr.add_theme_constant_override("separation", 8)
+	nr.alignment = BoxContainer.ALIGNMENT_CENTER
+	nr.add_child(Style.label(tr("NET_NAME"), 16 if c else 20, Style.INK))
+	var ne := _line_edit(Net.nickname(), 14, 200 if c else 280, 16 if c else 20)
+	ne.text_changed.connect(func(t: String): Settings.set_v("nickname", t.strip_edges()))
+	nr.add_child(ne)
+	v.add_child(nr)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12 if c else 20)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	for it in [["⚡", "NET_QUICK", "NET_QUICK_DESC", Style.PINK, func(): Net.quick_match()],
+			["🏠", "NET_CREATE", "NET_CREATE_DESC", Style.SKY, func(): Net.create_room()]]:
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(250, 92) if c else Vector2(340, 130)
+		var col: Color = it[3]
+		b.add_theme_stylebox_override("normal", Style.box(Color.WHITE, col, 20, 5, 6))
+		b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), col, 20, 5, 6))
+		b.add_theme_stylebox_override("pressed", Style.box(Color("#fff3c4"), col, 20, 5, 2))
+		b.add_theme_stylebox_override("disabled", Style.box(Color("#f4f0f6"), col.lerp(Color.WHITE, 0.5), 20, 5, 2))
+		b.disabled = not on
+		b.pressed.connect(it[4])
+		var cv := VBoxContainer.new()
+		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cv.offset_left = 16
+		cv.offset_top = 8 if c else 14
+		cv.offset_right = -16
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var h := HBoxContainer.new()
+		h.add_child(Style.label(it[0], 26 if c else 34, Style.INK, 0))
+		h.add_child(Style.label(tr(it[1]), 22 if c else 28, Style.INK))
+		cv.add_child(h)
+		var d := Style.label(tr(it[2]), 13 if c else 16, Style.INK_SOFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(d)
+		b.add_child(cv)
+		if not on:
+			b.modulate.a = 0.6
+		row.add_child(b)
+	v.add_child(row)
+	var jr := HBoxContainer.new()
+	jr.add_theme_constant_override("separation", 8)
+	jr.alignment = BoxContainer.ALIGNMENT_CENTER
+	jr.add_child(Style.label(tr("NET_CODE"), 16 if c else 20, Style.INK))
+	var ce := _line_edit(_code_text, 4, 110 if c else 150, 18 if c else 22)
+	ce.placeholder_text = "ABCD"
+	ce.text_changed.connect(func(t: String): _code_text = t.to_upper())
+	ce.text_submitted.connect(func(t: String): Net.join_room(t))
+	jr.add_child(ce)
+	var jb := Style.button(tr("NET_JOIN"), Style.GOLD, 16 if c else 20, func(): Net.join_room(_code_text))
+	jb.disabled = not on
+	jr.add_child(jb)
+	v.add_child(jr)
+	var note := Style.label(tr("NET_BOT_NOTE"), 12 if c else 15, Style.INK_SOFT)
+	note.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	note.custom_minimum_size.x = 640 if c else 860 # 줄바꿈 글은 폭을 정해 줘야 높이가 제대로 잡힘
+	v.add_child(note)
+	var sv := Style.label(tr("NET_SERVER") % Net.server_url(), 11 if c else 13, Color(Style.INK_SOFT, 0.7))
+	sv.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sv)
+
+func _online_lobby(v: VBoxContainer, c: bool) -> void:
+	var lb: Dictionary = Net.lobby
+	var priv: bool = lb.get("private", false)
+	var t := Style.label((tr("NET_ROOM_CODE") % lb.code) if priv else ("⚡ " + tr("NET_QUICK")), 24 if c else 34, Style.INK)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	var sub := Style.label(tr("NET_SHARE_CODE") if priv else tr("NET_QUICK_WAIT"), 13 if c else 17, Style.INK_SOFT)
+	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(sub)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 8 if c else 12)
+	grid.add_theme_constant_override("v_separation", 6 if c else 10)
+	var ps: Array = lb.get("players", [])
+	for i in 8:
+		var filled := i < ps.size()
+		var txt: String = ("👑 " if filled and ps[i].get("host", false) and priv else "") + (String(ps[i].name) if filled else "🤖 " + tr("NET_EMPTY_SEAT"))
+		var chip := PanelContainer.new()
+		chip.add_theme_stylebox_override("panel", Style.box(Color.WHITE if filled else Color("#f1ecf5"), Style.INK if filled else Color(Style.INK, 0.3), 14, 3 if filled else 2, 0))
+		chip.custom_minimum_size = Vector2(150 if c else 210, 34 if c else 48)
+		var l := Style.label(txt, 14 if c else 18, Style.INK if filled else Style.INK_SOFT)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		l.clip_text = true
+		chip.add_child(l)
+		grid.add_child(chip)
+	var gc := CenterContainer.new()
+	gc.add_child(grid)
+	v.add_child(gc)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 12)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	if not priv and float(lb.get("countdown", -1.0)) >= 0.0:
+		row.add_child(Style.chip("⏳ " + tr("NET_STARTS_IN") % ceili(float(lb.countdown)), Style.GOLD, 16 if c else 20, Style.INK))
+	elif priv and lb.get("host", false):
+		row.add_child(Style.button("▶ " + tr("NET_START_NOW"), Style.PINK, 18 if c else 24, func(): Net.start_room()))
+	elif priv:
+		row.add_child(Style.chip("⏳ " + tr("NET_WAIT_HOST"), Color.WHITE, 15 if c else 18, Style.INK))
+	row.add_child(Style.button(tr("NET_LEAVE"), Style.PAPER, 16 if c else 20, func(): Net.leave_room()))
+	v.add_child(row)

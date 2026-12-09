@@ -294,6 +294,20 @@ static func apply(id: String, main: Node) -> void:
 				Game._add_unit(p, "goblin")
 				Game.changed.emit()
 				main.hud.hide_banner()
+		"30", "31", "32": # 온라인: 메뉴 / 방 만들기 대기실 / 빠른 대전 → 판 (로컬 서버가 떠 있어야 함)
+			Net.connect_client()
+			Game.set_screen("online")
+			if id != "30":
+				Net.status_changed.connect(func():
+					if Net.status == "online" and Net.lobby.is_empty() and not Game.is_online():
+						if id == "31": Net.create_room()
+						else: Net.quick_match())
+		"33": # 온라인 전투에서 내가 1팀(위쪽): 판을 돌려 내 편이 아래에 보여야 함
+			base_state(3, 2)
+			Game.mode = "online"
+			var opp: Dictionary = Game.players[3]
+			Game.net_combat({"a": Game.team_of(opp).duplicate(true), "b": Game.team_of(Game.me()).duplicate(true), "seed": 5, "team": 1, "opp": 3, "winner": 1})
+			main.hud.hide_banner()
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame

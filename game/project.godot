@@ -19,6 +19,7 @@ Settings="*res://scripts/state/settings.gd"
 Audio="*res://scripts/state/audio.gd"
 Defs="*res://scripts/data/defs.gd"
 Game="*res://scripts/state/game.gd"
+Net="*res://scripts/net/net.gd"
 
 [display]
 
@@ -39,7 +40,7 @@ pointing/emulate_mouse_from_touch=true
 
 [internationalization]
 
-locale/translations=PackedStringArray("res://i18n/strings.en.translation", "res://i18n/strings.ko.translation", "res://i18n/strings.ja.translation", "res://i18n/strings.zh_CN.translation", "res://i18n/strings.zh_TW.translation", "res://i18n/lore.en.translation", "res://i18n/lore.ko.translation", "res://i18n/lore.ja.translation", "res://i18n/lore.zh_CN.translation", "res://i18n/lore.zh_TW.translation", "res://i18n/story.en.translation", "res://i18n/story.ko.translation", "res://i18n/story.ja.translation", "res://i18n/story.zh_CN.translation", "res://i18n/story.zh_TW.translation", "res://i18n/cosmetics.en.translation", "res://i18n/cosmetics.ko.translation", "res://i18n/cosmetics.ja.translation", "res://i18n/cosmetics.zh_CN.translation", "res://i18n/cosmetics.zh_TW.translation")
+locale/translations=PackedStringArray("res://i18n/strings.en.translation", "res://i18n/strings.ko.translation", "res://i18n/strings.ja.translation", "res://i18n/strings.zh_CN.translation", "res://i18n/strings.zh_TW.translation", "res://i18n/lore.en.translation", "res://i18n/lore.ko.translation", "res://i18n/lore.ja.translation", "res://i18n/lore.zh_CN.translation", "res://i18n/lore.zh_TW.translation", "res://i18n/story.en.translation", "res://i18n/story.ko.translation", "res://i18n/story.ja.translation", "res://i18n/story.zh_CN.translation", "res://i18n/story.zh_TW.translation", "res://i18n/cosmetics.en.translation", "res://i18n/cosmetics.ko.translation", "res://i18n/cosmetics.ja.translation", "res://i18n/cosmetics.zh_CN.translation", "res://i18n/cosmetics.zh_TW.translation", "res://i18n/online.en.translation", "res://i18n/online.ko.translation", "res://i18n/online.ja.translation", "res://i18n/online.zh_CN.translation", "res://i18n/online.zh_TW.translation")
 locale/fallback="en"
 
 [rendering]

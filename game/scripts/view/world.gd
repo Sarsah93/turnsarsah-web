@@ -373,7 +373,7 @@ func _on_combat_started() -> void:
 		var p := f.world_pos()
 		v.position = Vector3(p.x, UNIT_Y, p.y)
 		v.extra_scale = 1.55 if f.is_boss else 1.0
-		v.facing = PI if f.team == 0 else 0.0
+		v.facing = PI if f.team == Game.my_team else 0.0
 		v.rotation.y = v.facing
 		v.set_meta("fighter", f)
 		if f.scoring and c.hands[f.team].scoring.size() >= 2:
@@ -407,7 +407,7 @@ func _update_combat() -> void:
 		_over_seen = true
 		for f in c.fighters:
 			if f.alive and f.team == c.winner:
-				_emote(f, "♪" if f.team == 0 else "💢")
+				_emote(f, "♪" if f.team == Game.my_team else "💢")
 	for f in c.fighters:
 		var v: UnitView = fviews.get(f.id)
 		if v == null:
@@ -513,7 +513,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 					if Settings.fx_full(): Game.hitstop = 0.05
 				elif ev.magic: Audio.sfx("hit_magic", randf_range(0.9, 1.1), 0.0, 60)
 				else: Audio.sfx("hit" if randi() % 2 == 0 else "hit2", randf_range(0.85, 1.15), 0.0, 60)
-			var col := Color("#ffd35c") if ev.crit else (Color("#c48aff") if ev.magic else (Color("#ff8a8a") if f.team == 0 else Color.WHITE))
+			var col := Color("#ffd35c") if ev.crit else (Color("#c48aff") if ev.magic else (Color("#ff8a8a") if f.team == Game.my_team else Color.WHITE))
 			if overlay: overlay.floater(str(ev.amount) + ("!" if ev.crit else ""), _fpos(f, 1.1), col, 30 if ev.crit else 24)
 		"heal":
 			var f := c.by_id(ev.dst)
@@ -530,7 +530,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if va: va.cast()
 			# 스킬 종류별 소리 + 몸집에 따른 높낮이, 아군은 기합 옹알이
 			Audio.sfx("sk_" + str(ev.get("kind", "strike")), clampf(sqrt(Audio.voice_pitch(a.def)), 0.85, 1.2), 0.0, 90)
-			if a.team == 0 or c.by_id(ev.src).is_boss:
+			if a.team == Game.my_team or c.by_id(ev.src).is_boss:
 				Audio.babble(a.def, "excited")
 			var col: String = Defs.SUIT_COLOR[Defs.unit(a.def).suit]
 			fx.ring(_fpos(a, 0.2), 0.9, col)
@@ -556,13 +556,13 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if v: v.die()
 			Audio.sfx("death", randf_range(0.9, 1.1))
 			Audio.babble(f.def, "hurt")
-			if f.team == 0: _emote(f, "💧")
+			if f.team == Game.my_team: _emote(f, "💧")
 			# 마지막 한 방: 그 팀이 전멸했으면 잠깐 느리게 + 그쪽으로 살짝 확대
 			if not c.fighters.any(func(x): return x.team == f.team and x.alive):
 				_zoom(_fpos(f, 0.4), 1.1)
 				_kick(0.1)
 				_slowmo()
-			fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == 0 else "#c8b8ff")
+			fx.poof(_fpos(f, 0.4), "#ffb8d8" if f.team == Game.my_team else "#c8b8ff")
 		"revive":
 			var f := c.by_id(ev.dst)
 			if f == null:
@@ -1040,7 +1040,7 @@ func _unhandled_input(e: InputEvent) -> void:
 			return
 		var cands: Array = views.values()
 		if Game.combat != null:
-			cands.append_array(fviews.values().filter(func(x): return x.get_meta("fighter").team == 0))
+			cands.append_array(fviews.values().filter(func(x): return x.get_meta("fighter").team == Game.my_team))
 		var v := _pick_view(sp, cands)
 		if v == null:
 			if Game.selected != "":

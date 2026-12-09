@@ -1,0 +1,34 @@
+keys,en,ko,ja,zh_CN,zh_TW
+MODE_ONLINE,Online match,온라인 대전,オンライン対戦,在线对战,線上對戰
+MODE_ONLINE_DESC,Up to 8 players. Empty seats are filled by bots.,최대 8명. 빈자리는 봇이 채워요.,最大8人。空いた席にはボットが入ります。,最多8人，空位由机器人补上。,最多8人，空位由機器人補上。
+NET_CONNECTING,Connecting…,연결 중…,接続中…,连接中…,連線中…
+NET_ONLINE,Connected,연결됨,接続済み,已连接,已連線
+NET_OFFLINE,Offline,연결 안 됨,未接続,未连接,未連線
+NET_RETRY,Retry,다시 시도,再試行,重试,重試
+NET_NAME,Name,이름,名前,名字,名字
+NET_QUICK,Quick match,빠른 대전,クイック対戦,快速对战,快速對戰
+NET_QUICK_DESC,Jump into the next table,바로 다음 판에 들어가요,すぐに次の卓へ,立即加入下一桌,立即加入下一桌
+NET_CREATE,Create room,방 만들기,ルームを作る,创建房间,建立房間
+NET_CREATE_DESC,Play with friends using a code,코드로 친구와 함께해요,コードで友だちと遊ぼう,用房间码和好友一起玩,用房間碼和好友一起玩
+NET_CODE,Room code,방 코드,ルームコード,房间码,房間碼
+NET_JOIN,Join,참가,参加,加入,加入
+NET_ROOM_CODE,Room code: %s,방 코드: %s,ルームコード：%s,房间码：%s,房間碼：%s
+NET_SHARE_CODE,Tell your friends this code.,친구에게 이 코드를 알려 주세요.,友だちにこのコードを教えてね。,把房间码告诉好友吧。,把房間碼告訴好友吧。
+NET_QUICK_WAIT,Waiting for players…,사람을 기다리는 중…,プレイヤーを待っています…,正在等待玩家…,正在等待玩家…
+NET_STARTS_IN,Starts in %d s,%d초 뒤 시작,あと%d秒で開始,%d秒后开始,%d秒後開始
+NET_START_NOW,Start now,지금 시작,今すぐ開始,立即开始,立即開始
+NET_WAIT_HOST,Waiting for the host to start,방장이 시작하기를 기다리는 중,ホストの開始を待っています,等待房主开始,等待房主開始
+NET_EMPTY_SEAT,Empty (bot),빈자리 (봇),空き席（ボット）,空位（机器人）,空位（機器人）
+NET_HOST,Host,방장,ホスト,房主,房主
+NET_LEAVE,Leave,나가기,退出,退出,退出
+NET_ERR_CONNECT,Couldn't reach the server.,서버에 연결할 수 없어요.,サーバーに接続できません。,无法连接服务器。,無法連線伺服器。
+NET_ERR_LOST,Lost connection to the server.,서버 연결이 끊겼어요.,サーバーとの接続が切れました。,与服务器的连接已断开。,與伺服器的連線已中斷。
+NET_ERR_VERSION,Please update the game to play online.,온라인 대전을 하려면 게임을 업데이트해 주세요.,オンライン対戦にはゲームの更新が必要です。,请更新游戏后再进行在线对战。,請更新遊戲後再進行線上對戰。
+NET_ERR_NO_ROOM,No room with that code.,그 코드의 방이 없어요.,そのコードのルームはありません。,没有该房间码的房间。,沒有該房間碼的房間。
+NET_ERR_FULL,That room is full.,방이 가득 찼어요.,ルームが満員です。,房间已满。,房間已滿。
+NET_ERR_BUSY,The server is busy. Try again soon.,서버가 붐벼요. 잠시 뒤 다시 해 주세요.,サーバーが混雑しています。少し待ってから試してね。,服务器繁忙，请稍后再试。,伺服器繁忙，請稍後再試。
+NET_SERVER,Server: %s,서버: %s,サーバー：%s,服务器：%s,伺服器：%s
+NET_BOT_NOTE,"If someone disconnects, a bot plays their seat until the end.",연결이 끊긴 자리는 끝까지 봇이 대신 해요.,接続が切れた席は、最後までボットが代わりに遊びます。,断线的座位会由机器人代打到最后。,斷線的座位會由機器人代打到最後。
+LBL_READY_WAIT,Ready,준비 완료,準備OK,已准备,已準備
+LBL_READY_WAIT_TIP,Waiting for the others (or the timer),다른 사람(또는 시간)을 기다려요,ほかの人（またはタイマー）を待っています,等待其他人（或倒计时）,等待其他人（或倒數）
+LBL_WAITING_OTHERS,Waiting for the other players…,다른 사람을 기다리는 중…,ほかのプレイヤーを待っています…,正在等待其他玩家…,正在等待其他玩家…

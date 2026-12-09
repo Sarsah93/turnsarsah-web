@@ -31,8 +31,16 @@ static func neighbors(c: Vector2i) -> Array[Vector2i]:
 			out.append(n)
 	return out
 
+## 온라인 전투에서 내가 1팀(위쪽)일 때 true → 판 전체를 180° 돌려 내 편이 카메라 쪽에 오게 한다.
+## 7×8 오프셋 격자는 원점 대칭이라 (x, z) → (-x, -z) 가 칸 → 칸으로 딱 맞는다. 화면 표시용(시뮬 결과와 무관).
+static var flip := false
+
 ## 전투 그리드 좌표 → 월드 (x, z). 플레이어 진영이 +z(카메라 쪽)
 static func cell_to_world(c: Vector2i) -> Vector2:
+	var p := _raw_world(c)
+	return -p if flip else p
+
+static func _raw_world(c: Vector2i) -> Vector2:
 	var x := (c.x + 0.5 * (c.y & 1) - (COLS - 0.5) / 2.0) * W
 	var z := (c.y - (ROWS - 1) / 2.0) * H
 	return Vector2(x, z)
@@ -44,5 +52,5 @@ static func enemy_cell(c: int, r: int) -> Vector2i:
 	return Vector2i(COLS - 1 - c, 3 - r)
 
 static func bench_to_world(i: int) -> Vector2:
-	var z_front := cell_to_world(Vector2i(0, ROWS - 1)).y
+	var z_front := _raw_world(Vector2i(0, ROWS - 1)).y
 	return Vector2((i - 4) * 0.98, z_front + 1.55)

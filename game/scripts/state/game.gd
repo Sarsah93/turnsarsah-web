@@ -11,7 +11,12 @@ signal combat_finished
 signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 합쳐짐
 signal talk_requested(scenes: Array, done: Callable) # 스토리 대화 장면 보여 주기
 
-var mode := "arena"                  # arena | story
+var mode := "arena"                  # arena | story | online (서버에 붙은 클라이언트) | server (서버의 방)
+var me_idx := 0                      # 내 자리 (온라인에서는 서버가 정해 줌)
+var my_team := 0                     # 지금 전투에서 내 팀 (온라인에서 1팀이면 판을 돌려서 보여 줌)
+var net_winner := -2                 # 온라인: 서버가 정한 이번 전투 결과(내 팀 기준 0/1/-1). -2 = 없음
+var net_done_sent := false
+var augment_wait := false            # 온라인: 증강을 골랐고 다른 사람을 기다리는 중
 var story := {}                      # 스토리 진행 중: {id, ch, spec, round, lives, losses, enemy, snap, met, result}
 var talking := false                 # 대화 장면이 떠 있음 (진행 멈춤)
 
@@ -49,7 +54,24 @@ var _accum := 0.0
 
 # ───────────────────────── 헬퍼 ─────────────────────────
 func me() -> Dictionary:
-	return players[0]
+	return players[me_idx]
+
+func is_online() -> bool:
+	return mode == "online"
+
+## 화면에 쓸 이름: 나 / 온라인 닉네임 / 봇 이름
+func pname(p: Dictionary) -> String:
+	if p.idx == me_idx:
+		return tr("PLAYER_YOU")
+	var n: String = p.get("name", "")
+	return n if n != "" else tr(p.name_key)
+
+func is_me(p: Dictionary) -> bool:
+	return p.idx == me_idx
+
+## 내 팀 기준 상대 팀
+func their_team() -> int:
+	return 1 - my_team
 
 func is_story() -> bool:
 	return mode == "story" and not story.is_empty()
@@ -507,10 +529,20 @@ func new_game(p_seed: int = -1) -> void:
 	set_screen("game")
 	_begin_round()
 
-func buy(slot: int) -> void:
+func buy(slot: int, p: Dictionary = {}) -> void:
 	if is_puzzle() or talking:
 		return
-	var p := me()
+	if p.is_empty() and is_online():
+		var q := me()
+		if q.shop[slot] != null and q.gold >= Defs.unit(q.shop[slot]).cost:
+			Audio.sfx("buy")
+			Audio.babble(q.shop[slot], "happy")
+		else:
+			Audio.sfx("error")
+		Net.act("buy", [slot])
+		return
+	if p.is_empty():
+		p = me()
 	var id = p.shop[slot]
 	if id == null:
 		return
@@ -528,10 +560,15 @@ func buy(slot: int) -> void:
 	p.shop[slot] = null
 	changed.emit()
 
-func reroll() -> void:
+func reroll(p: Dictionary = {}) -> void:
 	if is_puzzle() or talking:
 		return
-	var p := me()
+	if p.is_empty() and is_online():
+		Audio.sfx("reroll" if me().gold >= Defs.REROLL_COST else "error")
+		Net.act("reroll", [])
+		return
+	if p.is_empty():
+		p = me()
 	var free: bool = "prob_warp" in p.augments and rng.next() < 0.25
 	if not free and p.gold < Defs.REROLL_COST:
 		Audio.sfx("error")
@@ -546,10 +583,15 @@ func reroll() -> void:
 		show_banner(tr("AUG_prob_warp"), tr("MSG_FREE_REROLL"), "#8a7aff", "info", 1.0)
 	changed.emit()
 
-func buy_xp() -> void:
+func buy_xp(p: Dictionary = {}) -> void:
 	if is_puzzle() or talking:
 		return
-	var p := me()
+	if p.is_empty() and is_online():
+		Audio.sfx("xp" if me().gold >= Defs.XP_COST else "error")
+		Net.act("buy_xp", [])
+		return
+	if p.is_empty():
+		p = me()
 	if p.gold < Defs.XP_COST or p.level >= Defs.MAX_LEVEL:
 		Audio.sfx("error")
 		return
@@ -563,13 +605,20 @@ func buy_xp() -> void:
 		Audio.sfx("xp")
 	changed.emit()
 
-func toggle_lock() -> void:
-	me().locked = not me().locked
-	Audio.sfx("lock", 1.0 if me().locked else 0.85)
+func toggle_lock(p: Dictionary = {}) -> void:
+	if p.is_empty():
+		p = me()
+		if is_online():
+			Net.act("lock", [])
+	p.locked = not p.locked
+	Audio.sfx("lock", 1.0 if p.locked else 0.85)
 	changed.emit()
 
-func sell(uid: String) -> void:
-	var p := me()
+func sell(uid: String, p: Dictionary = {}) -> void:
+	if p.is_empty():
+		p = me()
+		if is_online(): # 바로 보이게 내 쪽에서도 처리하고, 서버 결과가 오면 그걸로 덮는다
+			Net.act("sell", [uid])
 	var f := find_unit(p, uid)
 	if f.is_empty():
 		return
@@ -593,8 +642,11 @@ func sell(uid: String) -> void:
 	changed.emit()
 
 ## dest: {"kind":"board","hex":Vector2i} | {"kind":"bench","i":int}
-func move(uid: String, dest: Dictionary) -> void:
-	var p := me()
+func move(uid: String, dest: Dictionary, p: Dictionary = {}) -> void:
+	if p.is_empty():
+		p = me()
+		if is_online():
+			Net.act("move", [uid, dest])
 	var f := find_unit(p, uid)
 	if f.is_empty():
 		return
@@ -640,8 +692,11 @@ func move(uid: String, dest: Dictionary) -> void:
 			p.bench[i] = mine.unit
 	changed.emit()
 
-func equip(item_idx: int, uid: String) -> void:
-	var p := me()
+func equip(item_idx: int, uid: String, p: Dictionary = {}) -> void:
+	if p.is_empty():
+		p = me()
+		if is_online():
+			Net.act("equip", [item_idx, uid])
 	var f := find_unit(p, uid)
 	if f.is_empty() or item_idx < 0 or item_idx >= p.items.size():
 		return
@@ -675,6 +730,13 @@ func set_speed(v: float) -> void:
 
 func start_combat() -> void:
 	if phase != "planning" or talking:
+		return
+	if is_online(): # 온라인: [전투!] = 준비 끝. 모두 준비되거나 시간이 다 되면 서버가 시작
+		if not me().get("ready", false):
+			me().ready = true
+			Audio.sfx("ui_click")
+			Net.send_ready()
+			changed.emit()
 		return
 	for p in players:
 		if not p.human and p.alive:
@@ -846,6 +908,15 @@ func end_combat() -> void:
 	_begin_round()
 
 func choose_augment(id: String) -> void:
+	if is_online():
+		if augment_wait or not id in augment_choices:
+			return
+		Audio.sfx("augment")
+		Records.see("augment", id)
+		augment_wait = true
+		Net.act("augment", [id])
+		changed.emit()
+		return
 	var p := me()
 	Audio.sfx("augment")
 	p.augments.append(id)
@@ -862,6 +933,16 @@ func choose_augment(id: String) -> void:
 
 func pick_draft(i: int) -> void:
 	if phase != "draft" or i < 0 or i >= draft.size() or draft[i].taken_by != null or draft_wait >= 0.0:
+		return
+	if is_online():
+		if draft.any(func(d): return d.taken_by == me_idx):
+			return
+		draft_sel = -1
+		Audio.sfx("draft_pick")
+		Audio.babble(draft[i].def, "happy")
+		draft[i].taken_by = me_idx # 바로 보이게. 서버가 다른 사람이 먼저 가져갔다고 하면 덮어씀
+		Net.act("draft", [i])
+		changed.emit()
 		return
 	var opt: Dictionary = draft[i]
 	draft_sel = -1
@@ -1010,7 +1091,10 @@ func _record_game() -> void:
 
 # ───────────────────────── 프레임 진행 ─────────────────────────
 func _process(dt: float) -> void:
-	if screen != "game" or freeze or paused:
+	if screen != "game" or freeze or (paused and not is_online()):
+		return
+	if is_online():
+		_net_advance(dt)
 		return
 	advance(dt)
 
@@ -1266,3 +1350,208 @@ func story_next() -> void:
 		start_story(nx)
 	else:
 		set_screen("story")
+
+# ───────────────────────── 온라인(클라이언트) ─────────────────────────
+# 규칙은 서버(scripts/net/server_game.gd)가 돌리고, 여기서는 받은 상태를 그대로 보여 준다.
+# 전투만은 서버가 보낸 (양 팀 구성 + 시드)로 내 기기에서 똑같이 다시 돌려서 애니메이션한다. 결과는 서버 것이 정답.
+
+## 서버가 방을 시작함: 내 자리와 함께 첫 상태가 곧 온다
+func net_begin(idx: int) -> void:
+	mode = "online"
+	story = {}
+	talking = false
+	me_idx = idx
+	my_team = 0
+	Hex.flip = false
+	players = []
+	combat = null
+	opponent = null
+	boss = {}
+	enemy_board = []
+	augment_choices = []
+	draft = []
+	selected = ""
+	draft_sel = -1
+	combat_end_wait = -1.0
+	draft_wait = -1.0
+	paused = false
+	hand_shown = ""
+	history = []
+	unit_dmg = {}
+	unit_taken = {}
+	Records.fresh = []
+	speed = float(Settings.get_v("speed"))
+	phase = "intro"
+
+## 방 전체 상태 (라운드·단계가 바뀔 때, 전투가 끝날 때)
+func net_state(s: Dictionary) -> void:
+	if not is_online():
+		return
+	var prev_phase := phase
+	var prev_round := "%d-%d" % [stage, round]
+	if combat != null and s.phase != "combat":
+		_net_finish_combat()
+	players = s.players
+	stage = int(s.stage)
+	round = int(s.round)
+	info = s.info
+	history = s.get("history", history)
+	draft = s.get("draft", [])
+	draft_wait = float(s.get("draft_wait", -1.0))
+	augment_choices = s.get("augment_choices", [])
+	augment_wait = bool(s.get("augment_done", false))
+	timer = float(s.timer)
+	var now_round := "%d-%d" % [stage, round]
+	phase = s.phase
+	if screen != "game" and phase != "over" and me().alive:
+		set_screen("game")
+	if phase == "planning" and (prev_phase != "planning" or prev_round != now_round):
+		_see_shop()
+		Audio.sfx("round_start")
+		var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
+		show_banner(tr("ROUND_N") % [now_round], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
+	elif phase == "draft" and prev_phase != "draft":
+		for d in draft:
+			Records.see("unit", d.def)
+		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "round", 1.8)
+	if (not me().alive or phase == "over") and screen == "game":
+		_net_game_over()
+		return
+	changed.emit()
+
+## 내 플레이어만 바뀜 (내가 사고팔고 옮긴 결과)
+func net_me(p: Dictionary) -> void:
+	if not is_online() or players.is_empty():
+		return
+	var old: Dictionary = players[me_idx]
+	players[me_idx] = p
+	if p.level > old.level:
+		Audio.sfx("levelup")
+		Settings.vibrate(25)
+	# 합성 순간 소리: 별 합계가 늘었으면
+	if _star_sum(p) > _star_sum(old):
+		Audio.sfx("merge")
+		Settings.vibrate(30)
+	changed.emit()
+
+static func _star_sum(p: Dictionary) -> int:
+	var n := 0
+	for u in p.bench:
+		if u != null: n += int(u.star) - 1
+	for b in p.board:
+		n += int(b.unit.star) - 1
+	return n
+
+## 내 전투: 서버가 짝을 정해 준 양 팀 + 시드. my_team = 1 이면 내가 위쪽 팀
+func net_combat(m: Dictionary) -> void:
+	if not is_online():
+		return
+	my_team = int(m.team)
+	Hex.flip = my_team == 1
+	boss = m.get("boss", {})
+	opponent = m.opp
+	var opp_setup: Dictionary = m.b if my_team == 0 else m.a
+	enemy_board = opp_setup.placed
+	# 내 보드는 서버가 자동 배치한 그대로 (벤치에서 올라간 유닛 포함)
+	var mine: Dictionary = m.a if my_team == 0 else m.b
+	me().board = mine.placed
+	combat = Combat.create(m.a, m.b, int(m.seed))
+	var w := int(m.winner)
+	net_winner = w if w < 0 else (0 if w == my_team else 1)
+	net_done_sent = false
+	me().last_hand = combat.hands[my_team].type
+	_track_combat_start(me())
+	phase = "combat"
+	selected = ""
+	combat_end_wait = -1.0
+	_accum = 0.0
+	Audio.sfx("fight_start")
+	combat_started.emit()
+	changed.emit()
+	if not boss.is_empty():
+		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
+	elif me().board.size() > 0:
+		var ht: String = combat.hands[my_team].type
+		show_banner(tr("HAND_" + ht), tr("HAND_" + ht + "_DESC"), Defs.HAND_BONUS[ht].color, "hand", 2.2)
+
+func _net_advance(dt: float) -> void:
+	timer_held = maxf(0.0, timer_held - dt)
+	match phase:
+		"planning", "augment":
+			var before := ceili(timer)
+			timer = maxf(0.0, timer - dt)
+			if phase == "planning" and ceili(timer) < before and before <= 5 and timer > 0.0:
+				Audio.sfx("timer_tick", 1.0 + (5 - before) * 0.05)
+		"draft":
+			timer = maxf(0.0, timer - dt)
+			if draft_wait >= 0.0:
+				draft_wait = maxf(-1.0, draft_wait - dt)
+		"combat":
+			if combat == null:
+				return
+			if hitstop > 0.0:
+				hitstop -= dt
+			elif not combat.over:
+				_accum += dt * speed
+				while _accum >= Combat.TICK and not combat.over:
+					combat.step()
+					_accum -= Combat.TICK
+			else:
+				if combat_end_wait < 0.0:
+					combat_end_wait = 2.6
+					# 결과 문구는 서버 판정을 따른다 (기기마다 소수점 차이로 화면이 살짝 달라도 결과는 같게)
+					var won := net_winner == 0 if net_winner > -2 else combat.winner == my_team
+					var lost := net_winner == 1 if net_winner > -2 else combat.winner == their_team()
+					Audio.sfx("win" if won else ("lose" if lost else "draw"))
+					Settings.vibrate(40 if won else 80)
+					var mine: Array = combat.fighters.filter(func(f): return f.team == my_team and f.alive)
+					if won:
+						for f in mine.slice(0, 2):
+							Audio.babble(f.def, "happy")
+					show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if lost else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
+				combat_end_wait -= dt
+				if combat_end_wait <= 0.0 and not net_done_sent:
+					net_done_sent = true
+					Net.combat_done()
+
+## 서버가 다음 단계로 넘어감 → 내 전투 화면 정리
+func _net_finish_combat() -> void:
+	var c := combat
+	if c == null:
+		return
+	var won := net_winner == 0 if net_winner > -2 else c.winner == my_team
+	for f in c.fighters:
+		if f.team == my_team:
+			unit_dmg[f.def] = float(unit_dmg.get(f.def, 0.0)) + f.total_damage
+			unit_taken[f.def] = float(unit_taken.get(f.def, 0.0)) + f.total_taken
+	if won:
+		Records.high("max_streak", me().streak + 1 if me().streak > 0 else 1)
+	Records.check_achievements()
+	combat = null
+	combat_end_wait = -1.0
+	net_winner = -2
+	my_team = 0
+	Hex.flip = false
+	combat_finished.emit()
+
+func _net_game_over() -> void:
+	if combat != null:
+		_net_finish_combat()
+	phase = "intro"
+	_record_game()
+	Records.add("online_games")
+	Records.flush()
+	Audio.sfx("game_win" if me().place == 1 else "game_over")
+	Settings.vibrate(120)
+	set_screen("result")
+
+## 온라인 판에서 나가기 (서버에는 봇이 대신 이어서 함)
+func net_leave() -> void:
+	combat = null
+	Hex.flip = false
+	my_team = 0
+	me_idx = 0
+	mode = "arena"
+	players = []
+	phase = "intro"
+	set_screen("online")

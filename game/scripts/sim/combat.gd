@@ -104,7 +104,8 @@ var rng: Rng
 var revived := [false, false]
 var hands := [{}, {}]
 var augments := [[], []]
-var gold_earned := 0
+var gold_earned := 0             # 0팀이 전투 중 번 칩
+var gold_team := [0, 0]         # 팀별 (온라인: 1팀 플레이어 몫)
 
 ## setup: {placed:Array, augments:Array, boss:Dictionary?, opposing_boss:Dictionary?, overload:int, creep:bool}
 static func hand_options(setup: Dictionary) -> Dictionary:
@@ -509,8 +510,9 @@ func _cast(f: Fighter) -> void:
 					add_status(a, "rally", duration, power * (0.8 + 0.2 * sp))
 		"gold":
 			if target: deal_damage(f, target, mag.call(power), true)
-			if f.team == 0 and rng.next() < 0.5:
-				gold_earned += 1
+			if rng.next() < 0.5:
+				gold_team[f.team] += 1
+				gold_earned = gold_team[0]
 				_ev("gold", {"src": f.id})
 		"leap":
 			var es := enemies_of(f)

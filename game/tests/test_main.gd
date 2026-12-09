@@ -250,5 +250,54 @@ func _ready() -> void:
 	eq("bot units plain", bot.bench[0].has("skin"), false)
 	Cosmetics.reload()
 	Story.reload()
+	# ── 온라인 서버 판 (네트워크 없이 규칙만) ──
+	var SG = load("res://scripts/net/server_game.gd")
+	var sg = SG.new()
+	sg.setup([{"name": "Alice", "skins": {"goblin": "goblin_festival", "troll": "nope"}}, {"name": "Bob"}], 77)
+	eq("server humans", sg.humans().size(), 2)
+	eq("server skin filtered", sg.players[0].skins, {"goblin": "goblin_festival"})
+	var replay_bad := 0
+	var replays := 0
+	var flips := 0
+	var g2 := 0
+	while not sg.over and g2 < 20000:
+		g2 += 1
+		match sg.phase:
+			"planning":
+				for q in sg.humans():
+					for i in q.shop.size():
+						if q.shop[i] != null and q.gold >= Defs.unit(q.shop[i]).cost:
+							sg.act(q.idx, "buy", [i])
+					sg.set_ready(q.idx)
+			"combat":
+				for q in sg.humans():
+					var m: Dictionary = sg.fight_msg(q.idx)
+					if not m.is_empty() and replays < 40:
+						replays += 1
+						if m.team == 1: flips += 1
+						if Combat.create(m.a, m.b, m.seed).run_to_end().winner != m.winner: replay_bad += 1
+					sg.set_done(q.idx)
+				sg.tick(1.5)
+			"augment":
+				for q in sg.humans():
+					sg.act(q.idx, "augment", [sg.aug_choices[q.idx][0]])
+			"draft":
+				for q in sg.humans():
+					for i in sg.draft.size():
+						if sg.draft[i].taken_by == null:
+							sg.act(q.idx, "draft", [i])
+							break
+				sg.tick(1.0)
+		sg.tick(0.5)
+	eq("server match over", sg.over, true)
+	var splaces: Array = sg.players.map(func(q): return q.place)
+	splaces.sort()
+	eq("server places 1..8", splaces, [1, 2, 3, 4, 5, 6, 7, 8])
+	eq("server combat replays match", replay_bad, 0)
+	eq("server replays seen", replays > 5, true)
+	var snap: Dictionary = sg.snapshot(0)
+	eq("snapshot has players", snap.players.size(), 8)
+	eq("snapshot encodes", var_to_bytes(snap).size() > 100, true)
+	sg.free()
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
 	get_tree().quit(1 if fail else 0)
