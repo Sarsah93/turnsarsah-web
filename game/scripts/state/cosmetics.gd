@@ -102,6 +102,19 @@ static func skin(id: String) -> Dictionary:
 			_by_id[s.id] = s
 	return _by_id.get(id, {})
 
+## 옷장 순서: 같은 유닛의 스킨끼리 붙여서(그 유닛이 처음 나온 자리 기준), 안에서는 정의 순서대로
+static func ordered() -> Array:
+	var first := {}
+	for i in SKINS.size():
+		if not first.has(SKINS[i].unit):
+			first[SKINS[i].unit] = i
+	var idx := range(SKINS.size())
+	idx.sort_custom(func(a, b):
+		var fa: int = first[SKINS[a].unit]
+		var fb: int = first[SKINS[b].unit]
+		return fa < fb or (fa == fb and a < b))
+	return idx.map(func(i): return SKINS[i])
+
 static func skins_of(def_id: String) -> Array:
 	return SKINS.filter(func(s): return s.unit == def_id)
 

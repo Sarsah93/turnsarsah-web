@@ -19,7 +19,7 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 18)
 	grid.add_theme_constant_override("v_separation", 10)
 	add_child(grid)
-	for s in Cosmetics.SKINS:
+	for s in Cosmetics.ordered():
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 0)
 		var h := HBoxContainer.new()

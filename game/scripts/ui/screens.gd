@@ -824,7 +824,7 @@ func _wardrobe() -> void:
 	grid.add_theme_constant_override("h_separation", 8)
 	grid.add_theme_constant_override("v_separation", 8)
 	sc.add_child(grid)
-	for sk in Cosmetics.SKINS:
+	for sk in Cosmetics.ordered(): # 같은 유닛 스킨끼리 나란히
 		grid.add_child(_skin_cell(sk, cw, c))
 	# 오른쪽: 고른 스킨 크게 + 입히기
 	var sk: Dictionary = Cosmetics.skin(_ward_sel)
