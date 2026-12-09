@@ -1225,7 +1225,7 @@ func _build_unit_info() -> void:
 			pl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			pl.custom_minimum_size.x = 300
 			v.add_child(pl)
-		if u.def == Defs.WILD_ID and f.where == "bench" and Game.phase != "combat":
+		if u.def == Defs.WILD_ID and Game.phase != "combat":
 			# 조커 합성 대체: 코스트 3 이하 유닛과 같은 유닛(별 그대로)으로 바뀐다
 			var picking: bool = Game.joker_pick == u.uid
 			var n_t := Game.joker_targets(Game.me(), u.uid).size()

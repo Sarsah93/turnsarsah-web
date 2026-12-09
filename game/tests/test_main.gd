@@ -436,6 +436,29 @@ func _test_shop_rules() -> void:
 	var jk2 = p.bench.filter(func(u): return u != null and u.def == Defs.WILD_ID)[0]
 	p.bench[p.bench.find(jk2)] = null
 	p.board.append({"unit": jk2, "hex": Vector2i(3, 0)})
-	eq("joker on board refused", Game.joker_sub_error(p, jk2.uid, arch[0].uid), "MSG_JOKER_BENCH")
+	eq("joker on board allowed", Game.joker_sub_error(p, jk2.uid, arch[0].uid), "")
+	var hx = p.board[p.board.size() - 1].hex
+	Game.joker_sub(jk2.uid, arch[0].uid, p)
+	var on_hex: Array = p.board.filter(func(b): return b.hex == hx)
+	eq("board joker → archer on same hex", on_hex.size() == 1 and on_hex[0].unit.def == "goblin_archer", true)
+	# 대기석이 꽉 차도, 사자마자 합성되면 살 수 있음
+	var fillers := ["goblin", "slime", "orc_kid", "skink", "spider", "troll", "sand_snake", "wolf_rider", "turtle", "lizardman"]
+	for i in p.bench.size():
+		p.bench[i] = Game.make_unit(fillers[i % fillers.size()])
+	p.board = p.board.filter(func(b): return b.unit.def != "spider")
+	var sp_slot: int = p.bench.find(p.bench.filter(func(u): return u.def == "spider")[0])
+	var keep_uids: Array = []
+	for u in p.bench:
+		if u.def != "spider": keep_uids.append([p.bench.find(u), u.uid])
+	p.gold = 50
+	p.shop = ["spider", "basilisk", null, null, null]
+	Game.buy(0, p)
+	var sp: Array = p.bench.filter(func(u): return u != null and u.def == "spider")
+	eq("full bench: buy merges", [sp.size(), int(sp[0].star) if sp.size() > 0 else 0, p.bench.size(), p.shop[0]], [1, 2, Defs.BENCH_SIZE, null])
+	eq("full bench: merged unit keeps its slot", p.bench[sp_slot] != null and p.bench[sp_slot].def == "spider", true)
+	eq("full bench: other slots unchanged", keep_uids.all(func(e): return p.bench[e[0]] != null and p.bench[e[0]].uid == e[1]), true)
+	var g1: int = p.gold
+	Game.buy(1, p)
+	eq("full bench: non-merging buy refused", [p.gold, p.shop[1]], [g1, "basilisk"])
 	Game.phase = "intro"
 	get_tree().quit(1 if fail else 0)

@@ -205,8 +205,6 @@ func joker_sub_error(p: Dictionary, joker_uid: String, target_uid: String) -> St
 	var j := find_unit(p, joker_uid)
 	if j.is_empty() or j.unit.def != Defs.WILD_ID:
 		return "MSG_JOKER_PICK"
-	if j.where != "bench":
-		return "MSG_JOKER_BENCH"
 	var t := find_unit(p, target_uid)
 	if t.is_empty() or t.unit.def == Defs.WILD_ID:
 		return "MSG_JOKER_PICK"
@@ -255,7 +253,10 @@ func joker_sub(joker_uid: String, target_uid: String, p: Dictionary = {}) -> voi
 		if j.unit.has(k):
 			nu[k] = j.unit[k]
 	_dress(p, nu)
-	p.bench[j.index] = nu
+	if j.where == "board": # 보드 위 조커는 그 칸에서 바로 바뀜(대기석이 꽉 차도 쓸 수 있게)
+		p.board[j.index].unit = nu
+	else:
+		p.bench[j.index] = nu
 	if selected == joker_uid:
 		selected = nu.uid
 	if mine:
@@ -369,19 +370,25 @@ static func _add_unit(p: Dictionary, def_id: String) -> bool:
 	var inst := make_unit(def_id)
 	_dress(p, inst)
 	if slot < 0:
-		# 벤치가 가득 차도 합성 가능하면 허용
+		# 대기석이 가득 차도, 들어오자마자 합성돼 자리가 생기면 허용 (대기석·보드의 같은 ★1이 MERGE_COPIES-1 장 이상)
 		var same := 0
 		for u in p.bench:
 			if u != null and u.def == def_id and u.star == 1: same += 1
 		for b in p.board:
 			if b.unit.def == def_id and b.unit.star == 1: same += 1
-		if same < 2:
+		if same < Defs.MERGE_COPIES - 1:
 			return false
-		p.bench.append(inst)
+		p.bench.append(inst) # 잠깐 넘치는 칸에 두고 합성
 		_merge_fx(p, _try_merge(p))
-		p.bench = p.bench.filter(func(u): return u != null).slice(0, Defs.BENCH_SIZE)
-		while p.bench.size() < Defs.BENCH_SIZE:
-			p.bench.append(null)
+		# 넘친 칸 정리: 다른 유닛 자리는 그대로 두고, 남은 유닛이 있으면 빈 칸으로 옮긴다
+		while p.bench.size() > Defs.BENCH_SIZE:
+			var last = p.bench.pop_back()
+			if last != null:
+				var k: int = p.bench.find(null)
+				if k < 0: # 일어나면 안 되지만, 유닛을 잃지 않게
+					p.bench.append(last)
+					break
+				p.bench[k] = last
 		return true
 	p.bench[slot] = inst
 	_merge_fx(p, _try_merge(p))
