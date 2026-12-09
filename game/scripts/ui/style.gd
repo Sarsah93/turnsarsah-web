@@ -111,6 +111,13 @@ static func make_theme() -> Theme:
 	t.set_color("font_hover_color", "Button", INK)
 	t.set_color("font_pressed_color", "Button", INK)
 	t.set_color("font_disabled_color", "Button", INK_SOFT)
+	# 토글된 버튼에 마우스를 올리거나 포커스가 잡히면 Godot 기본값(연회색)이 쓰여 글씨가 흐려졌다
+	t.set_color("font_hover_pressed_color", "Button", INK)
+	t.set_color("font_focus_color", "Button", INK)
+	# 기본 툴팁(어두운 회색 상자)도 게임 톤으로
+	t.set_stylebox("panel", "TooltipPanel", box(Color("#fffdf8"), INK, 10, 2, 2))
+	t.set_color("font_color", "TooltipLabel", INK)
+	t.set_font_size("font_size", "TooltipLabel", 16)
 	t.set_stylebox("normal", "Button", box(PAPER))
 	var hov := box(Color("#fff3c4"))
 	t.set_stylebox("hover", "Button", hov)
@@ -144,7 +151,7 @@ static func button(text: String, bg := PAPER, size := 20, cb: Callable = Callabl
 	b.add_theme_stylebox_override("hover", box(bg.lightened(0.15)))
 	b.add_theme_stylebox_override("pressed", box(bg.darkened(0.08), INK, 16, 3, 1))
 	if bg.get_luminance() < 0.55:
-		for k in ["font_color", "font_hover_color", "font_pressed_color"]:
+		for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color", "font_focus_color"]:
 			b.add_theme_color_override(k, Color.WHITE)
 	if cb.is_valid():
 		b.pressed.connect(cb)

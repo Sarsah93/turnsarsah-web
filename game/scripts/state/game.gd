@@ -1144,7 +1144,7 @@ func _begin_round() -> void:
 		for d in draft:
 			Records.see("unit", d.def)
 		changed.emit()
-		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "round", 1.8)
+		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 2.0)
 		return
 	if info.augment:
 		var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
@@ -1272,7 +1272,7 @@ func advance(dt: float) -> void:
 						Audio.babble(f.def, "happy")
 				elif not me().board.is_empty():
 					Audio.babble(me().board[0].unit.def, "sad")
-				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
+				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else ("#6f7fa0" if combat.winner == 1 else "#9a86c8"), "win" if won else ("lose" if combat.winner == 1 else "draw"), 2.2)
 			combat_end_wait -= dt
 			if combat_end_wait <= 0.0:
 				end_combat()
@@ -1551,7 +1551,7 @@ func net_state(s: Dictionary) -> void:
 	elif phase == "draft" and prev_phase != "draft":
 		for d in draft:
 			Records.see("unit", d.def)
-		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "round", 1.8)
+		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 2.0)
 	if (not me().alive or phase == "over") and screen == "game":
 		_net_game_over()
 		return
@@ -1650,7 +1650,7 @@ func _net_advance(dt: float) -> void:
 					if won:
 						for f in mine.slice(0, 2):
 							Audio.babble(f.def, "happy")
-					show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if lost else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else "#ff5f6d", "result", 2.0)
+					show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if lost else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else ("#6f7fa0" if lost else "#9a86c8"), "win" if won else ("lose" if lost else "draw"), 2.2)
 				combat_end_wait -= dt
 				if combat_end_wait <= 0.0 and not net_done_sent:
 					net_done_sent = true

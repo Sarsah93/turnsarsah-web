@@ -37,6 +37,8 @@ var shop_left: Control
 var shop_cards: Control
 var shop_right: Control
 var banner_box: PanelContainer
+const BandBannerScript := preload("res://scripts/ui/band_banner.gd")
+var band: Control # 셔플 게이트·승패용 가로지르는 띠
 var tooltip: PanelContainer
 var _banner_t := 0.0
 var _banner_life := 0.0
@@ -140,6 +142,8 @@ func _build_static() -> void:
 	banner_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	banner_box.visible = false
 	add_child(banner_box)
+	band = BandBannerScript.new()
+	add_child(band)
 
 	# 툴팁은 배너·모달보다 위에(배너에 가려 글자가 잘려 보이던 문제)
 	tooltip = Style.panel(Color("#fffdf8"), 14)
@@ -1241,6 +1245,7 @@ func _build_modal() -> void:
 		return
 	modal.mouse_filter = Control.MOUSE_FILTER_STOP
 	banner_box.visible = false # 증강 제목과 같은 자리 → 겹치지 않게 배너는 바로 닫음
+	band.stop()
 	var dim := ColorRect.new()
 	dim.color = Color(0.16, 0.1, 0.24, 0.45)
 	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1303,6 +1308,12 @@ func _build_modal() -> void:
 
 # ───────────────────────── 배너 ─────────────────────────
 func show_banner(b: Dictionary) -> void:
+	if b.kind in ["gate", "win", "lose", "draw"]:
+		banner_box.visible = false
+		var col := Color.html(b.color) if b.color != "" else Style.GOLD
+		band.play(b.title, b.sub, col, {"win": "shine", "lose": "crack"}.get(b.kind, ""), float(b.secs))
+		return
+	band.stop()
 	clear(banner_box)
 	var col := Color.html(b.color) if b.color != "" else Style.PINK
 	banner_box.add_theme_stylebox_override("panel", Style.box(col, Style.INK, 26, 4, 6))
@@ -1327,6 +1338,7 @@ func show_banner(b: Dictionary) -> void:
 
 func hide_banner() -> void:
 	banner_box.visible = false
+	band.stop()
 
 # ───────────────────────── 드래그 판매 ─────────────────────────
 func is_over_shop(sp: Vector2) -> bool:

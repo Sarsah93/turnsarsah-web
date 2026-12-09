@@ -140,11 +140,11 @@ const RAW_UNITS := [
 	["crocodile", "swamp", "H", 7, "tank", {"kind": "heal", "power": 0.15},
 		{"body": "quad", "skin": "#6a9a5a", "accent": "#f4e3a6", "tail": "long", "eyes": "big"}],
 	["slann", "swamp", "D", 8, "caster", {"kind": "cleave", "power": 340, "radius": 2},
-		{"body": "blob", "skin": "#f0b04a", "accent": "#a070e0", "hat": "crown", "eyes": "sleepy"}],
+		{"body": "bean", "skin": "#f0b04a", "accent": "#a070e0", "ears": "fin", "tail": "long", "hat": "crown", "weapon": "staff", "eyes": "sleepy"}],
 	["saurus", "swamp", "H", 10, "fighter", {"kind": "cleave", "power": 2.2, "radius": 1},
 		{"body": "bean", "skin": "#4a90b0", "accent": "#e0c060", "ears": "fin", "tail": "long", "weapon": "club", "eyes": "angry"}],
 	["kroxigor", "swamp", "C", 11, "tank", {"kind": "stun", "power": 250, "duration": 1.5, "radius": 1},
-		{"body": "golem", "skin": "#4a8a6a", "accent": "#c48a4a", "ears": "fin", "tail": "short", "weapon": "club", "eyes": "dot"}],
+		{"body": "quad", "skin": "#3f8a68", "accent": "#d9a55a", "ears": "fin", "tail": "long", "spikes": true, "weapon": "chakram", "eyes": "angry"}],
 	["lizard_king", "swamp", "S", 13, "fighter", {"kind": "strike", "power": 4.5},
 		{"body": "bean", "skin": "#3a8a8a", "accent": "#ffd35c", "ears": "fin", "tail": "long", "hat": "crown", "weapon": "sword", "eyes": "glow"}],
 ]
@@ -346,7 +346,7 @@ const SHOP_ODDS := [
 ]
 const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
 const REROLL_COST := 2
-var OWNED3_ODDS := 1.0 # 3성 이상 가진 유닛이 상점에 나올 가중치 (1 = 보정 없음, econ_sim 실험용)
+var OWNED3_ODDS := 1.5 # 3성 이상 가진 유닛이 상점에 나올 가중치 (1 = 보정 없음, econ_sim 실험용)
 var MERGE_GOLD := 1 # 합성 1번마다 다음 라운드에 주는 골드 (econ_sim 실험용으로 var)
 var JOKER_SUB_MAX_COST := 3 # 조커 '합성 대체'로 바꿀 수 있는 최대 코스트(조커 값 3골드 → 판매로 이득을 못 보게)
 const XP_COST := 4

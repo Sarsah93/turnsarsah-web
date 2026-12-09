@@ -37,6 +37,13 @@ func _ready() -> void:
 	ui_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ui_root.theme = Style.make_theme()
 	layer.add_child(ui_root)
+	# 툴팁 팝업은 창(root) 아래에 따로 뜨므로 ui_root 테마가 안 닿을 수 있다 → 툴팁 모양만 창에도 걸어 둔다
+	var tip := Theme.new()
+	tip.default_font = Style.font()
+	tip.set_stylebox("panel", "TooltipPanel", Style.box(Color("#fffdf8"), Style.INK, 10, 2, 2))
+	tip.set_color("font_color", "TooltipLabel", Style.INK)
+	tip.set_font_size("font_size", "TooltipLabel", 16)
+	get_tree().root.theme = tip
 	ui_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	overlay = Overlay.new()
 	overlay.world = world
@@ -115,6 +122,8 @@ func set_locale(loc: String) -> void:
 	TranslationServer.set_locale(loc)
 	Settings.set_v("lang", loc)
 	ui_root.theme = Style.make_theme()
+	if get_tree().root.theme:
+		get_tree().root.theme.default_font = Style.font()
 	_on_screen(Game.screen)
 	Game.changed.emit()
 

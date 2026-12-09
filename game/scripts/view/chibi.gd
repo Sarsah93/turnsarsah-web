@@ -420,6 +420,13 @@ func weapon(hand: P, kind: String) -> void:
 		"spear":
 			part(hand, "cyl:6", "#a8783a", {"pos": Vector3(0, 0.18, 0), "scale": Vector3(0.02, 0.75, 0.02)})
 			part(hand, "cone:4", "#e8eef8", {"pos": Vector3(0, 0.6, 0), "scale": Vector3(0.05, 0.14, 0.05)})
+		"chakram": # 둥근 날붙이 고리 + 바깥으로 뻗은 날 + 가운데 손잡이
+			part(hand, "torus", "#d8dee8", {"scale": Vector3(0.2, 0.2, 0.4)})
+			for i in 6:
+				var a := i / 6.0 * TAU
+				part(hand, "cone:3", "#eef2f8", {"pos": Vector3(cos(a) * 0.235, sin(a) * 0.235, 0), "rot": Vector3(0, 0, a - PI / 2 - 0.35), "scale": Vector3(0.05, 0.11, 0.02)})
+			part(hand, "box", "#8a5a3a", {"scale": Vector3(0.34, 0.04, 0.035)})
+			part(hand, "sphere:8", "#ffd35c", {"scale": 0.04, "emissive": true})
 		"club":
 			part(hand, "cone:8", "#a8783a", {"pos": Vector3(0, 0.2, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(0.09, 0.45, 0.09)})
 		"drumstick":
@@ -560,6 +567,13 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			tail(body, spec, 0.3, -L * 0.85, 1.2)
 			wing_nodes = wings(body, spec, 0.52, -0.05, 1.3)
 			crystals(body, spec.get("crystals", ""), 0.5, 0.02, 1.2)
+			if spec.get("spikes", false): # 등줄기 가시
+				for i in 4:
+					var z := -0.04 - i * 0.1
+					var y := 0.3 + 0.22 * sqrt(maxf(0.0, 1.0 - pow((z + 0.05) / 0.36, 2))) # 몸통 윤곽을 따라
+					part(body, "cone:4", spec.accent, {"pos": Vector3(0, y + 0.04, z), "rot": Vector3(-0.3 - i * 0.2, 0, 0), "scale": Vector3(0.06, 0.16 - i * 0.025, 0.08)})
+			if spec.get("weapon", "") == "chakram": # 팔이 없으니 등에 메고 다닌다
+				weapon(group(body, "Chakram", Vector3(0.08, 0.7, -0.2), Vector3(-0.25, 0.35, 0.3)), "chakram")
 			if spec.get("shell", false):
 				var sh := part(body, "sphere:16", spec.accent, {"pos": Vector3(0, 0.42, -0.06), "scale": Vector3(L * 0.88, L * 0.62, L * 1.08)})
 				for i in 4:

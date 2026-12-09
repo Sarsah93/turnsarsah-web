@@ -184,6 +184,13 @@ static func apply(id: String, main: Node) -> void:
 			Game.select(jk.uid)
 			Game.start_joker_pick(jk.uid)
 			Game.changed.emit()
+		"42", "43", "44", "45": # 띠 배너: 셔플 게이트 / 승리 / 패배 / 무승부
+			base_state(3, 2)
+			match id:
+				"42": Game.show_banner(TranslationServer.translate("ROUND_DRAFT"), TranslationServer.translate("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 30.0)
+				"43": Game.show_banner(TranslationServer.translate("MSG_WIN"), "", "#3fbf7f", "win", 30.0)
+				"44": Game.show_banner(TranslationServer.translate("MSG_LOSE"), TranslationServer.translate("MSG_TIEBREAK"), "#6f7fa0", "lose", 30.0)
+				"45": Game.show_banner(TranslationServer.translate("MSG_DRAW"), "", "#9a86c8", "draw", 30.0)
 		"10":
 			base_state(6, 3)
 			var places := [1, 2, 4, 3, 5, 7, 8, 6]
