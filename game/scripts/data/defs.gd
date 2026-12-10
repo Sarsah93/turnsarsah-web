@@ -18,12 +18,12 @@ const PALETTE := {
 	false: {
 		"suit": {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"},
 		"cost": {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"},
-		"trait": {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "meadow": "#6cc04a", "desert": "#e0a03a", "forest": "#7a9a4a", "cave": "#8a7ae0", "swamp": "#3aa0a0"},
+		"trait": {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "meadow": "#6cc04a", "desert": "#e0a03a", "forest": "#7a9a4a", "cave": "#8a7ae0", "swamp": "#3aa0a0", "lava": "#ff6a3a"},
 	},
 	true: {
 		"suit": {"S": "#1f2a44", "H": "#d55e00", "D": "#0072b2", "C": "#009e73", "W": "#7f4fd0"},
 		"cost": {1: "#9aa5b8", 2: "#009e73", 3: "#0072b2", 4: "#cc79a7", 5: "#e69f00"},
-		"trait": {"S": "#1f2a44", "H": "#d55e00", "D": "#0072b2", "C": "#009e73", "meadow": "#e69f00", "desert": "#8c6d1f", "forest": "#cc79a7", "cave": "#56b4e9", "swamp": "#5a5a5a"},
+		"trait": {"S": "#1f2a44", "H": "#d55e00", "D": "#0072b2", "C": "#009e73", "meadow": "#e69f00", "desert": "#8c6d1f", "forest": "#cc79a7", "cave": "#56b4e9", "swamp": "#5a5a5a", "lava": "#b8402a"},
 	},
 }
 var colorblind := false
@@ -178,6 +178,48 @@ func set_season2(on: bool) -> void:
 	season2 = on
 	rebuild_units()
 
+# ───────────────────────── 시즌 3: 용암 지대 Cinder Forge ─────────────────────────
+# season3 가 켜져야 게임에 나온다(웹: ?s3=1, 개발: --s3=1). 개발 빌드에서도 기본은 꺼짐. 기획: tactics/docs/lore/12_cinder_forge.md
+# 진영 시너지 '단조': 용암 유닛이 처음 체력 절반 아래가 되면 4초 동안 방어력·마법 저항·공격 속도 +20/35/60%
+const RAW_LAVA := [
+	["ember_newt", "lava", "C", 3, "fighter", {"kind": "strike", "power": 1.8, "status": "burn", "duration": 3.0},
+		{"body": "lava", "sculpt": "ember_newt", "pal": 1, "skin": "#c86a5a", "accent": "#ffb347", "eyes": "big"}],
+	["soot_puff", "lava", "D", 4, "ranged", {"kind": "bolt", "power": 170, "status": "burn", "duration": 3.0},
+		{"body": "lava", "sculpt": "soot_puff", "pal": 0, "skin": "#4a4458", "accent": "#ff8a3d", "eyes": "glow"}],
+	["bellows_toad", "lava", "H", 6, "tank", {"kind": "bellows", "power": 0.12, "radius": 1},
+		{"body": "lava", "sculpt": "bellows_toad", "pal": 1, "skin": "#6e6080", "accent": "#ffb347", "eyes": "sleepy"}],
+	["magma_crab", "lava", "S", 7, "assassin", {"kind": "leap", "power": 2.2, "status": "burn", "duration": 3.0},
+		{"body": "lava", "sculpt": "magma_crab", "pal": 1, "skin": "#5e5870", "accent": "#ff6a3a", "eyes": "dot"}],
+	["anvil_tortoise", "lava", "H", 8, "tank", {"kind": "stun", "power": 170, "duration": 1.0, "radius": 1},
+		{"body": "lava", "sculpt": "anvil_tortoise", "pal": 1, "skin": "#6e6a7c", "accent": "#ff8a3d", "eyes": "sleepy"}],
+	["cinder_fox", "lava", "S", 9, "fighter", {"kind": "cleave", "power": 2.0, "status": "burn", "duration": 3.0, "radius": 1},
+		{"body": "lava", "sculpt": "cinder_fox", "pal": 1, "skin": "#5e5870", "accent": "#ffb347", "eyes": "big"}],
+	["crucible", "lava", "C", 12, "caster", {"kind": "cleave", "power": 345, "status": "slow", "duration": 2.0, "radius": 2},
+		{"body": "lava", "sculpt": "crucible", "pal": 1, "skin": "#6e6a7c", "accent": "#ffc94d", "eyes": "big"}],
+	["forge_master", "lava", "D", 14, "fighter", {"kind": "mint", "power": 5.0, "status": "stun", "duration": 1.5},
+		{"body": "lava", "sculpt": "forge_master", "pal": 1, "skin": "#5e5870", "accent": "#ffb347", "eyes": "glow"}],
+]
+const LAVA_TRAIT := {"id": "lava", "kind": "sector", "color": "#ff6a3a", "icon": "🔥"}
+var season3 := false
+## 시즌 3을 모두에게 열지. 개발 빌드에서도 기본은 닫힘 (--s3=1 / ?s3=1 로 켬)
+const SEASON3_OPEN := false
+
+## 시즌 3 켜고 끄기 (유닛 표 + 특성 목록에 용암 지대를 넣고 뺀다)
+func set_season3(on: bool) -> void:
+	if on == season3:
+		return
+	season3 = on
+	TRAITS = TRAITS.filter(func(t): return t.id != "lava")
+	if on:
+		var lt: Dictionary = LAVA_TRAIT.duplicate()
+		lt.color = PALETTE[colorblind].trait.lava
+		TRAITS.append(lt)
+	rebuild_units()
+
+## 지금 열린 땅들 (시즌 3이면 용암 지대 포함). 섬·스테이지 배정 등은 그대로 SECTORS(다섯 땅)를 쓴다
+func lands() -> Array:
+	return SECTORS + (["lava"] if season3 else [])
+
 ## 땅 바깥 무리(전설·조커)의 표시용 정의 — trait_def 가 이걸로 대신 답한다(시너지 계산에는 안 쓰임)
 const EXTRA_LANDS := {
 	"legend": {"id": "legend", "kind": "sector", "color": "#e0a020", "icon": "✦"},
@@ -210,7 +252,8 @@ func apply_palette(cb: bool) -> void:
 ## 유닛 표 다시 만들기(배율을 바꾼 뒤 밸런스 실험에서 호출)
 func rebuild_units() -> void:
 	units = []
-	for raw in (RAW_UNITS + RAW_LEGENDS if season2 else RAW_UNITS):
+	var raws: Array = RAW_UNITS + (RAW_LEGENDS if season2 else []) + (RAW_LAVA if season3 else [])
+	for raw in raws:
 		var rank: int = raw[3]
 		var cost := cost_by_rank(rank)
 		var role: String = raw[4]
@@ -279,6 +322,7 @@ const TRAIT_VALUES := {
 	"forest": {"lifesteal": [0, 0.22, 0.38, 0.55], "stat": [0, 0.06, 0.11, 0.24]},
 	"cave": {"chance": [0, 0.3, 0.5, 0.7], "stat": [0, 0.06, 0.11, 0.24]},
 	"swamp": {"slow": [0, 0.18, 0.3, 0.45], "stat": [0, 0.06, 0.11, 0.24]},
+	"lava": {"temper": [0, 0.2, 0.35, 0.6], "stat": [0, 0.06, 0.11, 0.24]},
 }
 
 func trait_def(id: String) -> Dictionary:
@@ -451,6 +495,7 @@ const SECTOR_INFO := {
 	"forest": {"color": "#5aa060", "ground": "#8cc47a", "sky": "#cdeccf", "accent": "#d9f08a"},
 	"cave": {"color": "#8a7ae0", "ground": "#b6a8e8", "sky": "#d8d0ff", "accent": "#9fe8ff"},
 	"swamp": {"color": "#3aa0a0", "ground": "#88c8b0", "sky": "#c8f0e8", "accent": "#d0f070"},
+	"lava": {"color": "#ff6a3a", "ground": "#c9a08a", "sky": "#ffd9c4", "accent": "#ffb347"},
 }
 
 ## 보드(큰 판 + 칸 + 벤치) 색. 지역 바닥과 어울리게 지역별로 덮어쓴다.

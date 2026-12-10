@@ -500,6 +500,7 @@ func _test_shop_rules() -> void:
 	eq("full bench: non-merging buy refused", [p.gold, p.shop[1]], [g1, "basilisk"])
 	Game.phase = "intro"
 	_test_season2()
+	_test_season3()
 	get_tree().quit(1 if fail else 0)
 
 ## 시즌 2: 빈칸 조커 족보 + 전설·이레 데이터·모델·전투
@@ -577,3 +578,69 @@ func _test_season2() -> void:
 	Defs.set_season2(false)
 	eq("s1 story chapters", [Story.chapters().size(), Story.all_ids().size()], [6, 21])
 	eq("s2 off count", Defs.units.size(), 40)
+
+## 시즌 3: 용암 지대 8마리 + '단조' 시너지 + 풀무·조폐 스킬
+func _test_season3() -> void:
+	eq("s3 off by default", [Defs.season3, Defs.units.size(), Defs.TRAITS.any(func(t): return t.id == "lava")], [false, 40, false])
+	Defs.set_season3(true)
+	var lava: Array = Defs.units.filter(func(d): return d.sector == "lava")
+	eq("s3 lava count", lava.size(), 8)
+	eq("s3 lava ranks", lava.map(func(d): return "%s%d" % [d.suit, d.rank]), ["C3", "D4", "H6", "S7", "H8", "S9", "C12", "D14"])
+	eq("s3 lava costs", lava.map(func(d): return d.cost), [1, 1, 2, 2, 3, 3, 4, 5])
+	eq("s3 lava trait listed", Defs.TRAITS.filter(func(t): return t.id == "lava").size(), 1)
+	eq("s3 lands", Defs.lands().has("lava"), true)
+	for d in lava:
+		eq("s3 name " + d.id, tr("UNIT_" + d.id) != "UNIT_" + d.id, true)
+		eq("s3 skill " + d.id, tr("UNIT_" + d.id + "_SKILL") != "UNIT_" + d.id + "_SKILL", true)
+		eq("s3 fx " + d.id, SkillFx.STYLES.has(d.id) and (SkillFx.STYLES[d.id] as Array).size() == 3, true)
+		var b := Chibi.new()
+		var root := b.begin(d.id)
+		var h := LavaModels.sculpt(b, root, d.id, int(d.model.get("pal", 1)))
+		eq("s3 model " + d.id, h > 0.4, true)
+		b.root.free()
+	eq("s3 soot keeps ember palette", Defs.unit("soot_puff").model.pal, 0)
+	var pl := func(ids: Array, row := 0, star := 2) -> Array:
+		var out: Array = []
+		for i in ids.size():
+			out.append({"unit": {"uid": "l%d_%d" % [row, i], "def": ids[i], "star": star, "items": []}, "hex": Vector2i(i, row)})
+		return out
+	var four: Array = ["ember_newt", "anvil_tortoise", "cinder_fox", "crucible"]
+	eq("s3 lava trait lv2", Synergy.trait_level(Synergy.compute_traits(pl.call(four)), "lava"), 2)
+	# 단조: 처음 체력 절반 아래로 내려가면 딱 한 번, 방어력이 오른 만큼 덜 아프다
+	var c := Combat.create({"placed": pl.call(four)}, {"placed": pl.call(["goblin"], 1)}, 11)
+	var tort: Combat.Fighter = c.fighters[1]
+	eq("s3 temper value", is_equal_approx(tort.temper, Defs.TRAIT_VALUES.lava.temper[2]), true)
+	var hit_cold := c.deal_damage(c.fighters[4], tort, 100.0, false)
+	tort.hp = tort.max_hp * 0.52
+	c.deal_damage(c.fighters[4], tort, tort.max_hp * 0.05, false)
+	eq("s3 temper fires", [tort.has_status("temper"), c.events.filter(func(e): return e.type == "temper").size()], [true, 1])
+	var hit_hot := c.deal_damage(c.fighters[4], tort, 100.0, false)
+	eq("s3 temper softens hits", hit_hot < hit_cold, true)
+	tort.hp = tort.max_hp * 0.3
+	c.deal_damage(c.fighters[4], tort, 10.0, false)
+	eq("s3 temper once", c.events.filter(func(e): return e.type == "temper").size(), 1)
+	eq("s3 temper speeds up", Combat.current_as(tort) > tort.base_as, true)
+	# 풀무: 자기와 곁의 아군 회복
+	var c2 := Combat.create({"placed": pl.call(["bellows_toad", "ember_newt", "soot_puff"])}, {"placed": pl.call(["goblin"], 1)}, 3)
+	for f in c2.fighters:
+		f.hp = f.max_hp * 0.4
+	c2._cast(c2.fighters[0])
+	eq("s3 bellows heals self+near", [c2.fighters[0].hp > c2.fighters[0].max_hp * 0.4, c2.fighters[1].hp > c2.fighters[1].max_hp * 0.4], [true, true])
+	# 조폐 망치: 쓰러뜨리면 칩 하나
+	var c3 := Combat.create({"placed": pl.call(["forge_master"])}, {"placed": pl.call(["goblin"], 1, 1)}, 5)
+	c3.fighters[1].hp = 5.0
+	c3.fighters[0].target = c3.fighters[1].id
+	c3._cast(c3.fighters[0])
+	eq("s3 mint chip", [c3.fighters[1].alive, c3.gold_team[0], c3.gold_earned], [false, 1, 1])
+	var c4 := Combat.create({"placed": pl.call(["forge_master"])}, {"placed": pl.call(["troll"], 1, 3)}, 5)
+	c4.fighters[0].target = c4.fighters[1].id
+	c4._cast(c4.fighters[0])
+	eq("s3 mint stun when alive", [c4.fighters[1].has_status("stun"), c4.gold_team[0]], [true, 0])
+	# 용암 게 도약: 화상도 건다
+	var c5 := Combat.create({"placed": pl.call(["magma_crab"])}, {"placed": pl.call(["troll"], 1, 3)}, 5)
+	c5._cast(c5.fighters[0])
+	eq("s3 crab leap burns", c5.fighters[1].has_status("burn"), true)
+	var full := Combat.create({"placed": pl.call(lava.map(func(d): return d.id).slice(0, 7))}, {"placed": pl.call(["orc_lord", "hydra", "troll", "sand_golem", "goblin_lord"], 1)}, 9).run_to_end()
+	eq("s3 combat ends", full.over, true)
+	Defs.set_season3(false)
+	eq("s3 off again", [Defs.units.size(), Defs.TRAITS.any(func(t): return t.id == "lava")], [40, false])

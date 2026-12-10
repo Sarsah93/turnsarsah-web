@@ -843,7 +843,7 @@ func _ward_filter_bar(c: bool, n: int) -> Control:
 		var se: String = Defs.unit(sk.unit).get("sector", "")
 		if se != "" and not secs.has(se):
 			secs.append(se)
-	var order := ["meadow", "desert", "forest", "cave", "swamp", "joker"]
+	var order := ["meadow", "desert", "forest", "cave", "swamp", "lava", "legend", "joker"]
 	secs.sort_custom(func(a, b): return order.find(a) < order.find(b))
 	r1.add_child(_ward_chip("✨ " + tr("WARD_F_ALL"), "sector", "", fs, Style.INK))
 	for se in secs:

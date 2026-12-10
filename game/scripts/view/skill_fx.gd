@@ -17,6 +17,7 @@ static var PICK := {
 	"slime": 0, "bat": 0, "spider": 0, "wraith": 2, "cave_bear": 2, "crystal_golem": 0, "basilisk": 1, "hydra": 0,
 	"skink": 0, "turtle": 0, "lizardman": 1, "crocodile": 0, "slann": 2, "saurus": 1, "kroxigor": 0, "lizard_king": 0, "wild_bot": 0,
 	"shushu": 0, "mirage": 0, "moa": 0, "hana": 0, "irry": 0,
+	"ember_newt": 0, "soot_puff": 0, "bellows_toad": 0, "magma_crab": 0, "anvil_tortoise": 0, "cinder_fox": 0, "crucible": 0, "forge_master": 0,
 }
 ## 시안 비교 화면에서 강제로 고를 때 (-1 = PICK 따름)
 static var force_variant := -1
@@ -546,6 +547,126 @@ const STYLES := {
 			{"op": "proj", "at": "tgt", "y": 0.7, "c": "#e6dcf6", "n": 1, "sz": 0.12, "d": 0.2},
 			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#fbf6ea", "#b79bff"], "n": 8, "sh": "card", "sz": 0.12, "up": 1.4, "g": 2.0, "d": 0.4},
 			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": GREEN, "n": 8, "d": 0.45}]},
+	],
+	# ───────── 시즌 3 · 용암 지대 (대장간) ─────────
+	"ember_newt": [
+		{"n": "꼬마 망치 콩!", "m": "swing", "snd": [["sk_hammer", 0.22, 1.25]], "fx": [
+			{"op": "slash", "at": "tgt", "y": 0.6, "r": 0.5, "w": 1.4, "c": "#ffb347", "d": 0.2},
+			{"op": "burst", "at": "tgt", "y": 0.55, "c": ["#ffb347", "#ff6a3a", "#fff3c4"], "n": 10, "sh": "ball", "sz": 0.04, "up": 1.6, "g": 5.0, "d": 0.24},
+			{"op": "stars", "at": "tgt", "y": 1.2, "d": 0.26}]},
+		{"n": "콩콩콩 담금질", "m": "jab3", "snd": [["sk_hammer", 0.1, 1.35], ["sk_hammer", 0.35, 1.4], ["sk_ember", 0.6]], "fx": [
+			{"op": "burst", "at": "tgt", "y": 0.55, "c": ["#ffb347", "#fff3c4"], "n": 5, "sz": 0.035, "up": 1.2, "g": 5.0, "d": 0.1},
+			{"op": "burst", "at": "tgt", "y": 0.55, "c": ["#ffb347", "#fff3c4"], "n": 5, "sz": 0.035, "up": 1.2, "g": 5.0, "d": 0.35},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff6a3a", "#ffb347", "#ffe08a"], "n": 12, "sz": 0.05, "up": 1.8, "g": 4.0, "d": 0.6},
+			{"op": "ring", "at": "tgt", "y": 0.3, "r": 0.6, "c": "#ff6a3a", "d": 0.6}]},
+		{"n": "꼬리 불씨 휙", "m": "tail_whip", "snd": [["sk_sweep", 0.0, 1.2], ["sk_ember", 0.25]], "fx": [
+			{"op": "slash", "at": "self", "y": 0.3, "r": 0.6, "w": 3.6, "c": "#ff8a3d", "d": 0.1},
+			{"op": "proj", "at": "tgt", "y": 0.5, "c": "#ffb347", "n": 1, "sz": 0.1, "d": 0.2},
+			{"op": "burst", "at": "tgt", "y": 0.4, "c": ["#ff6a3a", "#ffb347"], "n": 10, "sz": 0.05, "up": 1.4, "g": 3.0, "d": 0.4}]},
+	],
+	"soot_puff": [
+		{"n": "불씨 튕기기", "m": "bounce", "snd": [["sk_boing", 0.0, 1.3], ["sk_ember", 0.3]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.6, "c": "#ff8a3d", "n": 1, "sz": 0.12, "d": 0.25},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff6a3a", "#ffb347", "#4a4458"], "n": 12, "sz": 0.05, "up": 1.5, "g": 3.0, "d": 0.5},
+			{"op": "poof", "at": "tgt", "y": 0.4, "c": "#6e6a7c", "d": 0.5}]},
+		{"n": "재채기 숯가루", "m": "wiggle", "snd": [["sk_hiss", 0.1, 1.4], ["sk_ember", 0.35, 1.2]], "fx": [
+			{"op": "cone", "at": "tgt", "y": 0.6, "c": "#ffb347", "n": 14, "spread": 0.35, "d": 0.25},
+			{"op": "poof", "at": "self", "y": 0.7, "c": "#5a5468", "d": 0.2},
+			{"op": "sparkles", "at": "tgt", "y": 0.5, "c": "#ff8a3d", "n": 8, "d": 0.5}]},
+		{"n": "통통 불씨 세 알", "m": "float", "snd": [["sk_ember", 0.1, 1.3], ["sk_ember", 0.35, 1.4]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.7, "c": "#ff8a3d", "n": 3, "sz": 0.09, "d": 0.25},
+			{"op": "burst", "at": "tgt", "y": 0.45, "c": ["#ff6a3a", "#ffe08a"], "n": 10, "sz": 0.04, "up": 1.2, "g": 3.0, "d": 0.55}]},
+	],
+	"bellows_toad": [
+		{"n": "따뜻한 풀무질", "m": "curl", "snd": [["sk_bellows", 0.0]], "fx": [
+			{"op": "rings", "at": "self", "y": 0.3, "n": 3, "gap": 0.12, "r": 0.7, "c": "#ffb347", "d": 0.35},
+			{"op": "burst", "at": "self", "y": 0.6, "c": ["#ffe08a", "#ffb347", "#ffffff"], "n": 14, "sz": 0.05, "sp": 2.0, "up": 0.8, "g": 0.5, "d": 0.4},
+			{"op": "sparkles", "at": "self", "y": 0.3, "c": GREEN, "n": 10, "spread": 1.0, "d": 0.5}]},
+		{"n": "볼 빵빵 후~", "m": "roar", "snd": [["sk_bellows", 0.05, 0.9], ["sk_heal", 0.5]], "fx": [
+			{"op": "dome", "at": "self", "y": 0.4, "r": 1.1, "c": "#ffd9a8", "d": 0.4},
+			{"op": "spiral", "at": "self", "y": 0.05, "c": "#ffb347", "r": 0.8, "h": 1.0, "d": 0.3},
+			{"op": "sparkles", "at": "self", "y": 0.3, "c": GREEN, "n": 10, "spread": 1.0, "d": 0.55}]},
+		{"n": "풀무 쿵쾅", "m": "stomp", "snd": [["sk_pound", 0.1, 0.9], ["sk_bellows", 0.35]], "fx": [
+			{"op": "shock", "at": "self", "y": 0.1, "r": 1.0, "d": 0.15},
+			{"op": "burst", "at": "self", "y": 0.2, "c": ["#ffb347", "#ffe08a"], "n": 12, "sz": 0.05, "sp": 2.4, "up": 0.6, "d": 0.4},
+			{"op": "sparkles", "at": "self", "y": 0.3, "c": GREEN, "n": 10, "spread": 1.0, "d": 0.5}]},
+	],
+	"magma_crab": [
+		{"n": "흑요석 집게 기습", "m": "leap", "snd": [["sk_leap", 0.0], ["sk_chomp", 0.55, 0.9], ["sk_ember", 0.6]], "fx": [
+			{"op": "jaws", "at": "tgt", "y": 0.6, "c": "#4e4a5c", "s": 0.9, "d": 0.5},
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 0.9, "d": 0.55},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff6a3a", "#ffb347", "#4e4a5c"], "n": 12, "sh": "cube", "sz": 0.04, "up": 1.4, "g": 4.0, "d": 0.58}]},
+		{"n": "옆걸음 싹둑", "m": "dash", "snd": [["sk_shell", 0.0], ["sk_chomp", 0.3]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.05, "c": ["#6e6a7c", "#ff8a3d"], "n": 10, "sh": "cube", "sz": 0.05, "up": 0.6, "d": 0.0},
+			{"op": "slash", "at": "tgt", "y": 0.5, "r": 0.5, "w": 1.2, "c": "#ff6a3a", "d": 0.28},
+			{"op": "slash", "at": "tgt", "y": 0.6, "r": 0.5, "w": 1.2, "c": "#ffb347", "d": 0.36}]},
+		{"n": "용암 거품 튀기기", "m": "headbutt", "snd": [["sk_splash", 0.1, 1.2], ["sk_ember", 0.35]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.5, "c": "#ff6a3a", "n": 2, "sz": 0.1, "d": 0.15},
+			{"op": "bubble", "at": "tgt", "y": 0.4, "c": "#ff8a3d", "s": 0.25, "fwd": 0.0, "d": 0.4},
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 0.8, "d": 0.4}]},
+	],
+	"anvil_tortoise": [
+		{"n": "모루 울림", "m": "slam", "snd": [["sk_anvil", 0.4]], "fx": [
+			{"op": "shock", "at": "self", "y": 0.1, "r": 1.6, "d": 0.42},
+			{"op": "rings", "at": "self", "y": 0.25, "n": 3, "gap": 0.15, "r": 0.9, "c": "#ff8a3d", "d": 0.42},
+			{"op": "burst", "at": "self", "y": 0.7, "c": ["#ffe08a", "#ffb347", "#ffffff"], "n": 16, "sz": 0.04, "sp": 2.6, "up": 1.6, "g": 5.0, "d": 0.42},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.5}]},
+		{"n": "꾸벅… 쿵!", "m": "nap", "snd": [["sk_snore", 0.0, 0.9], ["sk_anvil", 0.8, 0.9]], "fx": [
+			{"op": "shock", "at": "self", "y": 0.1, "r": 1.5, "d": 0.85},
+			{"op": "burst", "at": "self", "y": 0.6, "c": ["#ffb347", "#ffe08a"], "n": 12, "sz": 0.045, "sp": 2.2, "up": 1.4, "g": 5.0, "d": 0.85},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.9}]},
+		{"n": "등딱지 담금질", "m": "stomp", "snd": [["sk_hammer", 0.1, 0.8], ["sk_anvil", 0.45]], "fx": [
+			{"op": "pillars", "at": "self", "y": 0.0, "c": "#ff8a3d", "n": 6, "r": 0.9, "h": 0.5, "life": 0.8, "d": 0.45},
+			{"op": "shock", "at": "self", "y": 0.1, "r": 1.4, "d": 0.45},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.55}]},
+	],
+	"cinder_fox": [
+		{"n": "불꼬리 회오리", "m": "spin2", "snd": [["sk_sweep", 0.0], ["sk_ember", 0.25, 1.1]], "fx": [
+			{"op": "slash", "at": "self", "y": 0.45, "r": 0.85, "w": 6.2, "c": "#ff8a3d", "d": 0.1},
+			{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff6a3a", "r": 0.8, "h": 1.0, "d": 0.15},
+			{"op": "burst", "at": "self", "y": 0.4, "c": ["#ff6a3a", "#ffb347", "#ffe08a"], "n": 16, "sz": 0.05, "sp": 2.4, "up": 1.0, "d": 0.3}]},
+		{"n": "여우불 세 갈래", "m": "tail_whip", "snd": [["sk_howl", 0.0, 1.4], ["sk_ember", 0.3]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.6, "c": "#ffb347", "n": 3, "sz": 0.1, "d": 0.2},
+			{"op": "ring", "at": "tgt", "y": 0.2, "r": 1.1, "c": "#ff6a3a", "d": 0.45},
+			{"op": "burst", "at": "tgt", "y": 0.4, "c": ["#ff6a3a", "#ffb347"], "n": 12, "sz": 0.05, "sp": 2.0, "d": 0.45}]},
+		{"n": "그을음 꼬리 휘감기", "m": "dash", "snd": [["sk_sweep", 0.0, 1.2], ["sk_cleave", 0.3]], "fx": [
+			{"op": "slash", "at": "tgt", "y": 0.5, "r": 0.9, "w": 3.2, "c": "#ff8a3d", "d": 0.25},
+			{"op": "poof", "at": "tgt", "y": 0.4, "c": "#5a5468", "d": 0.35},
+			{"op": "burst", "at": "tgt", "y": 0.4, "c": ["#ff6a3a", "#ffb347"], "n": 10, "sz": 0.05, "sp": 2.0, "d": 0.35}]},
+	],
+	"crucible": [
+		{"n": "녹인 금 붓기", "m": "throw", "snd": [["sk_pour", 0.15], ["sk_ember", 0.6]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.8, "c": "#ffc94d", "n": 1, "sz": 0.16, "d": 0.25},
+			{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#ffc94d", "n": 8, "r": 1.3, "h": 0.25, "life": 1.2, "d": 0.55},
+			{"op": "burst", "at": "tgt", "y": 0.3, "c": ["#ffc94d", "#ffe08a", "#ff8a3d"], "n": 18, "sz": 0.05, "sp": 2.6, "up": 1.2, "g": 4.0, "d": 0.55},
+			{"op": "ring", "at": "tgt", "y": 0.1, "r": 1.6, "c": "#ffc94d", "d": 0.55}]},
+		{"n": "보글보글 금물 분수", "m": "bounce", "snd": [["sk_pour", 0.0, 1.1], ["sk_splash", 0.5, 0.9]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.7, "c": ["#ffc94d", "#ffe08a"], "n": 14, "sz": 0.06, "up": 2.6, "g": 6.0, "d": 0.1},
+			{"op": "proj", "at": "tgt", "y": 0.8, "c": "#ffc94d", "n": 3, "sz": 0.11, "d": 0.35},
+			{"op": "bubble", "at": "tgt", "y": 0.3, "c": "#ffc94d", "s": 0.3, "fwd": 0.0, "d": 0.6},
+			{"op": "ring", "at": "tgt", "y": 0.1, "r": 1.5, "c": "#ffb347", "d": 0.6}]},
+		{"n": "황금 비", "m": "float", "snd": [["sk_pour", 0.0, 0.9], ["sk_gold", 0.55]], "fx": [
+			{"op": "burst", "at": "tgt", "y": 2.0, "c": ["#ffc94d", "#ffe08a", "#fff3c4"], "n": 20, "sh": "coin", "sz": 0.06, "sp": 1.6, "up": 0.2, "g": 5.0, "d": 0.3},
+			{"op": "ring", "at": "tgt", "y": 0.1, "r": 1.6, "c": "#ffc94d", "d": 0.6},
+			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": "#ffe08a", "n": 10, "spread": 1.2, "d": 0.65}]},
+	],
+	"forge_master": [
+		{"n": "조폐 망치", "m": "slam", "snd": [["sk_anvil", 0.38, 1.1], ["sk_mint", 0.45]], "fx": [
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 1.3, "d": 0.42},
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ffe08a", "#ffb347", "#ffffff"], "n": 18, "sz": 0.04, "sp": 2.6, "up": 1.8, "g": 6.0, "d": 0.42},
+			{"op": "burst", "at": "tgt", "y": 0.7, "c": ["#ffd35c", "#ffe9a0"], "n": 5, "sh": "coin", "sz": 0.08, "up": 2.4, "g": 7.0, "d": 0.45},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.5}]},
+		{"n": "화로 바람 내려치기", "m": "swing", "snd": [["sk_bellows", 0.0, 1.2], ["sk_hammer", 0.3, 0.8], ["sk_mint", 0.35]], "fx": [
+			{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff6a3a", "r": 0.6, "h": 1.3, "d": 0.0},
+			{"op": "slash", "at": "tgt", "y": 0.6, "r": 0.8, "w": 1.8, "c": "#ffb347", "d": 0.3},
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ffd35c", "#ffe9a0"], "n": 6, "sh": "coin", "sz": 0.08, "up": 2.2, "g": 7.0, "d": 0.35},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.4}]},
+		{"n": "세 번 두드려 찍기", "m": "drum", "snd": [["sk_hammer", 0.1, 1.0], ["sk_hammer", 0.3, 1.05], ["sk_mint", 0.55]], "fx": [
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ffe08a", "#ffffff"], "n": 6, "sz": 0.035, "up": 1.4, "g": 5.0, "d": 0.1},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ffe08a", "#ffffff"], "n": 6, "sz": 0.035, "up": 1.4, "g": 5.0, "d": 0.3},
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 1.2, "d": 0.55},
+			{"op": "burst", "at": "tgt", "y": 0.7, "c": ["#ffd35c", "#ffe9a0"], "n": 6, "sh": "coin", "sz": 0.09, "up": 2.6, "g": 7.0, "d": 0.55},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.6}]},
 	],
 }
 

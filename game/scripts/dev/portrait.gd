@@ -16,6 +16,9 @@ func _ready() -> void:
 	sun.light_energy = 0.85
 	add_child(sun)
 	var id := OS.get_environment("UNIT")
+	if not Defs.unit_map.has(id): # 시즌 유닛: 깃발 켜고 다시 찾기
+		Defs.set_season2(true)
+		Defs.set_season3(true)
 	var n := Chibi.build_unit(id)
 	n.rotation.y = float(OS.get_environment("ROT")) if OS.get_environment("ROT") != "" else 0.45
 	add_child(n)
@@ -25,3 +28,8 @@ func _ready() -> void:
 	cam.position = Vector3(0, h * 0.7, h * 2.9 + 0.5)
 	add_child(cam)
 	cam.look_at(Vector3(0, h * 0.48, 0))
+	if OS.get_environment("SNAP_OUT") != "": # 한 장 저장하고 끝
+		for i in 4:
+			await get_tree().process_frame
+		get_viewport().get_texture().get_image().save_png(OS.get_environment("SNAP_OUT"))
+		get_tree().quit()

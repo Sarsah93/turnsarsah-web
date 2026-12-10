@@ -579,3 +579,32 @@ UNIT_moa_SKILL_DESC,Gains a 520 shield for 5s and shares 40% of it with adjacent
 UNIT_hana,Hana,하나,ハナ,哈娜,哈娜
 UNIT_hana_SKILL,Spring Flutter,봄바람 날갯짓,春風のはばたき,春风振翅,春風振翅
 UNIT_hana_SKILL_DESC,"Deals 240% ATK to the target and nearby enemies and applies Burn. Passive: once per combat, gets back up with 40% HP when knocked out.","대상과 그 주변 적에게 공격력의 240% 피해와 화상. 지속 효과: 한 전투에 한 번, 쓰러지면 체력 40%로 다시 일어섭니다.",対象と周囲の敵に攻撃力の240%のダメージと火傷。パッシブ：1回の戦闘につき1度、倒れるとHP40%で起き上がる。,对目标及周围敌人造成240%攻击力的伤害并施加灼烧。被动：每场战斗一次，倒下时以40%生命值重新站起来。,對目標及周圍敵人造成240%攻擊力的傷害並施加灼燒。被動：每場戰鬥一次，倒下時以40%生命值重新站起來。
+SECTOR_lava,Cinder Forge,용암 지대,溶岩地帯,熔岩地带,熔岩地帶
+TRAIT_lava,Tempered,단조,鍛造,锻造,鍛造
+TRAIT_lava_DESC,"The first time a Forge pet falls below 50% HP, it gains armor, magic resist and attack speed for 4s. Once per combat.",용암 지대 유닛의 체력이 처음으로 50% 아래로 떨어지면 4초 동안 방어력·마법 저항력·공격속도가 증가합니다. 한 전투에 한 번.,溶岩地帯のペットのHPが初めて50%を下回ると、4秒間、防御力・魔法耐性・攻撃速度がアップ。1回の戦闘につき1度。,熔岩地带宠物的生命值首次降到50%以下时，4秒内护甲、魔抗和攻击速度提升。每场战斗一次。,熔岩地帶寵物的生命值首次降到50%以下時，4秒內護甲、魔抗和攻擊速度提升。每場戰鬥一次。
+FX_TEMPER,Tempered!,단조!,鍛造!,锻造!,鍛造!
+FX_MINT,Minted!,칩 주조!,チップ鋳造!,铸造筹码!,鑄造籌碼!
+UNIT_ember_newt,Ember Newt,깜부기,ヒノコ,烬烬,燼燼
+UNIT_ember_newt_SKILL,Hammer Bonk!,망치 콩!,ハンマーこつん!,小锤咚!,小鎚咚!
+UNIT_ember_newt_SKILL_DESC,Deal 180% ATK and Burn for 3s.,대상에게 공격력의 180% 피해와 3초 화상.,対象に攻撃力の180%のダメージと3秒間の火傷。,对目标造成180%攻击力的伤害，并施加灼烧3秒。,對目標造成180%攻擊力的傷害，並施加灼燒3秒。
+UNIT_soot_puff,Soot Puff,숯뭉치,ススまる,煤球球,煤球球
+UNIT_soot_puff_SKILL,Ember Flick,불씨 튕기기,火の粉はじき,弹火星,彈火星
+UNIT_soot_puff_SKILL_DESC,Flick an ember at the nearest enemy for 170 magic damage and Burn.,가장 가까운 적에게 불씨를 튕겨 170 마법 피해와 화상.,最も近い敵に火の粉をはじき、170の魔法ダメージと火傷。,向最近的敌人弹出火星，造成170点魔法伤害并施加灼烧。,向最近的敵人彈出火星，造成170點魔法傷害並施加灼燒。
+UNIT_bellows_toad,Bellows Toad,풀무 두꺼비,ふいごガエル,风箱蟾蜍,風箱蟾蜍
+UNIT_bellows_toad_SKILL,Warm Bellows,따뜻한 풀무질,ぽかぽかふいご,暖暖风箱,暖暖風箱
+UNIT_bellows_toad_SKILL_DESC,Heal 12% of max HP; adjacent allies heal 60% as much (about 7%).,"최대 체력의 12%를 회복하고, 바로 옆 아군은 그 60%(약 7%)만큼 회복합니다.",最大HPの12%を回復し、すぐ隣の味方もその60%（約7%）回復する。,回复12%最大生命值，相邻的友军回复其中的60%（约7%）。,回復12%最大生命值，相鄰的友軍回復其中的60%（約7%）。
+UNIT_magma_crab,Magma Crab,용암 게,溶岩ガニ,熔岩蟹,熔岩蟹
+UNIT_magma_crab_SKILL,Obsidian Pincer Ambush,흑요석 집게 기습,黒曜石バサミの奇襲,黑曜石钳突袭,黑曜石鉗突襲
+UNIT_magma_crab_SKILL_DESC,Leap to the farthest enemy for 220% ATK and Burn.,가장 먼 적에게 뛰어들어 공격력의 220% 피해와 화상.,最も遠い敵に飛びかかり、攻撃力の220%のダメージと火傷。,跃向最远的敌人，造成220%攻击力的伤害并施加灼烧。,躍向最遠的敵人，造成220%攻擊力的傷害並施加灼燒。
+UNIT_anvil_tortoise,Anvil Tortoise,모루 거북,かなとこガメ,铁砧龟,鐵砧龜
+UNIT_anvil_tortoise_SKILL,Anvil Ring,모루 울림,かなとこの響き,铁砧鸣响,鐵砧鳴響
+UNIT_anvil_tortoise_SKILL_DESC,Ring the anvil: 170 magic damage within 1 hex of the target and a 1s stun.,모루를 울려 대상 주변 1칸에 170 마법 피해와 1초 기절.,金床を鳴らし、対象の周囲1マスに170の魔法ダメージと1秒スタン。,敲响铁砧，对目标周围1格造成170点魔法伤害并眩晕1秒。,敲響鐵砧，對目標周圍1格造成170點魔法傷害並暈眩1秒。
+UNIT_cinder_fox,Cinder Fox,불꼬리 여우,ほむらギツネ,火尾狐,火尾狐
+UNIT_cinder_fox_SKILL,Firetail Whirl,불꼬리 회오리,火のしっぽつむじ風,火尾旋风,火尾旋風
+UNIT_cinder_fox_SKILL_DESC,Spin: 200% ATK and Burn to the target and enemies within 1 hex.,빙글 돌며 대상과 주변 1칸 적에게 공격력의 200% 피해와 화상.,くるりと回り、対象と周囲1マスの敵に攻撃力の200%のダメージと火傷。,旋转一圈，对目标及周围1格内的敌人造成200%攻击力的伤害并施加灼烧。,旋轉一圈，對目標及周圍1格內的敵人造成200%攻擊力的傷害並施加灼燒。
+UNIT_crucible,Crucible,도가니,るつぼ,坩埚,坩堝
+UNIT_crucible_SKILL,Molten Gold Pour,녹인 금 붓기,溶けた金そそぎ,倾倒熔金,傾倒熔金
+UNIT_crucible_SKILL_DESC,Pour molten gold: 345 magic damage within 2 hexes of the target and Slow for 2s.,녹인 금을 부어 대상 주변 2칸에 345 마법 피해와 2초 둔화.,溶けた金を注ぎ、対象の周囲2マスに345の魔法ダメージと2秒間のスロー。,倾倒熔金，对目标周围2格造成345点魔法伤害并减速2秒。,傾倒熔金，對目標周圍2格造成345點魔法傷害並減速2秒。
+UNIT_forge_master,Forgemaster Sala,화로장 살라,炉長サラ,炉长萨拉,爐長薩拉
+UNIT_forge_master_SKILL,Minting Hammer,조폐 망치,造幣ハンマー,铸币锤,鑄幣鎚
+UNIT_forge_master_SKILL_DESC,"Deal 500% ATK and stun for 1.5s. If this knocks out the target, mint 1 chip.",공격력의 500% 피해와 1.5초 기절. 이 스킬로 쓰러뜨리면 칩 1개를 찍어 내 획득.,攻撃力の500%のダメージと1.5秒スタン。このスキルで倒すと、チップを1枚打ち出して獲得。,造成500%攻击力的伤害并眩晕1.5秒。若以此技能击倒目标，铸造并获得1枚筹码。,造成500%攻擊力的傷害並暈眩1.5秒。若以此技能擊倒目標，鑄造並獲得1枚籌碼。

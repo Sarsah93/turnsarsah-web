@@ -7,6 +7,8 @@ const TICK := 0.05
 const MAX_TIME := 32.0
 # 밸런스 실험용 스위치 (게임에서는 기본값)
 static var time_limit := MAX_TIME
+const TEMPER_TIME := 4.0 # 용암 '단조' 지속 시간
+const BELLOWS_SPLASH := 0.6 # 풀무 두꺼비: 곁의 아군은 자기 회복량의 이만큼
 static var tiebreak := "hp" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
 const MOVE_TIME := 0.45
 
@@ -79,6 +81,8 @@ class Fighter:
 	var total_taken := 0.0
 	var execute_bonus := 0.0
 	var reborn := false        # 하나: 이번 판에 이미 다시 일어났나
+	var temper := 0.0          # 용암 '단조': 처음 체력 절반 아래가 되면 이만큼 방어력·공격 속도가 오른다
+	var tempered := false      # 이번 판에 단조가 이미 터졌나
 
 	func has_status(k: String) -> bool:
 		for s in statuses:
@@ -285,6 +289,7 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.poison_power = TV.desert.power[lv.call("desert")] * xm if sector == "desert" else 0.01
 		f.echo_chance = minf(1.0, TV.cave.chance[lv.call("cave")] * xm) if sector == "cave" else 0.0
 		f.slow_on_hit = minf(0.7, TV.swamp.slow[lv.call("swamp")] * xm) if sector == "swamp" else 0.0
+		f.temper = TV.lava.temper[lv.call("lava")] * xm if sector == "lava" else 0.0
 		f.regen_pct = regen
 		f.dodge = 0.12 if "oneness" in aug else 0.0
 		f.dmg_taken = 0.88 if "gear" in aug else 1.0
@@ -343,6 +348,8 @@ static func current_as(f: Fighter) -> float:
 	if slow: v *= 1.0 - slow.power
 	var rally := f.get_status("rally")
 	if rally: v *= 1.0 + rally.power
+	var tmp := f.get_status("temper")
+	if tmp: v *= 1.0 + tmp.power
 	if f.berserk: v *= 2.0
 	return maxf(0.2, v)
 
@@ -359,7 +366,8 @@ func deal_damage(src: Fighter, dst: Fighter, raw: float, magic: bool, crit := fa
 		return 0.0
 	var amt := raw
 	if not dot:
-		amt *= 100.0 / (100.0 + maxf(0.0, dst.mr if magic else dst.armor))
+		var tmp := dst.get_status("temper")
+		amt *= 100.0 / (100.0 + maxf(0.0, dst.mr if magic else dst.armor) * (1.0 + (tmp.power if tmp else 0.0)))
 	amt *= dst.dmg_taken
 	if src:
 		amt *= src.dmg_dealt
@@ -382,6 +390,10 @@ func deal_damage(src: Fighter, dst: Fighter, raw: float, magic: bool, crit := fa
 	_ev("dmg", {"dst": dst.id, "amount": roundi(amt), "crit": crit, "magic": magic, "dot": dot})
 	if dst.hp <= 0.0:
 		_kill(dst, src)
+	elif dst.temper > 0.0 and not dst.tempered and dst.hp < dst.max_hp * 0.5: # 용암 '단조': 두드릴수록 단단해진다
+		dst.tempered = true
+		add_status(dst, "temper", TEMPER_TIME, dst.temper)
+		_ev("temper", {"dst": dst.id})
 	return amt
 
 func heal(f: Fighter, amount: float, silent := false) -> void:
@@ -570,6 +582,7 @@ func _cast(f: Fighter) -> void:
 			f.target = far.id
 			deal_damage(f, far, val.call(power), is_magic)
 			if status == "stun": add_status(far, "stun", duration)
+			elif status != "" and far.alive: apply_status.call(far)
 		"ambush": # 쉬쉬: 눈 속에 숨었다가(잠깐 무적) 체력이 가장 낮은 적 뒤에서 한 번에
 			var es := enemies_of(f)
 			if es.is_empty(): return
@@ -603,6 +616,22 @@ func _cast(f: Fighter) -> void:
 					a.shield += amt * 0.4
 					a.shield_t = maxf(a.shield_t, duration)
 					_ev("ward", {"src": f.id, "dst": a.id})
+		"bellows": # 풀무 두꺼비: 따뜻한 바람으로 자기와 곁의 아군 회복
+			var amt: float = f.max_hp * power * (0.8 + 0.2 * sp) * f.ap
+			heal(f, amt)
+			for a in allies_of(f):
+				if a != f and Hex.dist(a.cell, f.cell) <= maxi(1, radius):
+					heal(a, a.max_hp * power * BELLOWS_SPLASH * (0.8 + 0.2 * sp) * f.ap)
+					_ev("warm", {"src": f.id, "dst": a.id})
+		"mint": # 화로장 살라: 조폐 망치 — 세게 내려치고 기절, 이 한 방으로 쓰러뜨리면 칩 하나를 찍어 낸다
+			if target == null: return
+			deal_damage(f, target, val.call(power), is_magic)
+			if target.alive:
+				add_status(target, "stun", duration)
+			else:
+				gold_team[f.team] += 1
+				gold_earned = gold_team[0]
+				_ev("gold", {"src": f.id, "mint": true})
 		"fold": # 이레: 가장 다친 아군을 카드처럼 접어 잠깐 지키고 조금 회복
 			var allies := allies_of(f)
 			allies.sort_custom(func(x, y): return x.hp / x.max_hp < y.hp / y.max_hp or (x.hp / x.max_hp == y.hp / y.max_hp and x.id < y.id))

@@ -3,7 +3,7 @@ class_name Synergy
 extends RefCounted
 
 const THRESHOLDS := [2, 4, 6]
-const TRAIT_IDS := ["S", "H", "D", "C", "meadow", "desert", "forest", "cave", "swamp"]
+const TRAIT_IDS := ["S", "H", "D", "C", "meadow", "desert", "forest", "cave", "swamp", "lava"]
 
 ## placed: Array[{unit:{uid,def,star,items}, hex:Vector2i}]
 ## → Array[{id, count, level, next}] (count>0, 레벨·개수 내림차순)

@@ -652,6 +652,20 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 		"gold":
 			var f := c.by_id(ev.src)
 			if f and overlay: overlay.floater("+1🪙", _fpos(f, 1.5), Color("#ffd35c"), 24)
+			if f and ev.get("mint", false): # 화로장 살라: 쓰러뜨린 자리에서 칩을 찍어 냄
+				Audio.sfx("sk_gold")
+				fx.burst(_fpos(f, 1.0), ["#ffd35c", "#ffe9a0"], 8, 1.2, 2.4, 6.0, 0.09, 1.0, "coin")
+				if overlay: overlay.floater(tr("FX_MINT"), _fpos(f, 2.0), Color("#ffd35c"), 22)
+		"temper": # 용암 '단조': 체력 절반 아래에서 벌겋게 달아올라 단단해진다
+			var f := c.by_id(ev.dst)
+			if f:
+				Audio.sfx("sk_hammer", 0.9, -3.0, 60)
+				fx.ring(_fpos(f, 0.2), 0.8, "#ff6a3a")
+				fx.burst(_fpos(f, 0.6), ["#ffb347", "#ff6a3a", "#fff3c4"], 10, 1.6, 1.6, 5.0, 0.04, 0.7, "ball")
+				if overlay: overlay.floater(tr("FX_TEMPER"), _fpos(f, 1.6), Color("#ff8a3d"), 22)
+		"warm": # 풀무 두꺼비가 데워 준 아군
+			var f := c.by_id(ev.dst)
+			if f: fx.sparkles(_fpos(f, 0.4), "#ffb347", 5, 0.3, 0.7, 0.8)
 
 # ───────────────────────── 프레임 ─────────────────────────
 func _process(dt: float) -> void:

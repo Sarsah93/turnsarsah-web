@@ -35,8 +35,11 @@ func _p(kind: String, col: String, pos: Vector3, scale, o := {}) -> void:
 	d.merge(o)
 	b.part(_root, kind, col, d)
 
-## 팔레트 고르기: [A, B]
+## 팔레트 고르기: [A, B]. B(흑요석)는 게임 조명에서 새까맣게 뭉개지지 않게 한 톤 밝혀 쓴다
+const B_LIFT := 0.3
 func c(pair: Array) -> String:
+	if v == 1:
+		return Color(pair[1]).lightened(B_LIFT).to_html(false)
 	return pair[v]
 
 ## 동글동글 까만 눈 + 흰 반짝이
@@ -262,28 +265,43 @@ func _fox() -> float:
 	flame(Vector3(0.06, 0.7, -0.36), 0.12)
 	return 0.9
 
-# ───────── ♣Q 도가니 (녹인 금을 품은 작은 솥) ─────────
+# ───────── ♣Q 도가니 (녹인 금을 품은 동그란 작은 솥, 세 발로 선다) ─────────
 func _crucible() -> float:
-	var pot := c(["#a8664a", "#6e6a7c"])
-	_p("cyl:18", pot, Vector3(0, 0.27, 0), Vector3(0.24, 0.25, 0.24))
-	_p("sphere:18", pot, Vector3(0, 0.07, 0), Vector3(0.24, 0.08, 0.24))
-	_p("torus", pot, Vector3(0, 0.51, 0), Vector3(0.25, 0.12, 0.25))
-	# 녹은 금 + 넘친 한 방울
-	_p("cyl:18", "#ffc94d", Vector3(0, 0.5, 0), Vector3(0.21, 0.02, 0.21), {"outline": false, "emissive": true})
-	_p("sphere:8", GLOW2, Vector3(0.06, 0.52, 0.04), 0.05, {"outline": false, "emissive": true})
-	_p("capsule", "#ffc94d", Vector3(0.17, 0.42, 0.15), Vector3(0.025, 0.05, 0.025), {"outline": false, "emissive": true})
-	# 손잡이 = 귀
+	var pot := c(["#b8704e", "#6e6a7c"])
+	var lip := c(["#8a4e36", "#4e4a5c"])
+	var y0 := 0.08
+	# 둥근 솥 몸 + 목 + 두툼한 테두리
+	_p("sphere:22", pot, Vector3(0, y0 + 0.25, 0), Vector3(0.27, 0.25, 0.26))
+	_p("cyl:20", pot, Vector3(0, y0 + 0.45, 0), Vector3(0.22, 0.05, 0.21))
+	_p("torus", lip, Vector3(0, y0 + 0.5, 0), Vector3(0.235, 0.225, 0.4), {"rot": Vector3(PI / 2, 0, 0)})
+	# 녹은 금 + 보글보글 + 테두리에 맺힌 한 방울
+	_p("sphere:16", "#ffc94d", Vector3(0, y0 + 0.51, 0), Vector3(0.2, 0.085, 0.19), {"outline": false, "emissive": true})
+	_p("sphere:8", GLOW2, Vector3(0.06, y0 + 0.585, 0.06), 0.035, {"outline": false, "emissive": true})
+	_p("sphere:8", GLOW2, Vector3(-0.07, y0 + 0.58, 0.04), 0.026, {"outline": false, "emissive": true})
+	_p("capsule", "#ffc94d", Vector3(0.13, y0 + 0.455, 0.175), Vector3(0.022, 0.045, 0.022), {"outline": false, "emissive": true})
+	# 금에 꽂힌 국자
+	_p("cyl:8", "#7d8296", Vector3(-0.12, y0 + 0.62, -0.03), Vector3(0.016, 0.13, 0.016), {"rot": Vector3(0, 0, 0.45)})
+	_p("sphere:8", "#7d8296", Vector3(-0.18, y0 + 0.74, -0.03), 0.03)
+	# 손잡이 = 동그란 귀
 	for sx in [-1.0, 1.0]:
-		_p("torus", pot, Vector3(sx * 0.27, 0.36, 0), Vector3(0.1, 0.09, 0.1), {"rot": Vector3(0, 0, PI / 2)})
-		eye(Vector3(sx * 0.08, 0.32, 0.235), 0.036)
-		_p("sphere:10", pot, Vector3(sx * 0.1, 0.02, 0.06), Vector3(0.06, 0.035, 0.08))
-	blush(0.25, 0.15, 0.22, 0.04)
-	_p("torus", "#5a2a3a", Vector3(0, 0.24, 0.245), Vector3(0.04, 0.018, 0.018), {"rot": Vector3(PI / 2, 0, 0), "outline": false})
-	coin(Vector3(0, 0.15, 0.235), 0.05, "C")
+		_p("torus", lip, Vector3(sx * 0.29, y0 + 0.4, 0), Vector3(0.075, 0.075, 0.55), {"rot": Vector3(0, 0, sx * 0.35)})
+	# 얼굴
+	for sx in [-1.0, 1.0]:
+		eye(Vector3(sx * 0.095, y0 + 0.29, 0.243), 0.036)
+	blush(y0 + 0.23, 0.16, 0.225, 0.042)
+	_p("sphere:8", "#5a2a3a", Vector3(0, y0 + 0.215, 0.255), Vector3(0.028, 0.022, 0.012), {"outline": false})
+	# 불씨 금 + ♣ 칩
+	crack([Vector3(-0.25, y0 + 0.34, 0.06), Vector3(-0.22, y0 + 0.27, 0.12), Vector3(-0.24, y0 + 0.2, 0.08)])
+	coin(Vector3(0, y0 + 0.1, 0.22), 0.05, "C", Vector3(PI / 2 + 0.5, 0, 0))
+	# 세 발
+	for ang in [PI * 0.25, PI * 0.75, PI * 1.5]:
+		var q := Vector3(cos(ang) * 0.14, 0.04, sin(ang) * 0.14)
+		_p("cyl:8", lip, q + Vector3(0, 0.03, 0), Vector3(0.035, 0.05, 0.035))
+		_p("sphere:8", lip, q, Vector3(0.05, 0.03, 0.06))
 	# 둥둥 떠오르는 금 불씨
-	for q in [Vector3(-0.1, 0.62, 0.02), Vector3(0.08, 0.7, -0.04), Vector3(0.0, 0.78, 0.05)]:
+	for q in [Vector3(0.1, y0 + 0.66, 0.02), Vector3(0.02, y0 + 0.76, 0.06), Vector3(0.14, y0 + 0.84, -0.02)]:
 		_p("sphere:6", GLOW, q, 0.02, {"outline": false, "emissive": true})
-	return 0.72
+	return 0.8
 
 # ───────── ♦A 화로장 살라 (불도마뱀 대장장이, 진영 우두머리) ─────────
 func _master() -> float:

@@ -86,7 +86,7 @@ static func voice_pitch(def_id: String) -> float:
 		return 1.2
 	var d: Dictionary = Defs.unit(def_id)
 	var body: String = d.model.get("body", "bean")
-	var base: float = {"blob": 1.45, "bird": 1.4, "bot": 1.3, "spider": 1.25, "bean": 1.2, "serpent": 1.05, "quad": 1.0, "golem": 0.78, "legend": 1.35}.get(body, 1.15)
+	var base: float = {"blob": 1.45, "bird": 1.4, "bot": 1.3, "spider": 1.25, "bean": 1.2, "serpent": 1.05, "quad": 1.0, "golem": 0.78, "legend": 1.35, "lava": 1.15}.get(body, 1.15)
 	var h := float(hash(def_id) % 1000) / 1000.0
 	return base * (0.92 + h * 0.16) / pow(float(d.model.get("scale", 1.0)), 0.6)
 

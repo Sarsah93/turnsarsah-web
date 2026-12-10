@@ -5,7 +5,7 @@ extends Control
 
 const TABS := [["unit", "📖", "CODEX_TAB_UNITS"], ["tale", "📜", "CODEX_TAB_TALES"], ["trait", "🃏", "CODEX_TAB_TRAITS"], ["item", "🎒", "CODEX_TAB_ITEMS"],
 	["boss", "👑", "CODEX_TAB_BOSSES"], ["stats", "📊", "CODEX_TAB_STATS"]]
-const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "joker": "🃏", "legend": "✦"}
+const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "lava": "🔥", "joker": "🃏", "legend": "✦"}
 const LOCKED := Color(0.23, 0.18, 0.32)
 
 var _tab := "unit"
@@ -147,7 +147,7 @@ func _units(body: HBoxContainer) -> void:
 	head.add_child(_wrap(tr("CODEX_UNITS_HINT"), 14 if c else 16, Style.INK_SOFT))
 	head.add_child(_count_chip(Records.seen_count("unit"), Defs.all_units.size()))
 	left.add_child(head)
-	var lands: Array = Defs.SECTORS.duplicate()
+	var lands: Array = Defs.lands().duplicate()
 	if Defs.season2:
 		lands.append("legend")
 	lands.append("joker")
@@ -293,7 +293,7 @@ func _land_defs(land: String) -> Array:
 func _tales(body: HBoxContainer) -> void:
 	var c := _c()
 	var lands: Array = ["world"]
-	lands.append_array(Defs.SECTORS)
+	lands.append_array(Defs.lands())
 	if Defs.season2:
 		lands.append("legend")
 	lands.append("joker")

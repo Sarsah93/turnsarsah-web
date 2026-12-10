@@ -1,5 +1,5 @@
 # 개발용: 스킬 연출 시안 비교 영상 — 한 유닛의 시안 A/B/C 를 나란히 크게, 차례로 시전(소리 포함) → 다음 유닛.
-# 실행: --sector=meadow|desert|forest|cave|swamp  /  --sector=skins (기본 vs 스킨 입은 모습)
+# 실행: --sector=meadow|desert|forest|cave|swamp|legend|lava  /  --sector=skins (기본 vs 스킨 입은 모습)
 #       --units=goblin,troll (원하는 유닛만)
 #       --picked (확정된 시안만, 한 화면에 세 유닛씩 / --sector=all 이면 전 지역)
 # 녹화: --write-movie out.avi --fixed-fps 30 (끝나면 저절로 종료)
@@ -50,6 +50,8 @@ func _ready() -> void:
 	else:
 		if sector == "legend": # 시즌 2: 전설 4마리 + 이레
 			Defs.set_season2(true)
+		if sector == "lava": # 시즌 3: 용암 지대
+			Defs.set_season3(true)
 		var defs: Array = Defs.units.filter(func(d): return d.sector == sector or sector == "all").map(func(d): return d.id)
 		if sector == "legend":
 			defs.append(Defs.IRRY_ID)

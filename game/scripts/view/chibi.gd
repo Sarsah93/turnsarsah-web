@@ -836,6 +836,10 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			height = LegendModels.sculpt(self, body, str(spec.get("sculpt", "irry")))
 			head_r = 0.25
 			finished = true
+		"lava": # 시즌 3 용암 지대: 전용 조형 (lava_models.gd), pal 0 = 불씨 / 1 = 흑요석
+			height = LavaModels.sculpt(self, body, str(spec.get("sculpt", "ember_newt")), int(spec.get("pal", 1)))
+			head_r = 0.25
+			finished = true
 		"bot":
 			var torso := part(body, "capsule", spec.skin, {"pos": Vector3(0, 0.55, 0), "scale": Vector3(0.3, 0.16, 0.27)})
 			part(torso, "box", "#2a2340", {"pos": Vector3(0, 0.35, 0.78), "scale": Vector3(1.2, 1.1, 0.3), "outline": false})
