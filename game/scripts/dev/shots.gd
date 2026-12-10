@@ -368,6 +368,20 @@ static func apply(id: String, main: Node) -> void:
 			else:
 				main.codex._sel = "irry"
 				main.codex.open("unit")
+		"73", "74": # 시즌 3: 도감 이야기 '용암 지대'(살라 ★3 해금) / 도감 유닛 탭에서 도가니 보기
+			Defs.set_season3(true)
+			fake_records()
+			for d in Defs.units.filter(func(u): return u.sector == "lava"):
+				Records.see("unit", d.id)
+			Records.see("star3", "forge_master")
+			Game.set_screen("title")
+			await main.get_tree().process_frame
+			if id == "73":
+				main.codex._land = "lava"
+				main.codex.open("tale")
+			else:
+				main.codex._sel = "crucible"
+				main.codex.open("unit")
 		"67", "68", "70": # 시즌 2 전투: 이레 + 전설 넷 (67 시작 직후 '어디서 봤더라?' / 68 스킬이 오가는 중 / 70 처음부터 실시간 — 녹화용)
 			Defs.set_season2(true)
 			base_state(4, 2)
