@@ -165,8 +165,9 @@ func _map() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 14 if c else 18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var modes := [["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
-		["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, true],
+	# 원정을 맨 앞에: 처음 하는 사람이 튜토리얼과 함께 가장 먼저 만나도록
+	var modes := [["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, true],
+		["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
 		["MODE_ONLINE", "MODE_ONLINE_DESC", "🌐", Style.GREEN, true]]
 	for m in modes:
 		var b := Button.new()

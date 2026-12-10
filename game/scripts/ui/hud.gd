@@ -266,7 +266,9 @@ var _trait_rows_cap := 99
 
 ## 상점 내용(레벨 버튼·골드·연승)이 정해 둔 높이보다 크면 화면 밖으로 밀려나지 않게 위로 키운다
 func _fit_shop_height() -> void:
-	var need := shop.get_combined_minimum_size().y
+	if Game.is_puzzle(): # 퍼즐 막대는 높이가 정해져 있음 (줄바꿈 힌트가 높이를 부풀리지 않게)
+		return
+	var need := minf(shop.get_combined_minimum_size().y, size.y * 0.42)
 	if need <= shop_h + 0.5:
 		return
 	shop_h = need
@@ -847,6 +849,8 @@ func _build_puzzle_bar() -> void:
 	var hint := Style.label("💡 " + tr("STG_" + Game.story.id + "_HINT"), 15 if compact else 19, Style.INK)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	# 줄바꿈 글은 폭이 정해지기 전 최소 높이가 한 글자 폭 기준으로 잡혀 상점이 화면만큼 커짐 → 폭을 미리 줌
+	hint.custom_minimum_size.x = 320 if compact else 520
 	mid.add_child(hint)
 	mid.custom_minimum_size.y = 90 if compact else 120
 	h.add_child(mid)
