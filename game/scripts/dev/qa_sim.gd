@@ -32,6 +32,16 @@ func _rand_unit(rng: Rng, level: int) -> String:
 	var cost := _rand_cost(rng, level)
 	return _pick(rng, Defs.units.filter(func(d): return d.cost == cost))
 
+## 진영·문양 안에서도 상점 확률대로 코스트를 뽑는다(무작위 배치와 같은 코스트 분포)
+func _pick_in(rng: Rng, level: int, pool: Array, used: Dictionary) -> String:
+	for tries in 30:
+		var c := _rand_cost(rng, level)
+		var sub: Array = pool.filter(func(d): return d.cost == c and not used.has(d.id))
+		if not sub.is_empty():
+			return _pick(rng, sub)
+	var rest: Array = pool.filter(func(d): return not used.has(d.id))
+	return _pick(rng, rest if not rest.is_empty() else pool)
+
 func _board(units: Array, level: int) -> Array:
 	var p := {"board": [], "bench": units, "level": level, "items": [], "favor_suit": "", "favor_sector": ""}
 	Game._bot_arrange(p)
@@ -52,26 +62,22 @@ func _comps(rng: Rng, level: int) -> Dictionary:
 		s[k][1] = 2
 	out["S"] = s
 	var sec: String = SECTORS[rng.randi_below(SECTORS.size())]
-	var pool_sec: Array = Defs.units.filter(func(d): return d.sector == sec and d.cost <= 4)
+	var pool_sec: Array = Defs.units.filter(func(d): return d.sector == sec)
 	var f: Array = []
 	var used := {}
 	while f.size() < 6:
-		var id := _pick(rng, pool_sec)
-		if used.has(id) and used.size() < pool_sec.size():
-			continue
+		var id := _pick_in(rng, level, pool_sec, used)
 		used[id] = true
 		f.append([id, 1])
 	while f.size() < level:
 		f.append([_rand_unit(rng, level), 1])
 	out["F"] = f
 	var suit: String = SUITS[rng.randi_below(SUITS.size())]
-	var pool_suit: Array = Defs.units.filter(func(d): return d.suit == suit and d.cost <= 4)
+	var pool_suit: Array = Defs.units.filter(func(d): return d.suit == suit)
 	var h: Array = []
 	used = {}
 	while h.size() < 5:
-		var id := _pick(rng, pool_suit)
-		if used.has(id) and used.size() < pool_suit.size():
-			continue
+		var id := _pick_in(rng, level, pool_suit, used)
 		used[id] = true
 		h.append([id, 1])
 	while h.size() < level:
@@ -83,8 +89,8 @@ func _reset() -> void:
 	Combat.X_SECTOR_MULT = 1.0
 	Combat.X_SECTOR_STAT = [0.0, 0.0, 0.0, 0.0]
 	Combat.X_HAND_MULT = 1.0
-	Combat.X_HAND_TEAM = 0.0
-	Combat.MOVE_MODE = 0
+	Combat.X_HAND_TEAM = -1.0
+	Combat.MOVE_MODE = 1
 	Combat.X_RANGE = {}
 	Defs.STAR_MULT = {1: 1.0, 2: 1.65, 3: 2.7, 4: 4.3}
 
@@ -102,11 +108,11 @@ func _apply(p: Dictionary) -> void:
 	Combat.X_SECTOR_MULT = p.get("sector_mult", 1.0)
 	Combat.X_SECTOR_STAT = p.get("sector_stat", [0.0, 0.0, 0.0, 0.0])
 	Combat.X_HAND_MULT = p.get("hand_mult", 1.0)
-	Combat.X_HAND_TEAM = p.get("hand_team", 0.0)
+	Combat.X_HAND_TEAM = p.get("hand_team", -1.0)
 	if p.has("star"):
 		var v: Array = p.star
 		Defs.STAR_MULT = {1: v[0], 2: v[1], 3: v[2], 4: v[3]}
-	Combat.MOVE_MODE = p.get("move", 0)
+	Combat.MOVE_MODE = p.get("move", 1)
 	Combat.X_RANGE = p.get("range", {})
 
 func _levers(n: int, level: int) -> void:
@@ -165,6 +171,154 @@ func _moves(n: int, level: int) -> void:
 				draws += 1
 		print("MOVE %-14s idle/unit=%.2fs  fight=%.1fs  timeout=%.1f%%" % [mk, idle / units, tl / n, 100.0 * draws / n])
 
+## 요소별 영향도: 같은 배치끼리 한쪽만 그 요소를 끈 채 싸움 (자리 바꿔 2판) → 켠 쪽 승률. 50% = 영향 없음
+const FACTORS := ["hand", "faction", "suit", "items", "skill"]
+
+func _with_items(rng: Rng, units: Array, k: int) -> void:
+	for j in k:
+		var u: Dictionary = units[rng.randi_below(units.size())]
+		if u.items.size() < 3:
+			u.items.append(Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+
+func _off(board: Array, factor: String) -> Dictionary:
+	match factor:
+		"hand": return {"placed": board, "x_no_hand": true}
+		"faction": return {"placed": board, "trait_mask": SECTORS}
+		"suit": return {"placed": board, "trait_mask": SUITS}
+		"skill": return {"placed": board, "x_no_skill": true}
+		"items":
+			var b2: Array = []
+			for p in board:
+				var q: Dictionary = p.duplicate(true)
+				q.unit.items = []
+				b2.append(q)
+			return {"placed": b2}
+	return {"placed": board}
+
+func _impact_board(rng: Rng, level: int, kind: String) -> Array:
+	var ids: Array = []
+	match kind:
+		"F": # 같은 진영 4 + 나머지 무작위
+			var sec: String = SECTORS[rng.randi_below(SECTORS.size())]
+			var pool: Array = Defs.units.filter(func(d): return d.sector == sec)
+			var used := {}
+			for k in 4:
+				var id := _pick_in(rng, level, pool, used)
+				used[id] = true
+				ids.append(id)
+		"S": # 같은 문양 4
+			var su: String = SUITS[rng.randi_below(SUITS.size())]
+			var pool: Array = Defs.units.filter(func(d): return d.suit == su)
+			var used := {}
+			for k in 4:
+				var id := _pick_in(rng, level, pool, used)
+				used[id] = true
+				ids.append(id)
+	while ids.size() < level:
+		ids.append(_rand_unit(rng, level))
+	var units: Array = ids.map(func(id): return _u(id, 2 if rng.next() < 0.4 else 1))
+	_with_items(rng, units, 4)
+	return _board(units, level)
+
+func _impact(n: int, level: int) -> void:
+	for kind in ["R", "F", "S"]:
+		var line := "IMPACT %s" % kind
+		for fac in FACTORS:
+			seed(1234)
+			var rng := Rng.new(31337)
+			var w := 0.0
+			for i in n:
+				var board := _impact_board(rng, level, kind)
+				var on := {"placed": board}
+				var off := _off(board, fac)
+				var c1 := Combat.create(on, off, 7000 + i)
+				c1.run_to_end()
+				var c2 := Combat.create(off, on, 7000 + i)
+				c2.run_to_end()
+				w += (1.0 if c1.winner == 0 else (0.5 if c1.winner == -1 else 0.0)) + (1.0 if c2.winner == 1 else (0.5 if c2.winner == -1 else 0.0))
+			line += "  %s=%.1f" % [fac, 100.0 * w / (2 * n)]
+		print(line)
+
+## 요소 가치 환산: 끈 쪽 체력·공격력·스킬 위력을 몇 % 올려야 5:5가 되는지 (선형 보간)
+const EQ_KIND := {"hand": "R", "faction": "F", "suit": "S", "items": "R"}
+const EQ_POW := [1.0, 1.08, 1.16, 1.25, 1.35, 1.5, 1.7]
+
+func _equiv(n: int, level: int) -> void:
+	var line := "EQUIV"
+	for fac in EQ_KIND:
+		var prev_w := -1.0
+		var res := -1.0
+		for pi in EQ_POW.size():
+			var pw: float = EQ_POW[pi]
+			seed(1234)
+			var rng := Rng.new(31337)
+			var w := 0.0
+			for i in n:
+				var board := _impact_board(rng, level, EQ_KIND[fac])
+				var on := {"placed": board}
+				var off := _off(board, fac)
+				off["power"] = pw
+				var c1 := Combat.create(on, off, 7000 + i)
+				c1.run_to_end()
+				var c2 := Combat.create(off, on, 7000 + i)
+				c2.run_to_end()
+				w += (1.0 if c1.winner == 0 else (0.5 if c1.winner == -1 else 0.0)) + (1.0 if c2.winner == 1 else (0.5 if c2.winner == -1 else 0.0))
+			w /= 2.0 * n
+			if w <= 0.5:
+				if pi == 0:
+					res = 0.0
+				else:
+					var p0: float = EQ_POW[pi - 1]
+					res = p0 + (pw - p0) * (prev_w - 0.5) / maxf(0.0001, prev_w - w) - 1.0
+				break
+			prev_w = w
+		line += "  %s=%s" % [fac, ("+%d%%" % roundi(res * 100.0)) if res >= 0.0 else ">70%"]
+	print(line)
+
+## 사거리 시안별 역할 균형: 역할 하나를 3명 넣은 배치 vs 무작위 배치 승률 (50% 근처일수록 고름)
+const ROLES := ["tank", "fighter", "assassin", "ranged", "caster"]
+const RANGE_SETS := {
+	"now_P1": {"move": 1},
+	"R_A": {"move": 1, "range": {"tank": 1, "fighter": 1, "assassin": 1, "ranged": 4, "caster": 4, "big": 2}},
+	"R_B": {"move": 1, "range": {"tank": 2, "fighter": 1, "assassin": 1, "ranged": 3, "caster": 3}},
+	"R_C": {"move": 1, "range": {"tank": 1, "fighter": 2, "assassin": 1, "ranged": 4, "caster": 3, "big": 2}},
+}
+
+func _roles(n: int, level: int) -> void:
+	for rk in RANGE_SETS:
+		_apply(RANGE_SETS[rk])
+		var line := "ROLES %-7s" % rk
+		var sq := 0.0
+		var tl := 0.0
+		var to := 0
+		for role in ROLES:
+			var rng := Rng.new(555)
+			var pool: Array = Defs.units.filter(func(d): return d.role == role and d.cost <= 4)
+			var w := 0.0
+			for i in n:
+				var ids: Array = []
+				for k in 3:
+					ids.append(_pick(rng, pool))
+				while ids.size() < level:
+					ids.append(_rand_unit(rng, level))
+				var other: Array = []
+				for k in level:
+					other.append(_rand_unit(rng, level))
+				var A := _board(ids.map(func(id): return _u(id, 1)), level)
+				var B := _board(other.map(func(id): return _u(id, 1)), level)
+				for side in 2:
+					var c := Combat.create({"placed": A if side == 0 else B}, {"placed": B if side == 0 else A}, 3000 + i)
+					c.run_to_end()
+					tl += c.time
+					if c.judged or c.winner == -1: to += 1
+					if c.winner == side: w += 1.0
+					elif c.winner == -1: w += 0.5
+			var pct := 100.0 * w / (2 * n)
+			sq += (pct - 50.0) * (pct - 50.0)
+			line += "  %s=%.1f" % [role, pct]
+		line += "  | spread=%.1f  fight=%.1fs  timeout=%.1f%%" % [sqrt(sq / ROLES.size()), tl / (2 * n * ROLES.size()), 100.0 * to / (2 * n * ROLES.size())]
+		print(line)
+
 func _ready() -> void:
 	var n := int(_arg("n", "300"))
 	var level := int(_arg("level", "7"))
@@ -173,5 +327,15 @@ func _ready() -> void:
 		_levers(n, level)
 	if what in ["all", "move"]:
 		_moves(n, level)
+	if what in ["impact"]:
+		_apply(PACKS.get(_arg("pack", "now"), {}))
+		Combat.MOVE_MODE = int(_arg("move", "1"))
+		_impact(n, level)
+	if what in ["roles"]:
+		_roles(n, level)
+	if what in ["equiv"]:
+		_apply(PACKS.get(_arg("pack", "now"), {}))
+		Combat.MOVE_MODE = int(_arg("move", "1"))
+		_equiv(n, level)
 	_reset()
 	get_tree().quit()

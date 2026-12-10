@@ -46,10 +46,10 @@ var COST_MULT := [1.0, 1.0, 1.25, 1.55, 1.95, 2.2]
 var SPELL_COST_MULT := [1.0, 1.0, 1.15, 1.35, 1.6, 1.75] # 고정 수치 스킬(마법)의 코스트 배율
 const ROLE_BASE := {
 	"tank": {"hp": 720, "ad": 48, "as": 0.6, "range": 1, "armor": 40, "mr": 40, "mana": 90, "start_mana": 30},
-	"fighter": {"hp": 620, "ad": 58, "as": 0.7, "range": 1, "armor": 30, "mr": 25, "mana": 70, "start_mana": 20},
+	"fighter": {"hp": 620, "ad": 58, "as": 0.7, "range": 2, "armor": 30, "mr": 25, "mana": 70, "start_mana": 20},
 	"assassin": {"hp": 520, "ad": 66, "as": 0.8, "range": 1, "armor": 20, "mr": 20, "mana": 60, "start_mana": 10},
 	"ranged": {"hp": 470, "ad": 56, "as": 0.75, "range": 4, "armor": 15, "mr": 15, "mana": 60, "start_mana": 0},
-	"caster": {"hp": 470, "ad": 40, "as": 0.65, "range": 4, "armor": 15, "mr": 20, "mana": 50, "start_mana": 20},
+	"caster": {"hp": 470, "ad": 40, "as": 0.65, "range": 3, "armor": 15, "mr": 20, "mana": 50, "start_mana": 20},
 }
 
 static func cost_by_rank(r: int) -> int:
@@ -186,9 +186,11 @@ func rebuild_units() -> void:
 		var model: Dictionary = (raw[6] as Dictionary).duplicate()
 		if not model.has("scale"):
 			model["scale"] = 0.92 + cost * 0.06
+		# 사거리 등급: 근접 1(탱커·암살자) / 중거리 2(전사, 4코스트 이상 큰 탱커) / 원거리 3(마법사)·4(원거리)
+		var rng_: int = 2 if role == "tank" and cost >= 4 else b.range
 		var d := {
 			"id": raw[0], "sector": raw[1], "suit": raw[2], "rank": rank, "cost": cost, "role": role,
-			"hp": roundf(b.hp * m), "ad": roundf(b.ad * m), "as": b["as"], "range": b.range,
+			"hp": roundf(b.hp * m), "ad": roundf(b.ad * m), "as": b["as"], "range": rng_,
 			"armor": b.armor, "mr": b.mr, "mana": b.mana, "start_mana": b.start_mana,
 			"ability": raw[5], "model": model,
 		}
@@ -225,15 +227,16 @@ var TRAITS := [
 ]
 const TRAIT_THRESHOLDS := [2, 4, 6]
 const TRAIT_VALUES := {
-	"S": {"ad": [0, 0.2, 0.38, 0.65], "crit": [0, 0.1, 0.2, 0.35]},
-	"H": {"hp": [0, 200, 380, 650], "regen": [0, 0.01, 0.015, 0.025]},
-	"D": {"ap": [0, 0.2, 0.45, 0.8], "mana_regen": [0, 2, 4, 7]},
-	"C": {"def": [0, 35, 65, 95]},
-	"meadow": {"chance": [0, 0.25, 0.45, 0.75]},
-	"desert": {"chance": [0, 0.25, 0.45, 0.75], "power": [0, 0.01, 0.01, 0.017]},
-	"forest": {"lifesteal": [0, 0.22, 0.38, 0.55]},
-	"cave": {"chance": [0, 0.3, 0.5, 0.7]},
-	"swamp": {"slow": [0, 0.18, 0.3, 0.45]},
+	"S": {"ad": [0, 0.1, 0.2, 0.32], "crit": [0, 0.05, 0.1, 0.18]},
+	"H": {"hp": [0, 110, 200, 340], "regen": [0, 0.005, 0.008, 0.012]},
+	"D": {"ap": [0, 0.1, 0.22, 0.4], "mana_regen": [0, 1, 2, 3]},
+	"C": {"def": [0, 18, 32, 50]},
+	# 진영: 고유 효과 + 진영 유닛 체력·공격력 공통 보너스(stat)
+	"meadow": {"chance": [0, 0.25, 0.45, 0.75], "stat": [0, 0.06, 0.11, 0.24]},
+	"desert": {"chance": [0, 0.25, 0.45, 0.75], "power": [0, 0.01, 0.01, 0.017], "stat": [0, 0.06, 0.11, 0.24]},
+	"forest": {"lifesteal": [0, 0.22, 0.38, 0.55], "stat": [0, 0.06, 0.11, 0.24]},
+	"cave": {"chance": [0, 0.3, 0.5, 0.7], "stat": [0, 0.06, 0.11, 0.24]},
+	"swamp": {"slow": [0, 0.18, 0.3, 0.45], "stat": [0, 0.06, 0.11, 0.24]},
 }
 
 func trait_def(id: String) -> Dictionary:
@@ -244,17 +247,20 @@ func trait_def(id: String) -> Dictionary:
 
 # ───────────────────────── 족보 ─────────────────────────
 const HAND_ORDER := ["HIGH_CARD", "ONE_PAIR", "TWO_PAIR", "THREE_KIND", "STRAIGHT", "FLUSH", "FULL_HOUSE", "FOUR_KIND", "STRAIGHT_FLUSH", "ROYAL_FLUSH"]
+# 족보 = 가장 큰 힘: 높은 족보일수록 항상 더 세다(패턴 교란 증강이 확실히 이득이 되도록).
+# 족보에 든 카드는 전부, 나머지 유닛도 HAND_TEAM_SHARE 만큼 받는다.
+const HAND_TEAM_SHARE := 0.75
 const HAND_BONUS := {
-	"HIGH_CARD": {"hp": 0.0, "ad": 0.1, "as": 0.0, "start_mana": 0, "color": "#9aa5b8"},
-	"ONE_PAIR": {"hp": 0.0, "ad": 0.0, "as": 0.2, "start_mana": 0, "color": "#7ad1a8"},
-	"TWO_PAIR": {"hp": 0.0, "ad": 0.1, "as": 0.2, "start_mana": 0, "color": "#5ac8e0"},
-	"THREE_KIND": {"hp": 0.0, "ad": 0.4, "as": 0.15, "start_mana": 0, "color": "#5a9bff"},
-	"STRAIGHT": {"hp": 0.0, "ad": 0.0, "as": 0.2, "start_mana": 40, "color": "#8a7aff"},
-	"FLUSH": {"hp": 0.25, "ad": 0.25, "as": 0.0, "start_mana": 0, "color": "#c157ff"},
-	"FULL_HOUSE": {"hp": 0.35, "ad": 0.3, "as": 0.1, "start_mana": 0, "color": "#ff5fa2"},
-	"FOUR_KIND": {"hp": 0.2, "ad": 0.1, "as": 0.0, "start_mana": 20, "double_cast": true, "color": "#ff7a3d"},
-	"STRAIGHT_FLUSH": {"hp": 0.5, "ad": 0.5, "as": 0.3, "start_mana": 40, "color": "#ffb21e"},
-	"ROYAL_FLUSH": {"hp": 0.8, "ad": 0.8, "as": 0.4, "start_mana": 50, "invuln": 3.0, "color": "#ffe14d"},
+	"HIGH_CARD": {"hp": 0.14, "ad": 0.16, "as": 0.0, "start_mana": 0, "color": "#9aa5b8"},
+	"ONE_PAIR": {"hp": 0.21, "ad": 0.2, "as": 0.1, "start_mana": 0, "color": "#7ad1a8"},
+	"TWO_PAIR": {"hp": 0.25, "ad": 0.24, "as": 0.1, "start_mana": 0, "color": "#5ac8e0"},
+	"THREE_KIND": {"hp": 0.25, "ad": 0.4, "as": 0.15, "start_mana": 0, "color": "#5a9bff"},
+	"STRAIGHT": {"hp": 0.32, "ad": 0.32, "as": 0.2, "start_mana": 30, "color": "#8a7aff"},
+	"FLUSH": {"hp": 0.4, "ad": 0.4, "as": 0.05, "start_mana": 0, "color": "#c157ff"},
+	"FULL_HOUSE": {"hp": 0.5, "ad": 0.45, "as": 0.1, "start_mana": 0, "color": "#ff5fa2"},
+	"FOUR_KIND": {"hp": 0.55, "ad": 0.5, "as": 0.1, "start_mana": 20, "double_cast": true, "color": "#ff7a3d"},
+	"STRAIGHT_FLUSH": {"hp": 0.7, "ad": 0.65, "as": 0.3, "start_mana": 40, "color": "#ffb21e"},
+	"ROYAL_FLUSH": {"hp": 0.95, "ad": 0.9, "as": 0.4, "start_mana": 50, "invuln": 3.0, "color": "#ffe14d"},
 }
 
 # ───────────────────────── 증강 / 아이템 ─────────────────────────

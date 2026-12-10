@@ -14,8 +14,8 @@ const MOVE_TIME := 0.45
 static var X_SECTOR_MULT := 1.0          # 진영 효과 수치 배율 (확률·흡혈·둔화)
 static var X_SECTOR_STAT := [0.0, 0.0, 0.0, 0.0] # 진영 단계별 체력·공격력 공통 보너스 (비율)
 static var X_HAND_MULT := 1.0            # 족보 보너스 배율
-static var X_HAND_TEAM := 0.0            # 족보 보너스를 족보 밖 유닛도 이만큼 받음 (0 = 족보 카드만)
-static var MOVE_MODE := 0                # 0 지금 / 1 길찾기(막히면 돌아감) / 2 막히면 다른 적으로 + 옆걸음
+static var X_HAND_TEAM := -1.0           # 족보 밖 유닛 몫 덮어쓰기 (음수 = Defs.HAND_TEAM_SHARE)
+static var MOVE_MODE := 1                # 0 예전(가까워지는 칸만) / 1 길찾기(막히면 돌아감) / 2 막히면 다른 적으로 + 옆걸음
 static var X_RANGE := {}                 # 역할별 사거리 덮어쓰기 {"tank": 2, ...} / "big" = 큰 근접 유닛
 var idle_time := [0.0, 0.0]              # 팀별: 살아 있고 멀쩡한데 때리지도 걷지도 못한 시간 합
 
@@ -156,11 +156,9 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 	if not mask.is_empty():
 		traits = traits.filter(func(t): return not (t.id in mask))
 	var joker_suit := Synergy.joker_suit(placed)
-	var hand := Synergy.compute_hand(placed, hand_options(setup))
-	var hand_type: String = hand.type
 	var aug: Array = setup.get("augments", [])
-	if "pattern_jam" in aug and placed.size() > 0:
-		hand_type = Defs.HAND_ORDER[mini(Defs.HAND_ORDER.size() - 1, Defs.HAND_ORDER.find(hand_type) + 1)]
+	var hand := Synergy.boost_hand(Synergy.compute_hand(placed, hand_options(setup)), aug)
+	var hand_type: String = hand.type
 	var hb: Dictionary = Defs.HAND_BONUS[hand_type]
 	var opp_boss: Dictionary = setup.get("opposing_boss", {})
 	var half := 0.5 if opp_boss.get("rule", "") == "BLIND_HAND" else 1.0
@@ -211,15 +209,22 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 			start_mana += st.get("mana", 0.0)
 			crit += st.get("crit", 0.0)
 		var is_scoring: bool = scoring_set.has(p.unit.uid)
-		var hk := half * X_HAND_MULT * (1.0 if is_scoring else X_HAND_TEAM)
+		var share: float = Defs.HAND_TEAM_SHARE if X_HAND_TEAM < 0.0 else X_HAND_TEAM
+		share *= float(setup.get("npc", 1.0)) # 원정 적: 스테이지 난이도를 맞춰 둔 기준이라 새 족보 공유·진영 스탯은 일부만
+		var hk := half * X_HAND_MULT * (1.0 if is_scoring else share)
+		if setup.get("x_no_hand", false): # 밸런스 실험: 족보 끄기
+			hk = 0.0
 		if hk > 0.0:
 			hp *= 1.0 + hb.hp * hk
 			ad *= 1.0 + hb.ad * hk
 			as_ *= 1.0 + hb["as"] * hk
 			start_mana += hb.start_mana * hk
-		if d.sector in ["meadow", "desert", "forest", "cave", "swamp"] and X_SECTOR_STAT[lv.call(d.sector)] > 0.0:
-			hp *= 1.0 + X_SECTOR_STAT[lv.call(d.sector)]
-			ad *= 1.0 + X_SECTOR_STAT[lv.call(d.sector)]
+		if TV.has(d.sector):
+			var sl: int = lv.call(d.sector)
+			var sst: float = TV[d.sector].get("stat", [0, 0, 0, 0])[sl] * float(setup.get("npc", 1.0)) + X_SECTOR_STAT[sl]
+			if sst > 0.0:
+				hp *= 1.0 + sst
+				ad *= 1.0 + sst
 		if "prepper" in aug: hp += 150
 		if "sharp_cards" in aug: ad *= 1.15
 		if "biorhythm" in aug: regen += 0.015
@@ -264,6 +269,8 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.mr = mr
 		f.mana = minf(start_mana, d.mana - 1)
 		f.max_mana = d.mana
+		if setup.get("x_no_skill", false): # 밸런스 실험: 스킬 끄기
+			f.max_mana = 1.0e9
 		f.mana_regen = mana_regen
 		f.crit = minf(crit, 0.9)
 		f.cd = 0.15 + ((start_id + i) % 5) * 0.07
@@ -411,7 +418,7 @@ func _on_hit(f: Fighter, t: Fighter) -> void:
 
 func _basic_attack(f: Fighter, t: Fighter) -> void:
 	f.attack_anim = 0.3
-	_ev("attack", {"src": f.id, "dst": t.id, "ranged": f.range > 1})
+	_ev("attack", {"src": f.id, "dst": t.id, "ranged": f.range >= 3}) # 사거리 2 전사·큰 탱커는 찌르기(투사체 없음)
 	var crit := rng.next() < f.crit
 	deal_damage(f, t, f.ad * (1.5 if crit else 1.0), false, crit)
 	_on_hit(f, t)

@@ -589,7 +589,14 @@ static func _income(p: Dictionary, st: int) -> int:
 
 func my_hand() -> Dictionary:
 	var p := me()
-	return Synergy.compute_hand(p.board, {"merge_suits": "dyschromatopsia" in p.augments})
+	return Synergy.boost_hand(Synergy.compute_hand(p.board, {"merge_suits": "dyschromatopsia" in p.augments}), p.augments)
+
+## 족보 띠 아래 글: 패턴 교란으로 올라갔으면 "원래 족보 → 지금 족보"를 먼저 보여 준다
+func hand_banner_sub(hand: Dictionary) -> String:
+	var desc := tr("HAND_" + hand.type + "_DESC")
+	if hand.has("from"):
+		return (tr("LBL_HAND_BOOST") % [tr("HAND_" + hand.from), tr("HAND_" + hand.type)]) + "  ·  " + desc
+	return desc
 
 func show_banner(title: String, sub := "", color := "", kind := "info", secs := 2.2) -> void:
 	banner.emit({"title": title, "sub": sub, "color": color, "kind": kind, "secs": secs})
@@ -909,10 +916,10 @@ func start_combat() -> void:
 		if r.has("boss"):
 			boss = Story.boss_def(r)
 			opponent = "boss"
-			enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss}
+			enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss, "npc": Story.npc_share(story.spec)}
 		else:
 			opponent = "story"
-			enemy_setup = {"placed": enemy_board, "augments": [], "power": r.get("power", 1.0)}
+			enemy_setup = {"placed": enemy_board, "augments": [], "power": r.get("power", 1.0), "npc": Story.npc_share(story.spec)}
 	elif info.kind == "creep":
 		enemy_board = creep_board(info.round)
 		opponent = "creep"
@@ -948,7 +955,7 @@ func start_combat() -> void:
 		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
 	elif p.board.size() > 0:
 		var ht: String = combat.hands[0].type
-		show_banner(tr("HAND_" + ht), tr("HAND_" + ht + "_DESC"), Defs.HAND_BONUS[ht].color, "hand", 2.2)
+		show_banner(tr("HAND_" + ht), hand_banner_sub(combat.hands[0]), Defs.HAND_BONUS[ht].color, "hand", 2.2)
 
 func _apply_result(p: Dictionary, r: String, survivors: int) -> void:
 	p.last_result = r
@@ -1618,7 +1625,7 @@ func net_combat(m: Dictionary) -> void:
 		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
 	elif me().board.size() > 0:
 		var ht: String = combat.hands[my_team].type
-		show_banner(tr("HAND_" + ht), tr("HAND_" + ht + "_DESC"), Defs.HAND_BONUS[ht].color, "hand", 2.2)
+		show_banner(tr("HAND_" + ht), hand_banner_sub(combat.hands[my_team]), Defs.HAND_BONUS[ht].color, "hand", 2.2)
 
 func _net_advance(dt: float) -> void:
 	timer_held = maxf(0.0, timer_held - dt)

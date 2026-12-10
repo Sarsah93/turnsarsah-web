@@ -30,6 +30,7 @@ var opp_avatar: Node3D
 
 var views := {}                 # uid → UnitView (내 보드/벤치)
 var fviews := {}                # fighter id → UnitView
+var trait_focus := ""          # 시너지 패널에서 가리키는 시너지 id (해당 유닛에 색 기둥)
 var preview: Array = []         # 상대 미리보기 UnitView
 var draft_views: Array = []     # 드래프트 UnitView (index 정렬)
 var ev_idx := 0
@@ -328,6 +329,8 @@ func _on_changed() -> void:
 			if views.has(tid):
 				views[tid].set_ring(Color("#a35cff"))
 	_sync_preview()
+	if trait_focus != "":
+		_apply_trait_focus()
 	_sync_draft()
 
 func _sync_preview() -> void:
@@ -1215,3 +1218,37 @@ func dragging_unit() -> Dictionary:
 		return {}
 	var f := Game.find_unit(Game.me(), drag_uid)
 	return f.get("unit", {})
+
+
+## 시너지 패널 호버: 그 시너지 영향을 받는 내 유닛(보드 위)에 시너지 색 기둥. "" = 끔
+func focus_trait(id: String) -> void:
+	trait_focus = id
+	_apply_trait_focus()
+
+func _apply_trait_focus() -> void:
+	var col = null
+	if trait_focus in Defs.SUITS:
+		col = Defs.SUIT_COLOR[trait_focus]
+	elif trait_focus != "":
+		col = Color.html(Defs.trait_def(trait_focus).color)
+	var me := Game.me() if not Game.players.is_empty() else {}
+	var board: Array = me.get("board", [])
+	var js := Synergy.joker_suit(board)
+	var hit := func(def_id: String) -> bool:
+		if col == null:
+			return false
+		var d := Defs.unit(def_id)
+		var suit: String = js if d.suit == "W" else d.suit
+		return suit == trait_focus or d.sector == trait_focus
+	if Game.combat == null:
+		var on_board := {}
+		for b in board:
+			on_board[b.unit.uid] = b.unit.def
+		for uid in views:
+			var v: UnitView = views[uid]
+			v.set_pillar(col if on_board.has(uid) and hit.call(on_board[uid]) else null)
+	else:
+		for fid in fviews:
+			var f: Combat.Fighter = Game.combat.by_id(fid)
+			var v: UnitView = fviews[fid]
+			v.set_pillar(col if f != null and f.alive and f.team == Game.my_team and hit.call(f.def) else null)

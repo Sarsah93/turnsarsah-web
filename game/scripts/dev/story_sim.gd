@@ -54,7 +54,7 @@ func _puzzle(id: String, s: Dictionary, n: int) -> void:
 		var gm := [0, 0]
 		for i in n:
 			var enemy := Story.enemy_board(r)
-			var es := {"placed": enemy, "augments": [], "power": r.get("power", 1.0)}
+			var es := {"placed": enemy, "augments": [], "power": r.get("power", 1.0), "npc": Story.npc_share(s)}
 			var c := Combat.create(Game.team_of(p, boss), es, 1000 + i * 7919).run_to_end()
 			var defs: Array = []
 			for b in p.board: defs.append(b.unit.def)

@@ -71,6 +71,18 @@ static func trait_level(traits: Array, id: String) -> int:
 			return t.level
 	return 0
 
+## 증강 '패턴 교란': 완성된 족보를 한 단계 위 족보로 친다. 원래 족보는 "from"에 남긴다(화면 표시용).
+static func boost_hand(hand: Dictionary, augments: Array) -> Dictionary:
+	if not ("pattern_jam" in augments) or hand.get("cards", []).is_empty():
+		return hand
+	var i := Defs.HAND_ORDER.find(hand.type)
+	if i < 0 or i >= Defs.HAND_ORDER.size() - 1:
+		return hand
+	var h := hand.duplicate()
+	h["from"] = hand.type
+	h.type = Defs.HAND_ORDER[i + 1]
+	return h
+
 static func compute_hand(placed: Array, opt: Dictionary = {}) -> Dictionary:
 	var cards: Array = []
 	for p in placed:

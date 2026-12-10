@@ -172,6 +172,18 @@ static func apply(id: String, main: Node) -> void:
 			base_state(3, 2)
 			Game.select(Game.me().board[0].unit.uid)
 			main.hud.pin_trait_tip("C")
+		"53", "54": # 시너지 호버: 문양(53 = ♣) / 세력(54) 영향 유닛에 색 기둥 + 패턴 교란 족보 표시
+			base_state(3, 2)
+			Game.me().augments = ["pattern_jam"]
+			Game.changed.emit()
+			await main.get_tree().create_timer(0.3).timeout
+			var tid := "C"
+			if id == "54":
+				var tr_ := Synergy.compute_traits(Game.me().board).filter(func(t): return not (t.id in Defs.SUITS))
+				tid = tr_[0].id if not tr_.is_empty() else "meadow"
+			main.hud.pin_trait_tip(tid)
+			main.world.focus_trait(tid)
+			main.hud.set_process(false) # 촬영 중엔 마우스가 패널 밖이라 기둥이 꺼지지 않게
 		"5", "6":
 			base_state(3, 3)
 			Game.freeze = id == "5"

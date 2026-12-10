@@ -104,8 +104,8 @@ static func box(bg: Color, border := INK, radius := 16, bw := 3, shadow := 4) ->
 		_themed(s, bg, border, radius, bw, shadow)
 	return s
 
-## 개발용 UI 테마 시안(--uitheme=N). 0 = 현재(스티커). 모두 StyleBoxFlat 안에서만 바꾼다.
-static var THEME := 0
+## UI 테마(--uitheme=N로 비교 가능). 2 = 젤리 캔디(기본) / 0 = 예전 스티커 / 1 토이 블록 / 3 보드게임. 모두 StyleBoxFlat 안에서만 바꾼다.
+static var THEME := 2
 
 static func _themed(s: StyleBoxFlat, bg: Color, border: Color, radius: int, bw: int, shadow: int) -> void:
 	var light := bg.get_luminance() > 0.85
@@ -122,19 +122,33 @@ static func _themed(s: StyleBoxFlat, bg: Color, border: Color, radius: int, bw: 
 			s.shadow_size = 5
 			s.shadow_offset = Vector2(0, 3)
 			s.content_margin_bottom += 3
-		2: # 젤리 캔디: 위쪽 하이라이트가 번지는 광택 + 색 그림자, 외곽선 없음
-			s.bg_color = bg.darkened(0.03)
-			s.border_color = bg.lightened(0.62)
-			s.border_blend = true
-			s.border_width_left = 0
-			s.border_width_right = 0
-			s.border_width_bottom = 0
-			s.border_width_top = 12 if bw >= 3 else 7
-			s.set_corner_radius_all(radius + 8)
-			var sh := Color("#7b6aa0") if light else bg.darkened(0.45)
-			s.shadow_color = Color(sh, 0.55 if shadow > 1 else (0.3 if shadow > 0 else 0.0))
-			s.shadow_size = 7
-			s.shadow_offset = Vector2(0, 4 if shadow > 1 else 2)
+		2: # 젤리 캔디(기본): 색 있는 판은 윗면 광택 + 색 그림자, 밝은 판은 연보라 얇은 테두리(판 안의 판도 구분되게)
+			if bg.a < 0.5: # 투명 판(줄 강조 등)은 모양만 둥글게
+				s.set_corner_radius_all(radius + 4)
+				return
+			s.set_corner_radius_all(radius + 6)
+			var sh_a := 0.0 if shadow <= 0 else (0.18 if shadow == 1 else 0.3)
+			if light:
+				s.bg_color = bg
+				s.border_blend = false
+				var edge := Color("#d5c9e6") if border == INK else border
+				var w := 0 if bw <= 0 else 2
+				s.set_border_width_all(w)
+				s.border_width_bottom = w + (2 if w > 0 and shadow > 1 else 0)
+				s.border_color = edge
+				s.shadow_color = Color(Color("#5b4a80"), sh_a)
+			else:
+				s.bg_color = bg.darkened(0.03)
+				s.border_color = bg.lightened(0.6)
+				s.border_blend = true
+				s.border_width_left = 0
+				s.border_width_right = 0
+				s.border_width_bottom = 0
+				s.border_width_top = 0 if bw <= 0 else (10 if bw >= 3 else 6)
+				s.shadow_color = Color(bg.darkened(0.5), sh_a + 0.12 if sh_a > 0.0 else 0.0)
+			# 그림자는 작게: 옆 패널(간격 8~10px)에 닿지 않도록
+			s.shadow_size = 3
+			s.shadow_offset = Vector2(0, 2 if shadow > 1 else 1)
 		3: # 보드게임 우드: 양피지 판 + 짙은 나무 테두리, 각진 모서리
 			if light:
 				s.bg_color = Color("#f6e6c4")

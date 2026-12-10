@@ -235,7 +235,7 @@ func _layout() -> void:
 	side_w = SIDE_W_COMPACT if compact else SIDE_W
 	left_col.custom_minimum_size.x = side_w
 	left_col.size.x = side_w
-	left_col.add_theme_constant_override("separation", 6 if compact else 10)
+	left_col.add_theme_constant_override("separation", 8 if compact else 12)
 	shop.offset_top = -shop_h - 10
 	sell_hint.offset_top = -shop_h - 60
 	sell_hint.offset_bottom = -shop_h - 60
@@ -282,8 +282,8 @@ func _fit_small_screen() -> void:
 	var limit := inventory.position.y - 6.0
 	if traits_panel.visible:
 		_trait_rows_cap = 99
-		while _trait_rows_cap > 1 and left_col.position.y + left_col.get_combined_minimum_size().y > limit:
-			_trait_rows_cap = mini(_trait_rows_cap, 7) - 1
+		while _trait_rows_cap > 0 and left_col.position.y + left_col.get_combined_minimum_size().y > limit:
+			_trait_rows_cap = mini(_trait_rows_cap, 6) - 1
 			_build_traits()
 	var lx := left_col.position.x + side_w + 8.0
 	var rx := size.x - 14.0 - players_panel.custom_minimum_size.x - 8.0
@@ -296,6 +296,11 @@ func _fit_small_screen() -> void:
 func _process(dt: float) -> void:
 	if Game.screen != "game" or Game.players.is_empty():
 		return
+	# 시너지 패널이 다시 그려지며 mouse_exited 를 못 받은 경우: 패널 밖이면 색 기둥 끄기
+	if world and world.trait_focus != "":
+		var hov := get_viewport().gui_get_hovered_control()
+		if hov == null or not traits_panel.is_ancestor_of(hov):
+			world.focus_trait("")
 	if timer_bar and is_instance_valid(timer_bar):
 		var total := 30.0 if Game.stage == 1 else 40.0
 		timer_bar.value = Game.timer / total * 100.0
@@ -511,25 +516,49 @@ func _hand_reveal() -> void:
 	out.tween_property(root, "modulate:a", 0.0, 0.25)
 	out.tween_callback(root.queue_free)
 
+## 시너지 패널: 위 = 문양 4칸 타일(항상 보임), 아래 = 세력 목록. 마우스를 올리면 영향받는 유닛에 색 기둥.
 func _build_traits() -> void:
 	clear(traits_panel)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2 if compact else 4)
 	traits_panel.add_child(v)
-	v.add_child(title(tr("LBL_TRAITS"), 15 if compact else 18))
 	var me := Game.me()
-	var placed: Array = me.board
-	if Game.combat != null:
-		placed = me.board
-	var traits := Synergy.compute_traits(placed)
-	if traits.is_empty():
-		var e := Style.label(tr("LBL_NO_TRAITS"), 16, Style.INK_SOFT)
+	var traits := Synergy.compute_traits(me.board)
+	var by_id := {}
+	for t in traits:
+		by_id[t.id] = t
+	# ── 문양 ──
+	v.add_child(title(tr("LBL_TRAITS_SUIT"), 14 if compact else 17))
+	var tiles := HBoxContainer.new()
+	tiles.add_theme_constant_override("separation", 4 if compact else 5)
+	v.add_child(tiles)
+	for sid in Defs.SUITS:
+		var t: Dictionary = by_id.get(sid, {"id": sid, "count": 0, "level": 0})
+		tiles.add_child(_suit_tile(t))
+	v.add_child(_gap(4 if compact else 6))
+	# ── 세력 ──
+	v.add_child(title(tr("LBL_TRAITS_SECTOR"), 14 if compact else 17))
+	var secs: Array = traits.filter(func(t): return not (t.id in Defs.SUITS))
+	if secs.is_empty():
+		var e := Style.label(tr("LBL_NO_TRAITS"), 14 if compact else 16, Style.INK_SOFT)
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		e.custom_minimum_size.x = side_w - 30
 		v.add_child(e)
 		return
-	var max_rows := mini(6 if compact else 7, _trait_rows_cap)
-	for t in traits.slice(0, max_rows):
+	var max_rows := mini(5, _trait_rows_cap)
+	if max_rows <= 0: # 아주 낮은 화면: 세력은 아이콘·개수 칩 한 줄로
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", 3)
+		for t in secs.slice(0, 5):
+			var td0: Dictionary = Defs.trait_def(t.id)
+			var on0: bool = t.level > 0
+			var ch := Style.chip("%s%d" % [td0.icon, t.count], Color.html(td0.color) if on0 else Color("#cfc6da"), 13)
+			ch.mouse_filter = Control.MOUSE_FILTER_STOP
+			_hook_trait_hover(ch, t.id, t.level)
+			line.add_child(ch)
+		v.add_child(line)
+		return
+	for t in secs.slice(0, max_rows):
 		var td: Dictionary = Defs.trait_def(t.id)
 		var row := HBoxContainer.new()
 		row.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -551,12 +580,67 @@ func _build_traits() -> void:
 		row.add_child(cnt)
 		var count_chip := Style.chip(str(t.count), Style.INK if on else Color("#b3a8c2"), 12 if compact else 14)
 		row.add_child(count_chip)
-		var id: String = t.id
-		row.mouse_entered.connect(_show_trait_tip.bind(id, t.level))
-		row.mouse_exited.connect(_hide_tip)
+		_hook_trait_hover(row, t.id, t.level)
 		v.add_child(row)
-	if traits.size() > max_rows:
-		v.add_child(Style.label("+%d" % (traits.size() - max_rows), 14, Style.INK_SOFT))
+	if secs.size() > max_rows:
+		v.add_child(Style.label("+%d" % (secs.size() - max_rows), 14, Style.INK_SOFT))
+
+func _gap(h: float) -> Control:
+	var c := Control.new()
+	c.custom_minimum_size.y = h
+	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return c
+
+## 문양 타일: 기호 · 개수 · 2/4/6 단계 점. 켜지면 문양 색으로 채움
+func _suit_tile(t: Dictionary) -> Control:
+	var sid: String = t.id
+	var on: bool = t.level > 0
+	var col: Color = Defs.SUIT_COLOR[sid]
+	var tile := PanelContainer.new()
+	var sb := Style.box(col if on else Color("#eee8f3"), Style.INK if on else Color("#cbbfdb"), 12, 2, 2 if on else 0)
+	sb.content_margin_left = 2
+	sb.content_margin_right = 2
+	sb.content_margin_top = 3
+	sb.content_margin_bottom = 4
+	tile.add_theme_stylebox_override("panel", sb)
+	tile.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	tile.mouse_filter = Control.MOUSE_FILTER_STOP
+	var fg := Color.WHITE if on else Color("#a99cbb")
+	var tv := VBoxContainer.new()
+	tv.add_theme_constant_override("separation", 0)
+	tv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	tile.add_child(tv)
+	var top := HBoxContainer.new()
+	top.alignment = BoxContainer.ALIGNMENT_CENTER
+	top.add_theme_constant_override("separation", 3)
+	top.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var g := Style.label(Defs.SUIT_GLYPH[sid], 20 if compact else 24, fg)
+	top.add_child(g)
+	top.add_child(Style.label(str(t.count), 17 if compact else 21, fg))
+	tv.add_child(top)
+	var pips := HBoxContainer.new()
+	pips.alignment = BoxContainer.ALIGNMENT_CENTER
+	pips.add_theme_constant_override("separation", 3)
+	pips.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	for th in Defs.TRAIT_THRESHOLDS:
+		var pip := Panel.new()
+		var d := 7.0 if compact else 9.0
+		pip.custom_minimum_size = Vector2(d, d)
+		var hit: bool = t.count >= th
+		pip.add_theme_stylebox_override("panel", Style.box(Color.WHITE if hit else Color(1, 1, 1, 0), fg if not hit else Color.WHITE, 6, 2, 0))
+		pip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pips.add_child(pip)
+	tv.add_child(pips)
+	_hook_trait_hover(tile, sid, int(t.level))
+	return tile
+
+func _hook_trait_hover(c: Control, id: String, level: int) -> void:
+	c.mouse_entered.connect(func():
+		_show_trait_tip(id, level)
+		if world: world.focus_trait(id))
+	c.mouse_exited.connect(func():
+		_hide_tip()
+		if world: world.focus_trait(""))
 
 func _show_trait_tip(id: String, level: int) -> void:
 	clear(tooltip)
@@ -616,10 +700,25 @@ func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 		g.custom_minimum_size = Vector2(30, 40) if compact else Vector2(40, 54)
 		row.add_child(g)
 	v.add_child(row)
+	if hand.has("from"): # 증강 '패턴 교란'으로 한 단계 올라간 족보
+		var bc := Style.chip(tr("LBL_HAND_BOOST") % [tr("HAND_" + hand.from), tr("HAND_" + hand.type)], col, 12 if compact else 14)
+		bc.tooltip_text = tr("AUG_pattern_jam_DESC")
+		bc.mouse_filter = Control.MOUSE_FILTER_PASS
+		v.add_child(bc)
 	var d := Style.label(tr("HAND_" + hand.type + "_DESC") if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 13 if compact else 15, Style.INK_SOFT)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = side_w - 30
 	v.add_child(d)
+	if compact: # 좁은 화면: 설명은 마우스를 올렸을 때
+		d.tooltip_text = d.text + "\n" + tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0)
+		d.mouse_filter = Control.MOUSE_FILTER_PASS
+		d.max_lines_visible = 2
+		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	elif not cards.is_empty():
+		var t := Style.label(tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0), 13, Style.INK_SOFT)
+		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		t.custom_minimum_size.x = side_w - 30
+		v.add_child(t)
 	return v
 
 func _build_hand() -> void:

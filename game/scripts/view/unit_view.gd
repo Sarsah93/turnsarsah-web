@@ -105,6 +105,66 @@ func setup(p_uid: String, p_def: String, p_star: int, p_skin := "") -> UnitView:
 func top_y() -> float:
 	return height * extra_scale + 0.1
 
+## 시너지 패널에 마우스를 올렸을 때: 그 시너지 영향을 받는 유닛에 색 기둥 (null = 끔)
+var _pillar: MeshInstance3D
+var _pillar_t := 0.0
+
+func set_pillar(c: Variant) -> void:
+	if c == null:
+		if _pillar:
+			_pillar.visible = false
+		return
+	if _pillar == null:
+		_pillar = MeshInstance3D.new()
+		var cm := CylinderMesh.new()
+		cm.top_radius = 0.42
+		cm.bottom_radius = 0.5
+		cm.height = 2.4
+		cm.cap_top = false
+		cm.cap_bottom = false
+		cm.radial_segments = 24
+		_pillar.mesh = cm
+		_pillar.position.y = 1.2
+		var m := StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.cull_mode = BaseMaterial3D.CULL_DISABLED
+		m.no_depth_test = false
+		m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		var g := Gradient.new() # 아래(진함) → 위(투명)
+		g.set_color(0, Color(1, 1, 1, 0.0))
+		g.set_color(1, Color(1, 1, 1, 1.0))
+		var gt := GradientTexture2D.new()
+		gt.gradient = g
+		gt.fill_from = Vector2(0, 0)
+		gt.fill_to = Vector2(0, 1)
+		gt.width = 4
+		gt.height = 64
+		m.albedo_texture = gt
+		_pillar.material_override = m
+		_pillar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		var disc := MeshInstance3D.new() # 발밑 색 원판
+		var dm := CylinderMesh.new()
+		dm.top_radius = 0.52
+		dm.bottom_radius = 0.52
+		dm.height = 0.02
+		dm.radial_segments = 24
+		disc.mesh = dm
+		disc.position.y = -1.17
+		var d_m := StandardMaterial3D.new()
+		d_m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		d_m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		d_m.depth_draw_mode = BaseMaterial3D.DEPTH_DRAW_DISABLED
+		disc.material_override = d_m
+		disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_pillar.add_child(disc)
+		add_child(_pillar)
+	_pillar.visible = true
+	_pillar_t = 0.0
+	var col: Color = c
+	(_pillar.material_override as StandardMaterial3D).albedo_color = Color(col.r, col.g, col.b, 0.6)
+	(_pillar.get_child(0) as MeshInstance3D).material_override.albedo_color = Color(col.r, col.g, col.b, 0.55)
+
 func set_ring(c: Variant) -> void:
 	if c == null:
 		ring.visible = false
@@ -349,6 +409,11 @@ func revive() -> void:
 
 func _process(dt: float) -> void:
 	t += dt
+	if _pillar and _pillar.visible:
+		_pillar_t += dt
+		var k := minf(1.0, _pillar_t / 0.18) # 솟아오르기
+		_pillar.scale = Vector3(1.0 + 0.06 * sin(t * 5.0), k, 1.0 + 0.06 * sin(t * 5.0))
+		_pillar.position.y = 1.2 * k
 	var tt := t * 3.2 + phase_off
 	if not aura.is_empty():
 		_update_aura(dt)

@@ -10,6 +10,10 @@ const CFG_PATH := "user://gapday.cfg"
 ## 처음부터 스토리에서 쓸 수 있는 슈틀링 (초원의 하트 아닌 친구들)
 const START_UNLOCKED := ["goblin", "goblin_archer", "wolf_rider", "golden_goblin", "goblin_shaman"]
 
+## 원정 적이 받는 족보 공유·진영 스탯 비율(밸런스 개편 전 난이도 유지): 보스전·최종전 0, 나머지 절반
+static func npc_share(spec: Dictionary) -> float:
+	return 0.0 if spec.get("kind", "") in ["boss", "final"] else 0.5
+
 const KIND_ICON := {"puzzle": "🧩", "event": "🧩", "run": "🎪", "boss": "👑", "final": "🃏"}
 
 const CHAPTERS := [
