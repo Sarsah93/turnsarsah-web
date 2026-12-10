@@ -141,8 +141,8 @@ func _rank_tag(font: Font, at: Vector2, def_id: String) -> void:
 	draw_style_box(sb, r)
 	draw_string(font, Vector2(r.position.x + 7, r.position.y + 17), s, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.html(Defs.SUIT_COLOR[d.suit]))
 
-const STATUS_ICON := ["bleed", "poison", "slow", "burn"]
-const STATUS_COL := {"bleed": Color("#e2475f"), "poison": Color("#7ccf3f"), "slow": Color("#5aa8ff"), "burn": Color("#ff8a3d")}
+const STATUS_ICON := ["bleed", "poison", "slow", "burn", "dazzle"]
+const STATUS_COL := {"bleed": Color("#e2475f"), "poison": Color("#7ccf3f"), "slow": Color("#5aa8ff"), "burn": Color("#ff8a3d"), "dazzle": Color("#e0a020")}
 
 ## 상태 점: 색 + 모양(색약 모드에서도 구분되게): 출혈 = 물방울, 중독 = 해골점 원, 둔화 = 아래 화살, 화상 = 불꽃 삼각
 func _status_dot(c: Vector2, st: String) -> void:
@@ -160,6 +160,8 @@ func _status_dot(c: Vector2, st: String) -> void:
 			draw_colored_polygon(PackedVector2Array([c + Vector2(-3.5, -1.5), c + Vector2(3.5, -1.5), c + Vector2(0, 3.5)]), Color.WHITE)
 		"burn":
 			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4), c + Vector2(3, 3), c + Vector2(-3, 3)]), Color.WHITE)
+		"dazzle": # 아지랑이 = 네 갈래 반짝
+			draw_colored_polygon(PackedVector2Array([c + Vector2(0, -4.5), c + Vector2(1.2, -1.2), c + Vector2(4.5, 0), c + Vector2(1.2, 1.2), c + Vector2(0, 4.5), c + Vector2(-1.2, 1.2), c + Vector2(-4.5, 0), c + Vector2(-1.2, -1.2)]), Color.WHITE)
 
 ## 코스트 알약: 코스트색 바탕 + 동전 + 숫자 (상점 카드의 🪙숫자와 같은 뜻)
 func _cost_pill(font: Font, at: Vector2, cost: int) -> void:

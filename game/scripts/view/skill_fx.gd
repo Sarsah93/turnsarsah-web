@@ -16,6 +16,7 @@ static var PICK := {
 	"orc_kid": 2, "half_orc": 0, "orc_savage": 2, "orc_shaman": 0, "orc_warrior": 0, "orc_assassin": 0, "orc_chieftain": 2, "orc_lord": 0,
 	"slime": 0, "bat": 0, "spider": 0, "wraith": 2, "cave_bear": 2, "crystal_golem": 0, "basilisk": 1, "hydra": 0,
 	"skink": 0, "turtle": 0, "lizardman": 1, "crocodile": 0, "slann": 2, "saurus": 1, "kroxigor": 0, "lizard_king": 0, "wild_bot": 0,
+	"shushu": 0, "mirage": 0, "moa": 0, "hana": 0, "irry": 0,
 }
 ## 시안 비교 화면에서 강제로 고를 때 (-1 = PICK 따름)
 static var force_variant := -1
@@ -474,6 +475,77 @@ const STYLES := {
 			{"op": "spiral", "at": "self", "y": 0.05, "c": "#ff5fa2", "r": 0.6, "h": 1.3}]},
 		{"n": "통통 물음표", "m": "bounce", "snd": [["sk_glitch", 0.0, 1.2], ["sk_heal", 0.5]], "fx": [
 			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": GREEN, "n": 8, "d": 0.5}]},
+	],
+	# ───────── 시즌 2: 전설 4마리 + 이레 (공통: 무지갯빛 접힌 자국 = 네 빛깔 반짝) ─────────
+	"shushu": [
+		{"n": "눈 속 숨바꼭질", "m": "vanish", "snd": [["sk_hush", 0.0], ["sk_frost", 0.5]], "fx": [
+			{"op": "poof", "at": "self", "y": 0.4, "c": "#eef6ff"},
+			{"op": "burst", "at": "self", "y": 0.5, "c": ["#ffffff", "#dff4ff"], "n": 12, "sh": "snowflake", "sz": 0.1, "up": 1.2, "g": 1.5, "life": 1.0},
+			{"op": "slash", "at": "tgt", "y": 0.55, "r": 0.6, "w": 1.8, "c": "#bfe8ff", "d": 0.5},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#dff4ff", "#ffffff", "#7fe8ff"], "n": 10, "sh": "flake", "sz": 0.06, "d": 0.55},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.6}]},
+		{"n": "쉿, 꼬리 콕", "m": "dash", "snd": [["sk_hush", 0.0, 1.15], ["sk_poke", 0.25], ["sk_frost", 0.3]], "fx": [
+			{"op": "slash", "at": "tgt", "y": 0.45, "r": 0.45, "w": 1.0, "c": "#3b4a6b", "d": 0.22},
+			{"op": "slash", "at": "tgt", "y": 0.65, "r": 0.5, "w": 1.2, "c": "#bfe8ff", "d": 0.3},
+			{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#cfe8ff", "n": 5, "r": 0.45, "h": 0.4, "life": 0.8, "d": 0.32},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.35}]},
+		{"n": "서리 발자국 도약", "m": "leap", "snd": [["sk_hush", 0.0], ["sk_frost", 0.55]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.05, "c": ["#ffffff", "#dff4ff"], "n": 10, "sh": "flake", "sz": 0.07, "up": 1.0, "d": 0.0},
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 0.9, "d": 0.55},
+			{"op": "pillars", "at": "tgt", "y": 0.0, "c": "#cfe8ff", "n": 7, "r": 0.55, "h": 0.55, "life": 0.9, "d": 0.55},
+			{"op": "stars", "at": "tgt", "y": 1.35, "d": 0.6}]},
+	],
+	"mirage": [
+		{"n": "거울 깃털 부채", "m": "flap", "snd": [["sk_feather", 0.0, 1.2], ["sk_mirror", 0.2]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.7, "c": ["#eaf8ff", "#ffc94a", "#3fbf9f"], "n": 14, "sh": "gem", "sz": 0.08, "up": 1.6, "g": 2.0, "life": 1.0},
+			{"op": "proj", "at": "tgt", "y": 0.6, "c": "#fff3a8", "n": 3, "sz": 0.12, "d": 0.3},
+			{"op": "sparkles", "at": "tgt", "y": 0.6, "c": "#ffd65c", "n": 10, "spread": 0.6, "d": 0.55}]},
+		{"n": "아지랑이 빛기둥", "m": "float", "snd": [["sk_mirror", 0.0, 0.9], ["sk_crystal", 0.45, 1.2]], "fx": [
+			{"op": "beam", "at": "tgt", "y": 0.7, "c": "#fff3a8", "w": 0.08, "d": 0.35},
+			{"op": "rings", "at": "tgt", "y": 0.3, "n": 3, "gap": 0.1, "r": 0.6, "c": "#ffc94a", "d": 0.4},
+			{"op": "sparkles", "at": "tgt", "y": 0.7, "c": "#ff8a3d", "n": 8, "d": 0.45}]},
+		{"n": "여왕의 거울 회전", "m": "spin2", "snd": [["sk_mirror", 0.05]], "fx": [
+			{"op": "spiral", "at": "self", "y": 0.1, "c": "#ffc94a", "r": 0.6, "h": 1.3, "sz": 0.07},
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ff8fc8", "#ffd65c", "#7fe8ff", "#b79bff"], "n": 12, "sh": "flake", "sz": 0.06, "d": 0.4}]},
+	],
+	"moa": [
+		{"n": "볼 가득 도토리 방패", "m": "curl", "snd": [["sk_acorn", 0.05], ["sk_shield", 0.4]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.9, "c": ["#8a5a2b", "#c06a30", "#6e4520"], "n": 10, "sh": "berry", "sz": 0.09, "up": 1.8, "g": 4.0},
+			{"op": "dome", "at": "self", "y": 0.4, "r": 1.0, "c": "#9fdcb8", "d": 0.35},
+			{"op": "ring", "at": "self", "y": 0.2, "r": 1.7, "c": "#2f9e6e", "d": 0.4}]},
+		{"n": "곳간 자루 털기", "m": "bounce", "snd": [["sk_acorn", 0.1], ["sk_acorn", 0.45, 1.15], ["sk_shield", 0.6]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.3, "c": ["#8a5a2b", "#6e4520"], "n": 12, "sh": "berry", "sz": 0.08, "up": 2.4, "g": 6.0, "d": 0.1},
+			{"op": "burst", "at": "self", "y": 0.5, "c": ["#e2552f", "#f0a040"], "n": 8, "sh": "petal", "sz": 0.08, "up": 1.0, "g": 1.0, "d": 0.4},
+			{"op": "dome", "at": "self", "y": 0.4, "r": 0.95, "c": "#9fdcb8", "d": 0.6}]},
+		{"n": "단풍 망토 휘감기", "m": "hug", "snd": [["sk_sweep", 0.0, 0.9], ["sk_acorn", 0.35]], "fx": [
+			{"op": "spiral", "at": "self", "y": 0.05, "c": "#e2552f", "r": 0.7, "h": 1.2, "sz": 0.08},
+			{"op": "dome", "at": "self", "y": 0.4, "r": 1.0, "c": "#9fdcb8", "d": 0.45}]},
+	],
+	"hana": [
+		{"n": "봄바람 날갯짓", "m": "flap", "snd": [["sk_chirp", 0.0], ["sk_firefrost", 0.35, 1.2]], "fx": [
+			{"op": "slash", "at": "self", "y": 0.5, "r": 0.9, "w": 3.2, "c": "#ff9bc0", "d": 0.3},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff9bc0", "#ffd3df", "#ff8a3d"], "n": 14, "sh": "petal", "sz": 0.09, "up": 1.2, "g": 2.0, "d": 0.35},
+			{"op": "ring", "at": "tgt", "y": 0.2, "r": 1.2, "c": "#e2475f", "d": 0.35}]},
+		{"n": "알껍데기 박치기", "m": "headbutt", "snd": [["sk_chirp", 0.0, 1.2], ["sk_bonk", 0.3, 1.2]], "fx": [
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#fffaf0", "#ffe8c8"], "n": 10, "sh": "cube", "sz": 0.05, "d": 0.3},
+			{"op": "shock", "at": "tgt", "y": 0.1, "r": 1.1, "d": 0.32},
+			{"op": "burst", "at": "tgt", "y": 0.5, "c": ["#ff9bc0", "#ff8a3d"], "n": 8, "sh": "petal", "sz": 0.08, "d": 0.35}]},
+		{"n": "첫 주의 불씨 춤", "m": "spin2", "snd": [["sk_chirp", 0.0], ["sk_firefrost", 0.3, 1.2]], "fx": [
+			{"op": "slash", "at": "self", "y": 0.45, "r": 0.85, "w": 6.2, "c": "#ff8a3d", "d": 0.1},
+			{"op": "burst", "at": "self", "y": 0.4, "c": ["#ff9bc0", "#ffd65c", "#ff8a3d"], "n": 16, "sh": "petal", "sz": 0.08, "sp": 2.2, "up": 1.0, "d": 0.2}]},
+	],
+	"irry": [
+		{"n": "살포시 접기", "m": "nod", "snd": [["sk_fold", 0.1]], "fx": [
+			{"op": "burst", "at": "self", "y": 0.7, "c": ["#fbf6ea", "#e6dcf6"], "n": 6, "sh": "card", "sz": 0.14, "up": 1.6, "g": 2.0, "life": 0.9},
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#ff8fc8", "#ffd65c", "#7fe8ff", "#b79bff"], "n": 12, "sh": "flake", "sz": 0.06, "up": 1.2, "g": 1.2, "d": 0.3},
+			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": GREEN, "n": 8, "d": 0.35}]},
+		{"n": "빈칸 메우기", "m": "float", "snd": [["sk_fold", 0.0, 0.9], ["sk_heal", 0.45, 1.2]], "fx": [
+			{"op": "spiral", "at": "tgt", "y": 0.05, "c": "#b79bff", "r": 0.5, "h": 1.2, "d": 0.2},
+			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": GREEN, "n": 8, "d": 0.45}]},
+		{"n": "종이 날개 파닥", "m": "flap", "snd": [["sk_feather", 0.0, 1.3], ["sk_fold", 0.3]], "fx": [
+			{"op": "proj", "at": "tgt", "y": 0.7, "c": "#e6dcf6", "n": 1, "sz": 0.12, "d": 0.2},
+			{"op": "burst", "at": "tgt", "y": 0.6, "c": ["#fbf6ea", "#b79bff"], "n": 8, "sh": "card", "sz": 0.12, "up": 1.4, "g": 2.0, "d": 0.4},
+			{"op": "sparkles", "at": "tgt", "y": 0.3, "c": GREEN, "n": 8, "d": 0.45}]},
 	],
 }
 

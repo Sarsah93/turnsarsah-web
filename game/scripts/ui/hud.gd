@@ -1167,7 +1167,7 @@ static func _cards_of(placed: Array) -> Array:
 	var cards: Array = []
 	for p in placed:
 		var d: Dictionary = Defs.unit(p.unit.def)
-		cards.append({"uid": p.unit.uid, "rank": d.rank, "suit": d.suit})
+		cards.append({"uid": p.unit.uid, "rank": d.rank, "suit": d.suit, "gap": d.get("gap", false)})
 	return cards
 
 ## 퍼즐: 상점 자리에 출전 수 + 힌트

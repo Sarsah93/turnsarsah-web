@@ -17,8 +17,8 @@ func hand(cards: Array, opt := {}) -> String:
 		var c: String = cards[i]
 		var suit := c.right(1)
 		var rs := c.left(c.length() - 1)
-		var rank: int = {"J": 11, "Q": 12, "K": 13, "A": 14, "W": 0}.get(rs, int(rs) if rs.is_valid_int() else 0)
-		arr.append({"uid": "c%d" % i, "rank": rank, "suit": suit})
+		var rank: int = {"J": 11, "Q": 12, "K": 13, "A": 14, "W": 0, "G": 0}.get(rs, int(rs) if rs.is_valid_int() else 0)
+		arr.append({"uid": "c%d" % i, "rank": rank, "suit": suit, "gap": rs == "G"}) # G = 빈칸 조커(이레)
 	return Poker.evaluate(arr, opt).type
 
 func _ready() -> void:
@@ -361,9 +361,8 @@ func _ready() -> void:
 		DirAccess.remove_absolute("user://" + f)
 	SaveFile.use_path("user://gapday.cfg")
 	_test_shop_rules()
-	# 결과를 먼저 찍는다: 엔진 정리(free) 도중 가끔 나는 크래시가 결과를 가리지 않게
+	# 결과를 먼저 찍는다 (sg 는 위 서버 시험 끝에서 이미 해제했다 — 두 번 해제하면 종료 때 가끔 죽던 원인)
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
-	sg.free()
 
 ## 상점·합성·조커 규칙
 func _test_shop_rules() -> void:
@@ -500,4 +499,63 @@ func _test_shop_rules() -> void:
 	Game.buy(1, p)
 	eq("full bench: non-merging buy refused", [p.gold, p.shop[1]], [g1, "basilisk"])
 	Game.phase = "intro"
+	_test_season2()
 	get_tree().quit(1 if fail else 0)
+
+## 시즌 2: 빈칸 조커 족보 + 전설·이레 데이터·모델·전투
+func _test_season2() -> void:
+	eq("gap can't pair", hand(["8S", "8H", "GW"]), "ONE_PAIR")
+	eq("gap alone high", hand(["8S", "GW"]), "HIGH_CARD")
+	eq("gap fills royal", hand(["10D", "JD", "QD", "KD", "GW"]), "ROYAL_FLUSH")
+	eq("gap fills legends straight", hand(["JS", "QD", "KC", "AH", "GW"]), "STRAIGHT")
+	eq("two gaps no trips", hand(["5S", "5H", "GW", "GW"]), "ONE_PAIR")
+	eq("wild + gap", hand(["6S", "6H", "WW", "GW", "2C"]), "THREE_KIND")
+	eq("gap flush", hand(["2H", "7H", "9H", "JH", "GW"]), "FLUSH")
+	Defs.set_season2(true)
+	eq("s2 unit count", [Defs.units.size(), Defs.all_units.size()], [44, 46])
+	eq("s2 legend costs", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).cost), [4, 4, 5, 5])
+	eq("s2 legend ranges", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).range), [1, 3, 2, 2])
+	# 조형만 확인(머티리얼·메시는 만들지 않음: 헤드리스 종료 시 렌더 자원 정리 문제를 피함). 실제 모습은 legend_sheet·shots 로 본다
+	for id in Defs.LEGEND_IDS + [Defs.IRRY_ID]:
+		var b := Chibi.new()
+		var root := b.begin(id)
+		var h := LegendModels.sculpt(b, root, id)
+		var nv := 0
+		for g in b._surfaces:
+			nv += b._surfaces[g].v.size()
+		eq("s2 model " + id, h > 0.5 and nv > 1000, true)
+		b.root.free()
+	var pl := func(ids: Array, row := 0) -> Array:
+		var out: Array = []
+		for i in ids.size():
+			out.append({"unit": {"uid": "s%d_%d" % [row, i], "def": ids[i], "star": 2, "items": []}, "hex": Vector2i(i, row)})
+		return out
+	var five: Array = Defs.LEGEND_IDS + [Defs.IRRY_ID]
+	eq("s2 no legend trait", Synergy.compute_traits(pl.call(five)).any(func(t): return t.id == "legend"), false)
+	eq("s2 five = straight", Synergy.compute_hand(pl.call(five)).type, "STRAIGHT")
+	var foes: Array = pl.call(["orc_lord", "hydra", "troll", "sand_golem", "goblin_lord"], 1)
+	var c := Combat.create({"placed": pl.call(five)}, {"placed": foes}, 7)
+	eq("s2 reunion event", c.events.any(func(e): return e.type == "reunion"), true)
+	c.run_to_end()
+	var kinds := {}
+	for e in c.events:
+		if e.type == "cast": kinds[e.kind] = true
+	eq("s2 combat ends", c.over, true)
+	print("s2 cast kinds: ", kinds.keys(), " winner ", c.winner)
+	# 하나 부활: 혼자 세워 놓고 강한 적에게 맞게
+	var c2 := Combat.create({"placed": pl.call(["hana"])}, {"placed": pl.call(["orc_lord", "lizard_king", "goblin_lord"], 1)}, 3)
+	c2.run_to_end()
+	eq("s2 hana rebirth once", c2.events.filter(func(e): return e.type == "revive" and e.get("why", "") == "rebirth").size(), 1)
+	# 아지랑이: 걸린 적은 평타 절반이 빗나감
+	var c3 := Combat.create({"placed": pl.call(["mirage"])}, {"placed": pl.call(["goblin"], 1)}, 5)
+	var gob: Combat.Fighter = c3.fighters[1]
+	Combat.add_status(gob, "dazzle", 99.0)
+	var miss := 0
+	for k in 200:
+		var before := c3.events.size()
+		c3._basic_attack(gob, c3.fighters[0])
+		if c3.events.slice(before).any(func(e): return e.type == "miss"): miss += 1
+		c3.fighters[0].hp = c3.fighters[0].max_hp
+	eq("s2 dazzle ~half miss", miss > 70 and miss < 130, true)
+	Defs.set_season2(false)
+	eq("s2 off count", Defs.units.size(), 40)

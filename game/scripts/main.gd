@@ -14,6 +14,8 @@ var tex: TexCache
 
 func _ready() -> void:
 	_init_locale()
+	if _arg("s2") != "" or _web_query("s2") != "": # 시즌 2 미리보기: 전설 4마리 + 이레 (웹: ?s2=1)
+		Defs.set_season2(true)
 	if _arg("simhash") != "" or _web_query("simhash") != "": # 결정성 검사 (dev)
 		print("SIMHASH ", load("res://scripts/dev/simhash.gd").run())
 		if DisplayServer.get_name() == "headless":

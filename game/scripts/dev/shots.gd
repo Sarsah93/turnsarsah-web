@@ -353,6 +353,33 @@ static func apply(id: String, main: Node) -> void:
 			await main.get_tree().process_frame
 			main.codex._land = {"63": "meadow", "64": "cave", "65": "world"}[id]
 			main.codex.open("tale")
+		"66", "69": # 시즌 2: 도감 이야기 '전설' 페이지(이레 ★3 해금) / 도감 유닛 탭에서 이레 보기
+			Defs.set_season2(true)
+			fake_records()
+			for k in Defs.LEGEND_IDS + [Defs.IRRY_ID, Defs.WILD_ID]:
+				Records.see("unit", k)
+			Records.see("star3", "irry")
+			Records.see("star3", "hana")
+			Game.set_screen("title")
+			await main.get_tree().process_frame
+			if id == "66":
+				main.codex._land = "legend"
+				main.codex.open("tale")
+			else:
+				main.codex._sel = "irry"
+				main.codex.open("unit")
+		"67", "68": # 시즌 2 전투: 이레 + 전설 넷 (67 시작 직후 '어디서 봤더라?' / 68 스킬이 오가는 중)
+			Defs.set_season2(true)
+			base_state(4, 2)
+			var me := Game.me()
+			me.board = [P(U("moa", 2), 2, 0), P(U("hana", 2), 4, 0), P(U("shushu", 2), 3, 1), P(U("mirage", 2), 2, 3), P(U("irry", 2), 4, 3), P(U("troll"), 1, 0), P(U("sphinx"), 5, 3)]
+			Game.start_combat()
+			var n := 8 if id == "67" else 150
+			for i in n:
+				Game.combat.step()
+			if id == "68":
+				_skip_events(main, 16)
+			main.hud.hide_banner()
 		"20": # 타이틀: 슈틀링 누르기 반응 (점프 + 말풍선 기호)
 			Game.set_screen("title")
 			for i in 3:

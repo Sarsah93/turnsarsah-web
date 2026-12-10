@@ -2,6 +2,7 @@
 # 와일드 봇(조커, rank 0 / suit "W")은 어떤 카드로든 대체된다.
 #  - 와일드 문양은 고정 카드의 다수 문양을 쓴다 (플러시에 유리한 유일한 선택)
 #  - 와일드 2장까지 숫자 전수 탐색, 3장째부터는 A로 고정
+#  - 빈칸 조커(이레, gap=true)는 이미 있는 숫자가 될 수 없다 → 짝(원페어·풀하우스…)은 못 만들고 스트레이트·플러시만 메운다
 class_name Poker
 extends RefCounted
 
@@ -105,7 +106,7 @@ static func evaluate(cards_in: Array, opt: Dictionary = {}) -> Dictionary:
 		cards.append(c)
 	var keys: Array = []
 	for c in cards:
-		keys.append("%s:%d%s" % [c.uid, c.rank, c.suit])
+		keys.append("%s:%d%s%s" % [c.uid, c.rank, c.suit, "g" if c.get("gap", false) else ""])
 	keys.sort()
 	var key := "|".join(keys) + "#%d%s" % [1 if merge else 0, ban]
 	if _cache.has(key):
@@ -141,12 +142,23 @@ static func evaluate(cards_in: Array, opt: Dictionary = {}) -> Dictionary:
 				if cnt[g] > bc:
 					bc = cnt[g]
 					ws = rep[g]
+			var taken := {}
+			for f in fixed:
+				taken[f.rank] = true
+			var g0: bool = wilds[0].get("gap", false)
+			var g1: bool = wilds.size() > 1 and wilds[1].get("gap", false)
 			for r0 in range(2, 15):
+				if g0 and taken.has(r0):
+					continue
 				var a := {"uid": wilds[0].uid, "rank": r0, "suit": ws, "wild": true}
 				if wilds.size() == 1:
 					hands.append(fixed + [a])
 				else:
-					for r1 in range(r0, 15):
+					for r1 in range(r0 if g0 == g1 else 2, 15):
+						if g1 and taken.has(r1):
+							continue
+						if (g0 or g1) and r1 == r0:
+							continue
 						var h: Array = fixed + [a, {"uid": wilds[1].uid, "rank": r1, "suit": ws, "wild": true}]
 						for extra in wilds.slice(2):
 							h.append({"uid": extra.uid, "rank": 14, "suit": ws, "wild": true})

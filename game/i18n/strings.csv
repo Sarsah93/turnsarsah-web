@@ -559,3 +559,22 @@ LBL_JOKER_PICK_COST,Tap the unit to copy (cost %d or less),바꿀 유닛을 누�
 BTN_JOKER_CANCEL,Cancel,취소하기,やめる,取消,取消
 TIP_JOKER_CANCEL,Purple-ringed units can be copied. Changed your mind? Press the red [Cancel] button here.,보랏빛 테두리 유닛으로 바꿀 수 있어요. 마음이 바뀌면 여기 빨간 [취소하기] 버튼을 누르세요!,紫のふちのユニットに変われます。やめたいときは、ここの赤い[やめる]ボタンを押してね!,"带紫色光圈的单位可以变成。改变主意的话,请按这里的红色[取消]按钮!","帶紫色光圈的單位可以變成。改變主意的話,請按這裡的紅色[取消]按鈕!"
 LBL_LOCK_TIP,Keep these 5 shop cards for the next round instead of a fresh roll. Unlocks by itself after one round. Reroll still works.,다음 라운드에도 지금 상점 카드 5장을 그대로 남겨요(새로 뽑지 않음). 한 라운드 지나면 저절로 풀려요. 새로고침은 그대로 쓸 수 있어요.,次のラウンドも今のショップのカード5枚をそのまま残します(引き直さない)。1ラウンドたつと自動で解除。リロールはいつでも使えます。,下一回合保留现在的5张商店卡牌(不重新抽取)。经过一回合后自动解锁。刷新随时可用。,下一回合保留現在的5張商店卡牌(不重新抽取)。經過一回合後自動解鎖。刷新隨時可用。
+SECTOR_legend,Legends,전설,伝説,传说,傳說
+TRAIT_legend,Legend,전설,伝説,传说,傳說
+FX_REUNION,Have we met?,어디서 봤더라?,どこかで会ったっけ?,是不是在哪见过?,是不是在哪見過?
+FX_REBIRTH,From the top!,처음부터 다시!,最初からもう一回!,从头再来!,從頭再來!
+UNIT_irry,Irry,이레,イレ,伊蕾,伊蕾
+UNIT_irry_SKILL,Gentle Fold,살포시 접기,そっとおりたたみ,轻轻折起,輕輕折起
+UNIT_irry_SKILL_DESC,"Folds the most injured ally like a card: invulnerable for 1.2s and heals 14% max HP. In hands it is a gap joker: it can't become a number already there, so it never makes pairs, but it fills the gap in a straight or flush. Adds nothing to suit synergies.","가장 다친 아군을 카드처럼 접어 1.2초 동안 무적으로 만들고 최대 체력의 14%를 회복시킵니다. 족보에서는 빈칸 조커: 이미 있는 숫자는 될 수 없어서 짝은 못 만들지만, 스트레이트·플러시의 빈칸은 메웁니다. 문양 시너지는 올리지 않습니다.",一番傷ついた味方をカードのように折りたたみ、1.2秒間無敵にして最大HPの14%を回復させる。役では穴うめジョーカー：すでにある数字にはなれないのでペアは作れないが、ストレート・フラッシュの空きを埋める。絵柄シナジーは上げない。,把伤得最重的友军像纸牌一样折起来，使其无敌1.2秒并回复14%最大生命值。在牌型中是补空小丑：不能当已有的数字，所以凑不成对子，但能补上顺子和同花的空位。不提升花色羁绊。,把傷得最重的友軍像紙牌一樣折起來，使其無敵1.2秒並回復14%最大生命值。在牌型中是補空小丑：不能當已有的數字，所以湊不成對子，但能補上順子和同花的空位。不提升花色羈絆。
+UNIT_shushu,Shushu,쉬쉬,シュシュ,舒舒,舒舒
+UNIT_shushu_SKILL,Snow Hide-and-Seek,눈 속 숨바꼭질,ゆきのかくれんぼ,雪中捉迷藏,雪中捉迷藏
+UNIT_shushu_SKILL_DESC,"Hides in the snow (invulnerable 0.6s), appears behind the enemy with the lowest HP, deals 240% ATK and stuns for 0.8s.",눈 속에 숨었다가(0.6초 무적) 체력이 가장 낮은 적 뒤에 나타나 공격력의 240% 피해를 주고 0.8초 기절시킵니다.,雪の中に隠れ（0.6秒間無敵）、HPが一番低い敵の後ろに現れて攻撃力の240%のダメージを与え、0.8秒スタンさせる。,躲进雪里（无敌0.6秒），出现在生命值最低的敌人身后，造成240%攻击力的伤害并眩晕0.8秒。,躲進雪裡（無敵0.6秒），出現在生命值最低的敵人身後，造成240%攻擊力的傷害並暈眩0.8秒。
+UNIT_mirage,Mirage,미라주,ミラージュ,米拉珠,米拉珠
+UNIT_mirage_SKILL,Mirror Fan,거울 깃털 부채,かがみ羽のおうぎ,镜羽扇,鏡羽扇
+UNIT_mirage_SKILL_DESC,Deals 250 magic damage to the 3 nearest enemies and Dazzles them for 2.5s. Dazzled enemies miss half of their basic attacks.,가까운 적 셋에게 250 마법 피해를 주고 2.5초 동안 아지랑이를 겁니다. 아지랑이에 걸린 적의 기본 공격은 절반이 빗나갑니다.,最も近い敵3体に250の魔法ダメージを与え、2.5秒間かげろうをかける。かげろうにかかった敵は、通常攻撃の半分が外れる。,对最近的3名敌人造成250点魔法伤害，并施加幻光2.5秒。陷入幻光的敌人，普通攻击有一半会落空。,對最近的3名敵人造成250點魔法傷害，並施加幻光2.5秒。陷入幻光的敵人，普通攻擊有一半會落空。
+UNIT_moa,Stash,모아,タメル,囤囤,囤囤
+UNIT_moa_SKILL,Cheekful of Acorns,볼 가득 도토리 방패,ほおばりどんぐりシールド,满腮橡果盾,滿腮橡實盾
+UNIT_moa_SKILL_DESC,Gains a 520 shield for 5s and shares 40% of it with adjacent allies.,"5초 동안 520 보호막을 얻고, 바로 옆 아군에게 그 40%를 나눠 줍니다.",5秒間、520のシールドを得て、その40%をすぐ隣の味方に分ける。,获得520点护盾，持续5秒，并把护盾值的40%分给相邻的友军。,獲得520點護盾，持續5秒，並把護盾值的40%分給相鄰的友軍。
+UNIT_hana,Hana,하나,ハナ,哈娜,哈娜
+UNIT_hana_SKILL,Spring Flutter,봄바람 날갯짓,春風のはばたき,春风振翅,春風振翅
+UNIT_hana_SKILL_DESC,"Deals 240% ATK to the target and nearby enemies and applies Burn. Passive: once per combat, gets back up with 40% HP when knocked out.","대상과 그 주변 적에게 공격력의 240% 피해와 화상. 지속 효과: 한 전투에 한 번, 쓰러지면 체력 40%로 다시 일어섭니다.",対象と周囲の敵に攻撃力の240%のダメージと火傷。パッシブ：1回の戦闘につき1度、倒れるとHP40%で起き上がる。,对目标及周围敌人造成240%攻击力的伤害并施加灼烧。被动：每场战斗一次，倒下时以40%生命值重新站起来。,對目標及周圍敵人造成240%攻擊力的傷害並施加灼燒。被動：每場戰鬥一次，倒下時以40%生命值重新站起來。

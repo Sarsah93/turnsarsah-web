@@ -5,7 +5,7 @@ extends Control
 
 const TABS := [["unit", "📖", "CODEX_TAB_UNITS"], ["tale", "📜", "CODEX_TAB_TALES"], ["trait", "🃏", "CODEX_TAB_TRAITS"], ["item", "🎒", "CODEX_TAB_ITEMS"],
 	["boss", "👑", "CODEX_TAB_BOSSES"], ["stats", "📊", "CODEX_TAB_STATS"]]
-const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "joker": "🃏"}
+const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "joker": "🃏", "legend": "✦"}
 const LOCKED := Color(0.23, 0.18, 0.32)
 
 var _tab := "unit"
@@ -148,6 +148,8 @@ func _units(body: HBoxContainer) -> void:
 	head.add_child(_count_chip(Records.seen_count("unit"), Defs.all_units.size()))
 	left.add_child(head)
 	var lands: Array = Defs.SECTORS.duplicate()
+	if Defs.season2:
+		lands.append("legend")
 	lands.append("joker")
 	for land in lands:
 		var defs: Array = Defs.all_units.filter(func(d): return d.sector == land)
@@ -292,6 +294,8 @@ func _tales(body: HBoxContainer) -> void:
 	var c := _c()
 	var lands: Array = ["world"]
 	lands.append_array(Defs.SECTORS)
+	if Defs.season2:
+		lands.append("legend")
 	lands.append("joker")
 	# 왼쪽: 세계의 기초 + 땅 목록 (만난 수 / 비밀 페이지 수)
 	var left := _scroll(body, 170 if c else 230)

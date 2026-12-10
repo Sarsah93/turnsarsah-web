@@ -617,9 +617,37 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 				return
 			var v: UnitView = fviews.get(f.id)
 			if v: v.revive()
+			if ev.get("why", "") == "rebirth": # 하나: 알껍데기를 다시 쓰고 처음부터
+				Audio.sfx("sk_rebirth")
+				fx.ring(_fpos(f, 0.2), 1.1, "#ff9bc0")
+				fx.burst(_fpos(f, 0.5), ["#ffd3df", "#ff9bc0", "#fffaf0"], 14, 2.0, 1.6, 2.5, 0.07, 1.0, "petal")
+				if overlay: overlay.floater(tr("FX_REBIRTH"), _fpos(f, 1.6), Color("#ff9bc0"), 24)
+				return
 			Audio.sfx("revive")
 			fx.ring(_fpos(f, 0.2), 1.1, "#7ff6ff")
 			if overlay: overlay.floater(tr("FX_REVIVE"), _fpos(f, 1.6), Color("#7ff6ff"), 24)
+		"fold": # 이레가 접어 지킨 아군: 종이 접히는 반짝
+			var f := c.by_id(ev.dst)
+			if f:
+				fx.dome(_fpos(f, 0.4), 0.8, "#e6dcf6")
+				if overlay: overlay.floater("✦", _fpos(f, 1.5), Color("#b79bff"), 26)
+		"ward": # 모아가 나눠 준 도토리 방패
+			var f := c.by_id(ev.dst)
+			if f: fx.ring(_fpos(f, 0.25), 0.6, "#2f9e6e")
+		"reunion": # 이레 + 전설 넷이 한 팀: 서로를 알아보는 듯 (본인들은 이유를 모른다)
+			Audio.sfx("sk_reunion")
+			var mid := Vector3.ZERO
+			var n := 0
+			for id in ev.ids:
+				var f := c.by_id(id)
+				if f == null:
+					continue
+				fx.ring(_fpos(f, 0.2), 0.9, "#ffd65c")
+				fx.sparkles(_fpos(f, 0.9), "#ffd65c", 5, 0.3, 0.8, 0.9)
+				mid += _fpos(f, 0.0)
+				n += 1
+			# 말은 한 번만, 다섯의 한가운데 위에
+			if overlay and n > 0: overlay.floater("✦ " + tr("FX_REUNION"), mid / n + Vector3(0, 2.3, 0), Color("#ffd65c"), 26, 2.0)
 		"gold":
 			var f := c.by_id(ev.src)
 			if f and overlay: overlay.floater("+1🪙", _fpos(f, 1.5), Color("#ffd35c"), 24)

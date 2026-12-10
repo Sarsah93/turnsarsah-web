@@ -832,6 +832,10 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 			head_r = 0.2
 			height = 0.85
 			finished = true
+		"legend": # 시즌 2 전설·이레: 손으로 빚은 전용 조형 (legend_models.gd)
+			height = LegendModels.sculpt(self, body, str(spec.get("sculpt", "irry")))
+			head_r = 0.25
+			finished = true
 		"bot":
 			var torso := part(body, "capsule", spec.skin, {"pos": Vector3(0, 0.55, 0), "scale": Vector3(0.3, 0.16, 0.27)})
 			part(torso, "box", "#2a2340", {"pos": Vector3(0, 0.35, 0.78), "scale": Vector3(1.2, 1.1, 0.3), "outline": false})

@@ -78,6 +78,7 @@ class Fighter:
 	var total_damage := 0.0
 	var total_taken := 0.0
 	var execute_bonus := 0.0
+	var reborn := false        # 하나: 이번 판에 이미 다시 일어났나
 
 	func has_status(k: String) -> bool:
 		for s in statuses:
@@ -144,6 +145,8 @@ static func create(a: Dictionary, b: Dictionary, seed: int) -> Combat:
 				break
 			var f: Fighter = pool.pop_at(s.rng.randi_below(pool.size()))
 			f.statuses.append(Status.new("stun", 3.0, 0.0))
+	for team_fs in [A.fighters, B.fighters]:
+		s._reunion(team_fs)
 	if A.fighters.is_empty() or B.fighters.is_empty():
 		s.over = true
 		s.winner = 1 if A.fighters.is_empty() and not B.fighters.is_empty() else (0 if B.fighters.is_empty() and not A.fighters.is_empty() else -1)
@@ -391,6 +394,13 @@ func heal(f: Fighter, amount: float, silent := false) -> void:
 
 func _kill(f: Fighter, by: Fighter = null) -> void:
 	var team := f.team
+	if f.def == "hana" and not f.reborn: # 하나: "넘어지면, 처음부터 다시." 한 판에 한 번
+		f.reborn = true
+		f.hp = f.max_hp * Defs.HANA_REBIRTH
+		f.statuses.clear()
+		f.invuln_t = maxf(f.invuln_t, 0.6)
+		_ev("revive", {"dst": f.id, "why": "rebirth"})
+		return
 	if not revived[team] and "phase_shift" in augments[team]:
 		revived[team] = true
 		f.hp = f.max_hp * 0.5
@@ -419,6 +429,10 @@ func _on_hit(f: Fighter, t: Fighter) -> void:
 func _basic_attack(f: Fighter, t: Fighter) -> void:
 	f.attack_anim = 0.3
 	_ev("attack", {"src": f.id, "dst": t.id, "ranged": f.range >= 3}) # 사거리 2 전사·큰 탱커는 찌르기(투사체 없음)
+	if f.has_status("dazzle") and rng.next() < 0.5: # 미라주의 아지랑이: 거울에 비친 쪽을 때린다
+		_ev("miss", {"dst": t.id})
+		f.mana = minf(f.max_mana, f.mana + 10.0)
+		return
 	var crit := rng.next() < f.crit
 	deal_damage(f, t, f.ad * (1.5 if crit else 1.0), false, crit)
 	_on_hit(f, t)
@@ -556,6 +570,63 @@ func _cast(f: Fighter) -> void:
 			f.target = far.id
 			deal_damage(f, far, val.call(power), is_magic)
 			if status == "stun": add_status(far, "stun", duration)
+		"ambush": # 쉬쉬: 눈 속에 숨었다가(잠깐 무적) 체력이 가장 낮은 적 뒤에서 한 번에
+			var es := enemies_of(f)
+			if es.is_empty(): return
+			es.sort_custom(func(x, y): return x.hp < y.hp or (x.hp == y.hp and x.id < y.id))
+			var prey: Fighter = es[0]
+			var spots: Array = []
+			for c in Hex.neighbors(prey.cell):
+				if not occupied(c):
+					spots.append(c)
+			spots.sort_custom(func(x, y): return Hex.dist(f.cell, x) > Hex.dist(f.cell, y) or (Hex.dist(f.cell, x) == Hex.dist(f.cell, y) and (x.x < y.x or (x.x == y.x and x.y < y.y))))
+			if spots.size() > 0:
+				f.from_cell = f.cell
+				f.cell = spots[0]
+				f.move_t = 0.4
+			f.invuln_t = maxf(f.invuln_t, 0.6)
+			f.target = prey.id
+			deal_damage(f, prey, val.call(power), false)
+			if prey.alive: add_status(prey, "stun", duration)
+		"mirror": # 미라주: 가까운 적 셋에게 거울빛 + 아지랑이(평타 절반이 빗나감)
+			var es := enemies_of(f)
+			es.sort_custom(func(x, y): return Hex.dist(f.cell, x.cell) < Hex.dist(f.cell, y.cell) or (Hex.dist(f.cell, x.cell) == Hex.dist(f.cell, y.cell) and x.id < y.id))
+			for e in es.slice(0, maxi(1, radius)):
+				deal_damage(f, e, mag.call(power), true)
+				if e.alive: add_status(e, "dazzle", duration)
+		"hoard": # 모아: 모아 둔 도토리로 자기 방패 + 곁의 아군에게 나눠 주기
+			var amt: float = mag.call(power)
+			f.shield += amt
+			f.shield_t = duration
+			for a in allies_of(f):
+				if a != f and Hex.dist(a.cell, f.cell) <= maxi(1, radius):
+					a.shield += amt * 0.4
+					a.shield_t = maxf(a.shield_t, duration)
+					_ev("ward", {"src": f.id, "dst": a.id})
+		"fold": # 이레: 가장 다친 아군을 카드처럼 접어 잠깐 지키고 조금 회복
+			var allies := allies_of(f)
+			allies.sort_custom(func(x, y): return x.hp / x.max_hp < y.hp / y.max_hp or (x.hp / x.max_hp == y.hp / y.max_hp and x.id < y.id))
+			var tgt: Fighter = allies[0] if allies.size() > 0 else f
+			tgt.invuln_t = maxf(tgt.invuln_t, duration + 0.2 * (f.star - 1))
+			heal(tgt, tgt.max_hp * power * (0.8 + 0.2 * sp) * f.ap)
+			_ev("fold", {"src": f.id, "dst": tgt.id})
+
+## 숨은 반응: 이레와 전설 넷이 한 팀에 모두 있으면 서로를 알아보는 듯 잠깐 빨라진다 (본인들은 이유를 모른다)
+func _reunion(fs: Array) -> void:
+	var need := {Defs.IRRY_ID: null}
+	for id in Defs.LEGEND_IDS:
+		need[id] = null
+	for f in fs:
+		if need.has(f.def) and need[f.def] == null:
+			need[f.def] = f
+	if need.values().has(null):
+		return
+	var ids: Array = []
+	for id in need:
+		var f: Fighter = need[id]
+		add_status(f, "rally", 5.0, 0.2)
+		ids.append(f.id)
+	_ev("reunion", {"ids": ids})
 
 # ───────────────────────── 메인 틱 ─────────────────────────
 func step(dt: float = TICK) -> void:

@@ -246,6 +246,7 @@ func pillars(at: Vector3, color: String, n := 6, radius := 0.7, height := 0.6, l
 		mi.rotation = Vector3(randf_range(-0.2, 0.2), a, randf_range(-0.2, 0.2))
 		mi.set_meta("h", height * randf_range(0.7, 1.2))
 		mi.set_meta("w", 0.09 + randf() * 0.05)
+		mi.scale = Vector3.ONE * 0.001 # 첫 프레임(크기 갱신 전)에 1m 상자가 번쩍 보이지 않게
 		g.add_child(mi)
 	_items.append({"kind": "pillars", "t": 0.0, "life": life, "from": at, "to": at, "node": g, "size": 1.0})
 

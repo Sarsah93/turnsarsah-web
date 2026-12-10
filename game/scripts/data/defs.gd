@@ -151,6 +151,37 @@ const RAW_UNITS := [
 
 const WILD_ID := "wild_bot"
 
+# ───────────────────────── 시즌 2: 전설 4마리 + 두 번째 조커 '이레' ─────────────────────────
+# season2 가 켜져야 게임에 나온다(웹: ?s2=1, 개발: --s2=1 또는 S2=1). 기획: tactics/docs/lore/10_seasons.md
+# 전설은 진영(땅) 시너지가 없고 문양 시너지만 받는다. 코스트는 숫자대로(J·Q 4, K·A 5).
+const IRRY_ID := "irry"
+const LEGEND_IDS := ["shushu", "mirage", "moa", "hana"]
+const RAW_LEGENDS := [
+	["shushu", "legend", "S", 11, "assassin", {"kind": "ambush", "power": 2.4, "status": "stun", "duration": 0.8},
+		{"body": "legend", "sculpt": "shushu", "skin": "#fbfbff", "accent": "#3b4a6b", "eyes": "big"}],
+	["mirage", "legend", "D", 12, "caster", {"kind": "mirror", "power": 250, "status": "dazzle", "duration": 2.5, "radius": 3},
+		{"body": "legend", "sculpt": "mirage", "skin": "#2fa6c8", "accent": "#ffc94a", "eyes": "big"}],
+	["moa", "legend", "C", 13, "tank", {"kind": "hoard", "power": 520, "duration": 5.0, "radius": 1},
+		{"body": "legend", "sculpt": "moa", "skin": "#dc8a48", "accent": "#2f9e6e", "eyes": "big"}],
+	["hana", "legend", "H", 14, "fighter", {"kind": "cleave", "power": 2.4, "status": "burn", "duration": 3.0, "radius": 1},
+		{"body": "legend", "sculpt": "hana", "skin": "#ffd3df", "accent": "#e2475f", "eyes": "big"}],
+]
+const HANA_REBIRTH := 0.4 # 하나: 한 판에 한 번, 쓰러지면 이 체력 비율로 다시 일어선다
+var season2 := false
+
+## 시즌 2 켜고 끄기 (유닛 표를 다시 만든다)
+func set_season2(on: bool) -> void:
+	if on == season2:
+		return
+	season2 = on
+	rebuild_units()
+
+## 땅 바깥 무리(전설·조커)의 표시용 정의 — trait_def 가 이걸로 대신 답한다(시너지 계산에는 안 쓰임)
+const EXTRA_LANDS := {
+	"legend": {"id": "legend", "kind": "sector", "color": "#e0a020", "icon": "✦"},
+	"joker": {"id": "joker", "kind": "sector", "color": "#a35cff", "icon": "🃏"},
+}
+
 var units: Array = []          # 일반 유닛 40종 (Dictionary)
 var all_units: Array = []      # + 와일드 봇
 var unit_map: Dictionary = {}
@@ -177,7 +208,7 @@ func apply_palette(cb: bool) -> void:
 ## 유닛 표 다시 만들기(배율을 바꾼 뒤 밸런스 실험에서 호출)
 func rebuild_units() -> void:
 	units = []
-	for raw in RAW_UNITS:
+	for raw in (RAW_UNITS + RAW_LEGENDS if season2 else RAW_UNITS):
 		var rank: int = raw[3]
 		var cost := cost_by_rank(rank)
 		var role: String = raw[4]
@@ -203,6 +234,15 @@ func rebuild_units() -> void:
 	}
 	all_units = units.duplicate()
 	all_units.append(wild)
+	if season2:
+		# 이레: 빈칸만 메우는 조커 — 족보에서 이미 있는 숫자는 될 수 없다(짝을 못 만든다). 스킬 '접기'
+		all_units.append({
+			"id": IRRY_ID, "sector": "joker", "suit": "W", "rank": 0, "cost": 3, "role": "caster", "gap": true,
+			"hp": roundf(560.0 / 1.32 * COST_MULT[3]), "ad": roundf(44.0 / 1.32 * COST_MULT[3]), "as": 0.65, "range": 3, "armor": 20, "mr": 30, "mana": 55, "start_mana": 25,
+			"ability": {"kind": "fold", "power": 0.14, "duration": 1.2},
+			"model": {"body": "legend", "sculpt": "irry", "skin": "#fbf6ea", "accent": "#a35cff", "eyes": "big", "scale": 1.12},
+		})
+	unit_map = {}
 	for d in all_units:
 		unit_map[d.id] = d
 
@@ -243,7 +283,7 @@ func trait_def(id: String) -> Dictionary:
 	for t in TRAITS:
 		if t.id == id:
 			return t
-	return {}
+	return EXTRA_LANDS.get(id, {})
 
 # ───────────────────────── 족보 ─────────────────────────
 const HAND_ORDER := ["HIGH_CARD", "ONE_PAIR", "TWO_PAIR", "THREE_KIND", "STRAIGHT", "FLUSH", "FULL_HOUSE", "FOUR_KIND", "STRAIGHT_FLUSH", "ROYAL_FLUSH"]

@@ -87,5 +87,5 @@ static func compute_hand(placed: Array, opt: Dictionary = {}) -> Dictionary:
 	var cards: Array = []
 	for p in placed:
 		var d: Dictionary = Defs.unit(p.unit.def)
-		cards.append({"uid": p.unit.uid, "rank": d.rank, "suit": d.suit})
+		cards.append({"uid": p.unit.uid, "rank": d.rank, "suit": d.suit, "gap": d.get("gap", false)})
 	return Poker.evaluate(cards, opt)

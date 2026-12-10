@@ -20,6 +20,8 @@ var t_next := 0.0
 var quit_at := -1.0
 
 func _ready() -> void:
+	if OS.get_environment("SNAP_OUT") != "":
+		add_child(load("res://scripts/dev/snap.gd").new())
 	var sector := "meadow"
 	var only: Array = []
 	var lang := "ko"
@@ -46,7 +48,11 @@ func _ready() -> void:
 			pages.append({"title": "%s — %s%s" % [un, tr("SKIN_" + sk.id), ("  (%s)" % tr("SEASON_" + season)) if season != "" else ""],
 				"slots": [[sk.unit, "", int(SkillFx.PICK.get(sk.unit, 0)), "기본 모습"], [sk.unit, sk.id, 0, "스킨 전용: %s\n(+ 처치 연출)" % str(SkillFx.SKIN_STYLES.get(sk.id, {}).get("n", ""))]]})
 	else:
+		if sector == "legend": # 시즌 2: 전설 4마리 + 이레
+			Defs.set_season2(true)
 		var defs: Array = Defs.units.filter(func(d): return d.sector == sector or sector == "all").map(func(d): return d.id)
+		if sector == "legend":
+			defs.append(Defs.IRRY_ID)
 		if sector == "swamp" or sector == "all":
 			defs.append(Defs.WILD_ID)
 		if not only.is_empty():
@@ -189,3 +195,5 @@ func _process(dt: float) -> void:
 		get_tree().create_timer(1.0, false).timeout.connect(func(): SkillFx.kill_fx(fx, bpos, sk))
 		extra = 0.9
 	t_next = t + STEP + extra + (0.5 if queue.is_empty() else 0.0)
+	if OS.get_environment("SHEET_BURST") != "" and not queue.is_empty(): # 촬영용: 한 쪽의 시안을 한꺼번에 시전
+		t_next = t

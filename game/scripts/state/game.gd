@@ -126,6 +126,8 @@ func _init_pool() -> Dictionary:
 	for d in Defs.units:
 		p[d.id] = Defs.POOL_SIZE[d.cost]
 	p[Defs.WILD_ID] = 6
+	if Defs.season2:
+		p[Defs.IRRY_ID] = 4
 	return p
 
 func _roll_shop(p: Dictionary) -> Array:
@@ -143,6 +145,11 @@ func _roll_shop(p: Dictionary) -> Array:
 			out.append(Defs.WILD_ID)
 			pool[Defs.WILD_ID] -= 1
 			continue
+		# 시즌 2: 두 번째 조커 이레 (레벨 3부터, 와일디보다 조금 자주)
+		if Defs.season2 and p.level >= 3 and rng.next() < 0.04 and pool.get(Defs.IRRY_ID, 0) > 0:
+			out.append(Defs.IRRY_ID)
+			pool[Defs.IRRY_ID] -= 1
+			continue
 		var r := rng.next()
 		var cost := 1
 		for c in 5:
@@ -150,19 +157,19 @@ func _roll_shop(p: Dictionary) -> Array:
 				cost = c + 1
 				break
 			r -= odds[c]
-		var cands: Array = Defs.units.filter(func(d): return d.cost == cost and pool[d.id] > 0)
+		var cands: Array = Defs.units.filter(func(d): return d.cost == cost and pool.get(d.id, 0) > 0)
 		if cands.is_empty():
-			cands = Defs.units.filter(func(d): return pool[d.id] > 0 and d.cost <= cost)
+			cands = Defs.units.filter(func(d): return pool.get(d.id, 0) > 0 and d.cost <= cost)
 		if cands.is_empty():
 			out.append(null)
 			continue
 		var total := 0.0
 		for d in cands:
-			total += pool[d.id] * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
+			total += pool.get(d.id, 0) * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
 		var w := rng.next() * total
 		var pick: Dictionary = cands[0]
 		for d in cands:
-			w -= pool[d.id] * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
+			w -= pool.get(d.id, 0) * (Defs.OWNED3_ODDS if boost.has(d.id) else 1.0)
 			if w <= 0:
 				pick = d
 				break
