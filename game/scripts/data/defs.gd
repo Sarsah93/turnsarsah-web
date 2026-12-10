@@ -168,6 +168,8 @@ const RAW_LEGENDS := [
 ]
 const HANA_REBIRTH := 0.4 # 하나: 한 판에 한 번, 쓰러지면 이 체력 비율로 다시 일어선다
 var season2 := false
+## 시즌 2를 모두에게 열지. 열 때 true 로 (개발 빌드 "dev" 에서는 늘 켜짐, --s2=0 으로 끌 수 있음)
+const SEASON2_OPEN := false
 
 ## 시즌 2 켜고 끄기 (유닛 표를 다시 만든다)
 func set_season2(on: bool) -> void:
@@ -391,6 +393,13 @@ const SHOP_ODDS := [
 	[0.25, 0.35, 0.28, 0.1, 0.02], [0.16, 0.26, 0.32, 0.2, 0.06], [0.12, 0.2, 0.3, 0.27, 0.11], [0.1, 0.15, 0.25, 0.3, 0.2],
 ]
 const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
+const LEGEND_POOL := {4: 6, 5: 4} # 전설은 하나뿐인 존재라 같은 코스트보다 2장 적게 (5코 전설 3성 = 4장 독점)
+
+## 상점 풀에 넣을 장수
+func pool_size(d: Dictionary) -> int:
+	if d.sector == "legend":
+		return int(LEGEND_POOL.get(int(d.cost), POOL_SIZE[d.cost]))
+	return POOL_SIZE[d.cost]
 const REROLL_COST := 2
 var OWNED3_ODDS := 1.5 # 3성 이상 가진 유닛이 상점에 나올 가중치 (1 = 보정 없음, econ_sim 실험용)
 var MERGE_GOLD := 1 # 합성 1번마다 다음 라운드에 주는 골드 (econ_sim 실험용으로 var)

@@ -14,7 +14,11 @@ var tex: TexCache
 
 func _ready() -> void:
 	_init_locale()
-	if _arg("s2") != "" or _web_query("s2") != "": # 시즌 2 미리보기: 전설 4마리 + 이레 (웹: ?s2=1)
+	# 시즌 2(전설 4마리 + 이레): 공개 전에는 개발 빌드에서만 켜짐. 배포판 미리보기는 ?s2=1, 개발에서 끄기는 --s2=0
+	var s2 := _arg("s2") if _arg("s2") != "" else _web_query("s2")
+	if s2 != "":
+		Defs.set_season2(s2 != "0")
+	elif Defs.SEASON2_OPEN or BuildInfo.BUILD == "dev":
 		Defs.set_season2(true)
 	if _arg("simhash") != "" or _web_query("simhash") != "": # 결정성 검사 (dev)
 		print("SIMHASH ", load("res://scripts/dev/simhash.gd").run())

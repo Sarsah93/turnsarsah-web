@@ -124,7 +124,7 @@ static func merge_bonus(u: Dictionary) -> int:
 func _init_pool() -> Dictionary:
 	var p := {}
 	for d in Defs.units:
-		p[d.id] = Defs.POOL_SIZE[d.cost]
+		p[d.id] = Defs.pool_size(d)
 	p[Defs.WILD_ID] = 6
 	if Defs.season2:
 		p[Defs.IRRY_ID] = 4
@@ -1343,7 +1343,7 @@ func start_story(id: String, resume := false) -> void:
 	rng = Rng.new(seed)
 	pool = {}
 	for d in Defs.units:
-		pool[d.id] = Defs.POOL_SIZE[d.cost] if Story.is_unlocked(d.id) else 0
+		pool[d.id] = Defs.pool_size(d) if Story.is_unlocked(d.id) else 0
 	pool[Defs.WILD_ID] = 4 if Story.is_unlocked(Defs.WILD_ID) else 0
 	players = [_make_player(0)]
 	var p := me()

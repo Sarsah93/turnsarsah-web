@@ -514,6 +514,8 @@ func _test_season2() -> void:
 	Defs.set_season2(true)
 	eq("s2 unit count", [Defs.units.size(), Defs.all_units.size()], [44, 46])
 	eq("s2 legend costs", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).cost), [4, 4, 5, 5])
+	eq("s2 legend pool", Defs.LEGEND_IDS.map(func(id): return Defs.pool_size(Defs.unit(id))), [6, 6, 4, 4])
+	eq("s2 normal pool", Defs.pool_size(Defs.unit("troll")), 8)
 	eq("s2 legend ranges", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).range), [1, 3, 2, 2])
 	# 조형만 확인(머티리얼·메시는 만들지 않음: 헤드리스 종료 시 렌더 자원 정리 문제를 피함). 실제 모습은 legend_sheet·shots 로 본다
 	for id in Defs.LEGEND_IDS + [Defs.IRRY_ID]:
