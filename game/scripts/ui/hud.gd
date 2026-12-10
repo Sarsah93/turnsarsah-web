@@ -30,6 +30,7 @@ var shop: PanelContainer
 var sell_hint: Label
 var inventory: VBoxContainer   # 전리품: 점수판(오른쪽 위) 바로 아래
 var unit_info: PanelContainer
+var joker_bar: PanelContainer   # 조커 대체 고르는 중: 골드 위에 [안내 + 빨간 취소] 막대
 var combat_bar: HBoxContainer
 var modal: Control
 # 튜토리얼이 가리킬 상점 하위 영역(상점을 다시 그릴 때마다 갱신)
@@ -45,6 +46,13 @@ var _banner_life := 0.0
 var _pending_item := -1
 var _upgraded := {} # 아이템 id → 합쳐진 시각(ms)
 var _tip_pinned := false
+var _tr_clip: Control          # 세력 시너지 창(잘라 보이기)
+var _tr_list: VBoxContainer
+var _tr_scroll := 0.0
+var _tr_row_h := 30.0
+var _tr_drag := 0.0            # 이번 누름에서 끈 거리(짧으면 '탭'으로 본다)
+var _tip_is_pin := false       # 지금 설명창이 '고정' 모양(따라다니지 않음)인가
+var _tr_pin := ""              # 탭해서 고정한 시너지(설명창 + 색 기둥 유지). 모바일은 호버가 없어서
 var _lb_clip: Control          # 순위표 창(잘라 보이기)
 var _lb_list: VBoxContainer
 var _lb_scroll := 0.0
@@ -134,6 +142,10 @@ func _build_static() -> void:
 	unit_info.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	unit_info.custom_minimum_size.x = 330
 	add_child(unit_info)
+
+	joker_bar = Style.panel(Style.PAPER, 16)
+	joker_bar.visible = false
+	add_child(joker_bar)
 
 
 	modal = Control.new()
@@ -265,6 +277,7 @@ func refresh() -> void:
 	_fit_shop_height()
 	_build_inventory()
 	_build_unit_info()
+	_build_joker_bar()
 	_build_modal()
 	_fit_small_screen()
 
@@ -310,7 +323,10 @@ func _process(dt: float) -> void:
 	if _lb_list != null and is_instance_valid(_lb_list):
 		_lb_apply()
 	# 시너지 패널이 다시 그려지며 mouse_exited 를 못 받은 경우: 패널 밖이면 색 기둥 끄기
-	if world and world.trait_focus != "":
+	if world and _tr_pin != "":
+		if world.trait_focus == "":
+			world.focus_trait(_tr_pin)
+	elif world and world.trait_focus != "":
 		var hov := get_viewport().gui_get_hovered_control()
 		if hov == null or not traits_panel.is_ancestor_of(hov):
 			world.focus_trait("")
@@ -338,7 +354,7 @@ func _process(dt: float) -> void:
 		if _dmg_t > 0.4:
 			_dmg_t = 0.0
 			_build_dmg_meter()
-	if tooltip.visible and not _tip_pinned:
+	if tooltip.visible and not _tip_pinned and not _tip_is_pin:
 		tooltip.position = get_local_mouse_position() + Vector2(18, 10)
 
 func _build_tracker() -> void:
@@ -532,6 +548,8 @@ func _hand_reveal() -> void:
 ## 시너지 패널: 위 = 문양 4칸 타일(항상 보임), 아래 = 세력 목록. 마우스를 올리면 영향받는 유닛에 색 기둥.
 func _build_traits() -> void:
 	clear(traits_panel)
+	_tr_list = null
+	_tr_clip = null
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2 if compact else 4)
 	traits_panel.add_child(v)
@@ -552,6 +570,15 @@ func _build_traits() -> void:
 	# ── 세력 ──
 	v.add_child(title(tr("LBL_TRAITS_SECTOR"), 14 if compact else 17))
 	var secs: Array = traits.filter(func(t): return not (t.id in Defs.SUITS))
+	# 켜진 세력 먼저, 그다음은 다음 단계까지 모자란 수가 적은 순(창이 작아 위쪽 줄이 가장 쓸모 있게)
+	secs.sort_custom(func(a, b):
+		if a.level != b.level:
+			return a.level > b.level
+		var na := _trait_need(a)
+		var nb := _trait_need(b)
+		return na < nb or (na == nb and a.count > b.count))
+	if _tr_pin != "" and not (_tr_pin in Defs.SUITS) and secs.all(func(t): return t.id != _tr_pin):
+		_set_trait_pin("") # 고정했던 세력이 보드에서 사라짐
 	if secs.is_empty():
 		var e := Style.label(tr("LBL_NO_TRAITS"), 14 if compact else 16, Style.INK_SOFT)
 		e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -571,13 +598,26 @@ func _build_traits() -> void:
 			line.add_child(ch)
 		v.add_child(line)
 		return
-	for t in secs.slice(0, max_rows):
+	# 세력 목록은 창으로: 보이는 줄(max_rows) + 아래 반 줄은 흐리게 → 끌어서(터치·마우스) 또는 휠로 넘겨 본다
+	var lst := VBoxContainer.new()
+	lst.add_theme_constant_override("separation", 2 if compact else 4)
+	for t in secs:
 		var td: Dictionary = Defs.trait_def(t.id)
-		var row := HBoxContainer.new()
-		row.mouse_filter = Control.MOUSE_FILTER_PASS
 		var on: bool = t.level > 0
+		var cell := PanelContainer.new()
+		var pinned: bool = _tr_pin == t.id
+		var csb := Style.box(Color.html(td.color).lerp(Color.WHITE, 0.82) if pinned else Color(0, 0, 0, 0), Color.html(td.color) if pinned else Color(0, 0, 0, 0), 10, 2 if pinned else 0, 0)
+		csb.content_margin_left = 2
+		csb.content_margin_right = 2
+		csb.content_margin_top = 0
+		csb.content_margin_bottom = 0
+		cell.add_theme_stylebox_override("panel", csb)
+		cell.mouse_filter = Control.MOUSE_FILTER_PASS
+		var row := HBoxContainer.new()
+		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 15 if compact else 18)
 		ic.custom_minimum_size = Vector2(30, 27) if compact else Vector2(36, 32)
+		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(ic)
 		var nm := Style.label(tr("TRAIT_" + t.id), 15 if compact else 18, Style.INK if on else Style.INK_SOFT)
 		nm.clip_text = true
@@ -592,11 +632,82 @@ func _build_traits() -> void:
 				cnt.add_child(Style.label("›", 12 if compact else 14, Color("#c9bfd6")))
 		row.add_child(cnt)
 		var count_chip := Style.chip(str(t.count), Style.INK if on else Color("#b3a8c2"), 12 if compact else 14)
+		count_chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(count_chip)
-		_hook_trait_hover(row, t.id, t.level)
-		v.add_child(row)
+		cell.add_child(row)
+		_hook_trait_hover(cell, t.id, t.level)
+		lst.add_child(cell)
+	var lm := lst.get_combined_minimum_size()
+	var sep := float(lst.get_theme_constant("separation"))
+	_tr_row_h = (lm.y + sep) / maxf(1.0, secs.size())
+	var win_h := lm.y
 	if secs.size() > max_rows:
-		v.add_child(Style.label("+%d" % (secs.size() - max_rows), 14, Style.INK_SOFT))
+		win_h = _tr_row_h * (max_rows + 0.5) - sep
+	_tr_clip = Control.new()
+	_tr_clip.clip_contents = true
+	_tr_clip.mouse_filter = Control.MOUSE_FILTER_PASS
+	_tr_clip.custom_minimum_size = Vector2(lm.x, win_h)
+	_tr_clip.gui_input.connect(_tr_input)
+	_tr_clip.add_child(lst)
+	lst.size = Vector2(side_w - 30, lm.y)
+	v.add_child(_tr_clip)
+	_tr_list = lst
+	_tr_scroll = clampf(_tr_scroll, 0.0, maxf(0.0, lm.y - win_h))
+	_tr_apply()
+	_tr_apply.call_deferred()
+
+## 세력 창: 끌기(터치·마우스)·휠로 넘기기. 끈 거리는 탭/끌기 구분에 쓴다
+func _tr_input(e: InputEvent) -> void:
+	if _tr_list == null or not is_instance_valid(_tr_list):
+		return
+	var dy := 0.0
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT and e.pressed:
+		_tr_drag = 0.0
+		return
+	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		dy = -e.relative.y
+		_tr_drag += absf(e.relative.y)
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		dy = _tr_row_h * (-1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0)
+	if dy == 0.0:
+		return
+	var mx := maxf(0.0, _tr_list.size.y - _tr_clip.custom_minimum_size.y)
+	if mx <= 0.0:
+		return
+	_tr_scroll = clampf(_tr_scroll + dy, 0.0, mx)
+	_tr_apply()
+	_tr_clip.accept_event()
+
+func _tr_apply() -> void:
+	if _tr_list == null or not is_instance_valid(_tr_list):
+		return
+	_tr_list.size.y = _tr_list.get_combined_minimum_size().y
+	_win_fade(_tr_list, _tr_clip.custom_minimum_size.y, _tr_scroll, _tr_row_h)
+
+## 잘라 보이는 목록 창 공통: 위치 반영 + 가장자리 줄은 흐리게(그 너머에 더 볼 줄이 있을 때만)
+static func _win_fade(list: Control, h: float, scroll: float, row_h: float) -> void:
+	list.position = Vector2(0, -roundf(scroll))
+	var mx := maxf(0.0, list.size.y - h)
+	var more_up := scroll > 1.0
+	var more_down := scroll < mx - 1.0
+	var rh := maxf(1.0, row_h)
+	for c in list.get_children():
+		var cy: float = c.position.y + c.size.y / 2.0 - scroll
+		var k := 1.0
+		if more_up:
+			k = minf(k, lerpf(0.3, 1.0, clampf((cy / rh - 0.5) / 0.5, 0.0, 1.0)))
+		if more_down:
+			k = minf(k, lerpf(0.3, 1.0, clampf(((h - cy) / rh - 0.5) / 0.5, 0.0, 1.0)))
+		var base := 0.55 if c.has_meta("dead") else 1.0
+		c.modulate.a = base * k
+		c.set_meta("fade", k)
+
+## 다음 단계까지 더 필요한 유닛 수(다 찼으면 99)
+static func _trait_need(t: Dictionary) -> int:
+	for th in Defs.TRAIT_THRESHOLDS:
+		if t.count < th:
+			return th - t.count
+	return 99
 
 func _gap(h: float) -> Control:
 	var c := Control.new()
@@ -611,6 +722,11 @@ func _suit_tile(t: Dictionary) -> Control:
 	var col: Color = Defs.SUIT_COLOR[sid]
 	var tile := PanelContainer.new()
 	var sb := Style.box(col if on else Color("#eee8f3"), Style.INK if on else Color("#cbbfdb"), 12, 2, 2 if on else 0)
+	if _tr_pin == sid: # 탭해서 고정한 문양: 진한 테두리
+		sb.border_color = col.darkened(0.35)
+		sb.set_border_width_all(3)
+		if not on:
+			sb.bg_color = col.lerp(Color.WHITE, 0.75)
 	sb.content_margin_left = 2
 	sb.content_margin_right = 2
 	sb.content_margin_top = 3
@@ -649,25 +765,64 @@ func _suit_tile(t: Dictionary) -> Control:
 
 func _hook_trait_hover(c: Control, id: String, level: int) -> void:
 	c.mouse_entered.connect(func():
+		if id == _tr_pin: # 고정한 그 줄 위(터치 뒤 손가락 자리에 남은 포인터 포함): 고정 모양 그대로
+			_restore_trait_pin()
+			return
 		_show_trait_tip(id, level)
+		_tip_is_pin = false
 		if world: world.focus_trait(id))
 	c.mouse_exited.connect(func():
-		_hide_tip()
-		if world: world.focus_trait(""))
+		_restore_trait_pin())
+	# 탭(누른 채 거의 안 움직이고 뗌) = 고정/해제. 모바일은 호버가 없어 이걸로 영향 유닛을 본다
+	c.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+			if e.pressed:
+				_tr_drag = 0.0
+			elif _tr_drag < 8.0:
+				_set_trait_pin("" if _tr_pin == id else id))
 
-func _show_trait_tip(id: String, level: int) -> void:
+## 시너지 고정 켜기/끄기: 설명창·색 기둥을 유지하고 그 줄을 강조
+func _set_trait_pin(id: String) -> void:
+	if id == _tr_pin:
+		return
+	_tr_pin = id
+	if id != "":
+		Audio.sfx("ui_click")
+	_restore_trait_pin()
+	if traits_panel.visible:
+		_build_traits.call_deferred()
+
+## 호버가 끝났을 때: 고정된 시너지가 있으면 그걸 다시 보여주고, 없으면 끈다
+func _restore_trait_pin() -> void:
+	if _tr_pin == "":
+		_tip_is_pin = false
+		_hide_tip()
+		if world: world.focus_trait("")
+		return
+	_tip_is_pin = true
+	_show_trait_tip(_tr_pin, Synergy.trait_level(Synergy.compute_traits(Game.me().board), _tr_pin), compact)
+	# 고정한 설명창은 대기석 쪽(상점 바로 위)에 둬서 색 기둥이 선 보드 유닛을 가리지 않게
+	var tsz := tooltip.get_combined_minimum_size()
+	tooltip.position = Vector2(left_col.position.x + side_w + 16, maxf(10.0, size.y - shop_h - 16.0 - tsz.y))
+	if world: world.focus_trait(_tr_pin)
+
+## brief = 작은 화면에서 탭해 고정했을 때: 이름 + 지금 단계(없으면 첫 단계)·다음 단계 두 줄만 → 색 기둥이 선 유닛을 덜 가린다
+func _show_trait_tip(id: String, level: int, brief := false) -> void:
 	clear(tooltip)
 	var v := VBoxContainer.new()
 	var td: Dictionary = Defs.trait_def(id)
-	v.add_child(Style.label("%s %s" % [td.icon, tr("TRAIT_" + id)], 20, Color.html(td.color)))
-	var d := Style.label(tr("TRAIT_" + id + "_DESC"), 16, Style.INK)
-	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	d.custom_minimum_size.x = 300
-	v.add_child(d)
+	v.add_child(Style.label("%s %s" % [td.icon, tr("TRAIT_" + id)], 17 if compact else 20, Color.html(td.color)))
+	if not brief:
+		var d := Style.label(tr("TRAIT_" + id + "_DESC"), 14 if compact else 16, Style.INK)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		d.custom_minimum_size.x = 260 if compact else 300
+		v.add_child(d)
 	for i in 3:
-		var l := Style.label("(%d) %s" % [Defs.TRAIT_THRESHOLDS[i], tr("TRAIT_%s_L%d" % [id, i + 1])], 16, Style.INK if level == i + 1 else Style.INK_SOFT)
+		if brief and not (i + 1 == level or i == level):
+			continue
+		var l := Style.label("(%d) %s" % [Defs.TRAIT_THRESHOLDS[i], tr("TRAIT_%s_L%d" % [id, i + 1])], 14 if compact else 16, Style.INK if level == i + 1 else Style.INK_SOFT)
 		l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		l.custom_minimum_size.x = 300
+		l.custom_minimum_size.x = 260 if compact else 300
 		v.add_child(l)
 	tooltip.add_child(v)
 	tooltip.reset_size()
@@ -832,26 +987,11 @@ func _lb_input(e: InputEvent) -> void:
 	_lb_apply()
 	_lb_clip.accept_event()
 
-## 창 위치 반영 + 가장자리 줄은 흐리게(그 너머에 더 볼 줄이 있을 때만: 1위·꼴찌가 끝에 닿으면 또렷)
+## 순위표 창 반영(1위·꼴찌가 끝에 닿으면 그쪽은 또렷)
 func _lb_apply() -> void:
 	if _lb_list == null or not is_instance_valid(_lb_list):
 		return
-	_lb_list.position = Vector2(0, -roundf(_lb_scroll))
-	var h := _lb_clip.custom_minimum_size.y
-	var mx := maxf(0.0, _lb_list.size.y - h)
-	var more_up := _lb_scroll > 1.0
-	var more_down := _lb_scroll < mx - 1.0
-	var rh := maxf(1.0, _lb_row_h)
-	for c in _lb_list.get_children():
-		var cy: float = c.position.y + c.size.y / 2.0 - _lb_scroll
-		var k := 1.0
-		if more_up:
-			k = minf(k, lerpf(0.3, 1.0, clampf((cy / rh - 0.5) / 0.5, 0.0, 1.0)))
-		if more_down:
-			k = minf(k, lerpf(0.3, 1.0, clampf(((h - cy) / rh - 0.5) / 0.5, 0.0, 1.0)))
-		var base := 0.55 if c.has_meta("dead") else 1.0
-		c.modulate.a = base * k
-		c.set_meta("fade", k)
+	_win_fade(_lb_list, _lb_clip.custom_minimum_size.y, _lb_scroll, _lb_row_h)
 
 ## 이 유닛 중 가장 높은 별(없으면 0) — 2·3성만 있어도 상점에 '보유' 표시
 func _owned_star(me: Dictionary, def_id: String) -> int:
@@ -1051,10 +1191,14 @@ func _build_shop() -> void:
 	left.alignment = BoxContainer.ALIGNMENT_CENTER
 	left.add_theme_constant_override("separation", 4 if compact else 8)
 	var lv := HBoxContainer.new()
-	lv.add_child(Style.label(tr("LBL_LEVEL") % me.level, 21 if compact else 26, Style.INK))
+	lv.add_theme_constant_override("separation", 6)
+	var lvl := Style.label(tr("LBL_LEVEL") % me.level, 21 if compact else 26, Style.INK)
+	lv.add_child(lvl)
 	var maxed: bool = me.level >= Defs.MAX_LEVEL
 	var need: int = Defs.XP_TO_NEXT[me.level]
-	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, 70 if compact else 100, 16 if compact else 18, "MAX" if maxed else "%d/%d" % [me.xp, need]))
+	# 경험치 바: 아래 버튼 열 끝까지 길게(레벨 글자 옆 남은 폭 전부), 숫자는 바 안에
+	var xw := maxf(70.0, left.custom_minimum_size.x - lvl.get_combined_minimum_size().x - 6.0)
+	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, xw, 20 if compact else 24, "MAX" if maxed else "%d/%d" % [me.xp, need]))
 	left.add_child(lv)
 	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 16 if compact else 18, Game.buy_xp)
 	xb.disabled = me.gold < Defs.XP_COST or maxed
@@ -1362,6 +1506,8 @@ func _build_unit_info() -> void:
 	var draft_pick: bool = Game.phase == "draft" and Game.draft_sel >= 0 and Game.draft_sel < Game.draft.size()
 	if Game.selected == "" and not draft_pick:
 		return
+	if Game.joker_pick != "" and not draft_pick: # 대체할 유닛을 고르는 동안은 정보창을 접어 보드를 가리지 않게
+		return
 	var me := Game.me()
 	var f := {}
 	var u: Dictionary
@@ -1486,6 +1632,30 @@ func _build_unit_info() -> void:
 		# 화면 위로 잘리지 않게: 모자라면 상점 윗부분을 살짝 덮는다(유닛을 보는 동안만)
 		uy = clampf(uy, 14, maxf(14, size.y - unit_info.size.y - 14))
 	unit_info.position = Vector2(ux, uy)
+
+## 조커 대체 고르기 중: 골드 바로 위에 [바꿀 유닛을 누르세요 · ✕ 취소하기]
+func _build_joker_bar() -> void:
+	clear(joker_bar)
+	joker_bar.visible = Game.joker_pick != "" and Game.phase != "combat" and Game.combat == null
+	if not joker_bar.visible:
+		return
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10)
+	h.alignment = BoxContainer.ALIGNMENT_END
+	var hint := Style.label("🃏 " + tr("LBL_JOKER_PICK_COST") % Defs.JOKER_SUB_MAX_COST, 14 if compact else 16, Color("#7a4fd0"))
+	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	h.add_child(hint)
+	var cb := Style.button("✕ " + tr("BTN_JOKER_CANCEL"), Style.RED, 16 if compact else 18, Game.cancel_joker_pick)
+	cb.add_theme_color_override("font_color", Color.WHITE)
+	cb.add_theme_color_override("font_hover_color", Color.WHITE)
+	cb.add_theme_color_override("font_pressed_color", Color.WHITE)
+	cb.custom_minimum_size = Vector2(118 if compact else 140, 40 if compact else 46)
+	h.add_child(cb)
+	joker_bar.add_child(h)
+	joker_bar.reset_size()
+	var sz := joker_bar.get_combined_minimum_size()
+	joker_bar.size = sz
+	joker_bar.position = Vector2(size.x - 14.0 - sz.x, size.y - shop_h - 10.0 - sz.y - 8.0)
 
 func _build_modal() -> void:
 	clear(modal)
@@ -1612,6 +1782,13 @@ func _update_sell_hint() -> void:
 	shop.modulate = Color(1, 0.85, 0.88) if world.over_shop else Color(1, 1, 1)
 
 # ───────────────────────── 단축키 ─────────────────────────
+## 시너지 고정 중 패널 밖을 누르면 고정을 푼다
+func _input(e: InputEvent) -> void:
+	if _tr_pin == "" or not (e is InputEventMouseButton) or not e.pressed or e.button_index != MOUSE_BUTTON_LEFT:
+		return
+	if traits_panel == null or not traits_panel.visible or not traits_panel.get_global_rect().has_point(traits_panel.get_global_mouse_position()):
+		_set_trait_pin("")
+
 func _unhandled_key_input(e: InputEvent) -> void:
 	if Game.screen != "game" or Game.talking or not (e is InputEventKey) or not e.pressed or e.echo:
 		return

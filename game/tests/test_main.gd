@@ -442,6 +442,44 @@ func _test_shop_rules() -> void:
 	Game.joker_sub(jk2.uid, arch[0].uid, p)
 	var on_hex: Array = p.board.filter(func(b): return b.hex == hx)
 	eq("board joker → archer on same hex", on_hex.size() == 1 and on_hex[0].unit.def == "goblin_archer", true)
+	# 공용 풀에 카드가 모자라도 대체는 된다: 모자란 몫은 jk_debt 로 남고, 팔 때 풀이 원래 수보다 늘지 않는다
+	var jk3 := Game.make_unit(Defs.WILD_ID, 2)
+	var sl := Game.make_unit("slime")
+	p.bench[0] = jk3
+	p.bench[1] = sl
+	var ps0: int = Game.pool["slime"]
+	Game.pool["slime"] = 1
+	eq("joker ok with short pool", Game.joker_sub_error(p, jk3.uid, sl.uid), "")
+	Game.joker_sub(jk3.uid, sl.uid, p)
+	var sl2: Array = p.bench.filter(func(u): return u != null and u.def == "slime" and int(u.star) == 2)
+	eq("short pool: slime ★2 with debt 1, pool 0", [sl2.size(), int(sl2[0].get("jk_debt", 0)) if not sl2.is_empty() else -1, Game.pool["slime"]], [1, 1, 0])
+	if not sl2.is_empty():
+		Game._return_unit(sl2[0])
+		eq("sell returns only real copies", Game.pool["slime"], 1)
+		p.bench[p.bench.find(sl2[0])] = null
+	Game.pool["slime"] = ps0
+	# 대체 고르기 흐름(p = 내 판): 못 바꾸는 유닛을 누르면 고르기 유지, 빈 곳 = 취소 후 조커 정보창 복귀, 바꾸면 정보창 닫힘
+	var ph0: String = Game.phase
+	Game.phase = "planning"
+	var jk4 := Game.make_unit(Defs.WILD_ID)
+	var big := Game.make_unit("troll")
+	var gob := Game.make_unit("goblin")
+	for i in p.bench.size():
+		p.bench[i] = null
+	p.bench[0] = jk4
+	p.bench[1] = big
+	p.bench[2] = gob
+	Game.select(jk4.uid)
+	Game.start_joker_pick(jk4.uid)
+	if Defs.unit("troll").cost > Defs.JOKER_SUB_MAX_COST:
+		Game.select(big.uid)
+		eq("bad target keeps picking", Game.joker_pick, jk4.uid)
+	Game.select("")
+	eq("cancel → joker info back", [Game.joker_pick, Game.selected], ["", jk4.uid])
+	Game.start_joker_pick(jk4.uid)
+	Game.select(gob.uid)
+	eq("apply → info closed, joker gone", [Game.joker_pick, Game.selected, p.bench.any(func(u): return u != null and u.def == Defs.WILD_ID)], ["", "", false])
+	Game.phase = ph0
 	# 대기석이 꽉 차도, 사자마자 합성되면 살 수 있음
 	var fillers := ["goblin", "slime", "orc_kid", "skink", "spider", "troll", "sand_snake", "wolf_rider", "turtle", "lizardman"]
 	for i in p.bench.size():

@@ -138,6 +138,9 @@ func _tips() -> Array:
 			"target": func(): return _shop_card_rect(_synergy_card)},
 		{"id": "joker", "key": "TIP_JOKER", "when": func(): return Game.phase == "planning" and _has_unit(func(u): return u.def == Defs.WILD_ID),
 			"target": _board_rect, "args": func(): return [Defs.JOKER_SUB_MAX_COST]},
+		# 조커 대체를 처음 눌렀을 때: 빨간 취소 버튼을 짚어 줌(라운드당 팁 한 개 제한과 상관없이 바로)
+		{"id": "joker_cancel", "key": "TIP_JOKER_CANCEL", "now": true, "when": func(): return Game.joker_pick != "" and hud.joker_bar.visible,
+			"target": func(): return _rect_of(hud.joker_bar)},
 		{"id": "merge_gold", "key": "TIP_MERGE_GOLD", "when": func(): return Game.phase == "planning" and _has_unit(func(u): return int(u.get("pend", 0)) > 0),
 			"target": _board_rect, "args": func(): return [Defs.MERGE_GOLD]},
 	]
@@ -267,6 +270,12 @@ func _run_tips() -> void:
 		var ag: Callable = cur.get("args", Callable())
 		_show(cur.key, tg.call() if tg.is_valid() else Rect2(), true, tg.is_valid(), false, ag.call() if ag.is_valid() else [])
 		return
+	for t in _tips(): # 바로 알려 줘야 하는 팁(행동 중 안내)은 다른 제한 없이
+		if t.get("now", false) and not seen("tip_" + t.id) and t.when.call():
+			_tip = t.id
+			_held = 0.0
+			mark_seen("tip_" + t.id)
+			return
 	if not seen("main"):
 		return   # 본 튜토리얼을 아직 안 봤으면(이어하기 등) 팁은 보류
 	var rk := "%s:%d-%d" % [Game.mode, Game.stage, Game.round]

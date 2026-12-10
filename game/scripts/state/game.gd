@@ -176,7 +176,8 @@ func _return_shop(shop: Array) -> void:
 			pool[id] = pool.get(id, 0) + 1
 
 func _return_unit(u: Dictionary) -> void:
-	pool[u.def] = pool.get(u.def, 0) + copies_of(u)
+	# 조커가 풀에 없던 카드까지 '흉내 낸' 몫(jk_debt)은 돌려주지 않는다 → 풀이 원래 수보다 늘지 않음
+	pool[u.def] = pool.get(u.def, 0) + maxi(0, copies_of(u) - int(u.get("jk_debt", 0)))
 
 ## 지난 라운드에 합성해 아직 가진 유닛의 합성 보너스(합성 1번 = MERGE_GOLD)를 주고 '막 합성' 표시를 지운다
 static func _settle_merges(p: Dictionary) -> int:
@@ -210,8 +211,8 @@ func joker_sub_error(p: Dictionary, joker_uid: String, target_uid: String) -> St
 		return "MSG_JOKER_PICK"
 	if Defs.unit(t.unit.def).cost > Defs.JOKER_SUB_MAX_COST:
 		return "MSG_JOKER_COST"
-	if pool.get(t.unit.def, 0) < copies_of(j.unit):
-		return "MSG_JOKER_NONE_LEFT"
+	# (예전엔 공용 풀에 카드가 조커 별 수만큼 남아 있어야 했다 → 내 상점에 보이는데도 '남은 카드 없음'이 뜨던 원인.
+	#  이제 풀이 모자라면 있는 만큼만 가져가고 나머지는 jk_debt 로 기록한다)
 	return ""
 
 ## 바꿀 수 있는 대상 uid 목록 (정보창에서 빛내기용)
@@ -246,9 +247,12 @@ func joker_sub(joker_uid: String, target_uid: String, p: Dictionary = {}) -> voi
 	var j := find_unit(p, joker_uid)
 	var t := find_unit(p, target_uid)
 	var n := copies_of(j.unit)
-	pool[t.unit.def] -= n
-	pool[Defs.WILD_ID] = pool.get(Defs.WILD_ID, 0) + n
+	var take := mini(n, maxi(0, int(pool.get(t.unit.def, 0))))
+	pool[t.unit.def] = int(pool.get(t.unit.def, 0)) - take
+	pool[Defs.WILD_ID] = pool.get(Defs.WILD_ID, 0) + maxi(0, n - int(j.unit.get("jk_debt", 0)))
 	var nu := make_unit(t.unit.def, int(j.unit.star), j.unit.items)
+	if n - take > 0:
+		nu["jk_debt"] = n - take
 	for k in ["fresh", "pend"]: # 이번 라운드에 합친 조커였다면 그 표시도 이어받음
 		if j.unit.has(k):
 			nu[k] = j.unit[k]
@@ -298,6 +302,11 @@ static func _try_merge(p: Dictionary) -> String:
 		merge_items(items)
 		items.sort_custom(func(a, b): return Defs.item_tier(a) > Defs.item_tier(b))
 		var up := make_unit(keep.u.def, keep.u.star + 1, items.slice(0, 3))
+		var debt := 0
+		for e in three:
+			debt += int(e.u.get("jk_debt", 0))
+		if debt > 0: # 조커가 흉내 낸 몫은 합쳐도 이어진다(팔 때 풀로 안 돌아감)
+			up["jk_debt"] = debt
 		_dress(p, up)
 		for extra in items.slice(3): # 칸이 넘치는 아이템은 버리지 않고 전리품으로 돌려준다
 			give_item(p, extra)
@@ -862,18 +871,37 @@ func select_draft(i: int) -> void:
 	changed.emit()
 
 func select(uid: String) -> void:
-	if joker_pick != "": # 조커 합성 대체: 다음에 누른 유닛으로 바꾼다(빈 곳·조커 자신 = 취소)
+	if joker_pick != "": # 조커 합성 대체: 다음에 누른 유닛으로 바꾼다(빈 곳·조커 자신 = 취소 → 조커 정보창 다시)
 		var j := joker_pick
-		joker_pick = ""
 		if uid != "" and uid != j:
+			var err := joker_sub_error(me(), j, uid)
+			if err != "": # 못 바꾸는 유닛: 고르기는 그대로 두고 이유만 알려 줌
+				Audio.sfx("error")
+				show_banner(tr(err), "", "#7a6d8f", "info", 1.4)
+				return
+			joker_pick = ""
 			joker_sub(j, uid)
+			selected = "" # 바꾸고 나면 정보창은 닫는다
+			changed.emit()
 			return
+		cancel_joker_pick()
+		return
 	selected = uid
 	changed.emit()
 
 ## 조커 정보창의 [합성 대체]: 누르면 바꿀 유닛 고르기 시작(다시 누르면 취소)
 func start_joker_pick(joker_uid: String) -> void:
 	joker_pick = "" if joker_pick == joker_uid else joker_uid
+	Audio.sfx("ui_click")
+	changed.emit()
+
+## 대체 고르기 취소: 조커 정보창을 다시 띄운다
+func cancel_joker_pick() -> void:
+	if joker_pick == "":
+		return
+	var j := joker_pick
+	joker_pick = ""
+	selected = j if not find_unit(me(), j).is_empty() else ""
 	Audio.sfx("ui_click")
 	changed.emit()
 

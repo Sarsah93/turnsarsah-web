@@ -551,3 +551,6 @@ LBL_HAND_BOOST,Pattern Jam: %s → %s,패턴 교란: %s → %s,パターン撹�
 LBL_HAND_TEAM,Other fielded pets get %d%% of it.,나머지 출전 유닛도 %d%% 만큼 받습니다.,他の出場ユニットも%d%%分を得ます。,其余上场单位也获得%d%%。,其餘上場單位也獲得%d%%。
 LBL_TRAITS_SUIT,Suit synergy,문양 시너지,スートシナジー,花色羁绊,花色羈絆
 LBL_TRAITS_SECTOR,Faction synergy,세력 시너지,勢力シナジー,势力羁绊,勢力羈絆
+LBL_JOKER_PICK_COST,Tap the unit to copy (cost %d or less),바꿀 유닛을 누르세요 (코스트 %d 이하),変えるユニットをタップ(コスト%d以下),点击要变成的单位(费用%d及以下),點擊要變成的單位(費用%d以下)
+BTN_JOKER_CANCEL,Cancel,취소하기,やめる,取消,取消
+TIP_JOKER_CANCEL,Purple-ringed units can be copied. Changed your mind? Press the red [Cancel] button here.,보랏빛 테두리 유닛으로 바꿀 수 있어요. 마음이 바뀌면 여기 빨간 [취소하기] 버튼을 누르세요!,紫のふちのユニットに変われます。やめたいときは、ここの赤い[やめる]ボタンを押してね!,"带紫色光圈的单位可以变成。改变主意的话,请按这里的红色[取消]按钮!","帶紫色光圈的單位可以變成。改變主意的話,請按這裡的紅色[取消]按鈕!"

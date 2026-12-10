@@ -172,6 +172,63 @@ static func apply(id: String, main: Node) -> void:
 			base_state(3, 2)
 			Game.select(Game.me().board[0].unit.uid)
 			main.hud.pin_trait_tip("C")
+		"56": # 조커 대체 고르는 중: 정보창 접힘 + 골드 위 [안내 · 빨간 취소] (+ --tutorial=1 이면 첫 안내 말풍선)
+			base_state(3, 2)
+			main.tutorial.active = false # 새 판 1-1 로 시작하며 켜진 본 튜토리얼은 끄고 상황별 팁만
+			var jk := U(Defs.WILD_ID, 1)
+			Game.me().bench[4] = jk
+			Game.changed.emit()
+			Game.select(jk.uid)
+			Game.start_joker_pick(jk.uid)
+		"57": # 세력 시너지: 탭 고정(색 기둥 + 설명 유지) + 창 스크롤 흐림
+			base_state(3, 2)
+			await main.get_tree().create_timer(0.3).timeout
+			var secs := Synergy.compute_traits(Game.me().board).filter(func(t): return not (t.id in Defs.SUITS))
+			main.hud._set_trait_pin(secs[0].id if not secs.is_empty() else "C")
+		"58": # 세력 창 입력 점검(작은 화면): 끌어 넘기기 → 탭 고정 → 바깥 탭 해제. 결과를 출력
+			base_state(3, 2)
+			await main.get_tree().create_timer(0.5).timeout
+			var hud = main.hud
+			var vp: Viewport = main.get_viewport()
+			var clip: Control = hud._tr_clip
+			if clip == null:
+				print("[t58] no clip")
+				return
+			var r := clip.get_global_rect()
+			var p0 := r.position + Vector2(r.size.x * 0.4, r.size.y * 0.5)
+			var mk := func(pos: Vector2, pressed: bool) -> InputEventMouseButton:
+				var e := InputEventMouseButton.new()
+				e.button_index = MOUSE_BUTTON_LEFT
+				e.pressed = pressed
+				e.position = pos
+				e.global_position = pos
+				return e
+			var mv := func(pos: Vector2, rel: Vector2) -> InputEventMouseMotion:
+				var e := InputEventMouseMotion.new()
+				e.button_mask = MOUSE_BUTTON_MASK_LEFT
+				e.position = pos
+				e.global_position = pos
+				e.relative = rel
+				return e
+			print("[t58] rows=%d win_h=%.0f list_h=%.0f scroll=%.0f" % [hud._tr_list.get_child_count(), clip.custom_minimum_size.y, hud._tr_list.size.y, hud._tr_scroll])
+			vp.push_input(mk.call(p0, true), true)
+			for i in 6:
+				vp.push_input(mv.call(p0 - Vector2(0, 5 * (i + 1)), Vector2(0, -5)), true)
+				await main.get_tree().process_frame
+			vp.push_input(mk.call(p0 - Vector2(0, 30), false), true)
+			await main.get_tree().process_frame
+			print("[t58] after drag: scroll=%.0f pin='%s'" % [hud._tr_scroll, hud._tr_pin])
+			var p1 := clip.get_global_rect().position + Vector2(r.size.x * 0.4, 8)
+			vp.push_input(mk.call(p1, true), true)
+			await main.get_tree().process_frame
+			vp.push_input(mk.call(p1, false), true)
+			await main.get_tree().create_timer(0.2).timeout
+			print("[t58] after tap: pin='%s' focus='%s' tip=%s" % [hud._tr_pin, main.world.trait_focus, hud.tooltip.visible])
+			var p2 := Vector2(hud.size.x * 0.6, hud.size.y * 0.35)
+			vp.push_input(mk.call(p2, true), true)
+			vp.push_input(mk.call(p2, false), true)
+			await main.get_tree().create_timer(0.2).timeout
+			print("[t58] after outside tap: pin='%s' focus='%s'" % [hud._tr_pin, main.world.trait_focus])
 		"55": # 순위표 창: 내가 중간 순위(5위)일 때 위아래 반 줄이 흐리게
 			base_state(3, 2)
 			Game.me().hp = 50
