@@ -350,6 +350,13 @@ func _tales(body: HBoxContainer) -> void:
 	for d in _land_defs(_land):
 		right.add_child(_tale_unit(d, c, w))
 
+## ★3 문구. 원정 마지막 스테이지(에필로그)를 깬 뒤 바뀌는 문구가 있으면 그쪽(_AFTER)을 보여 준다
+func _star3_text(id: String) -> String:
+	var after := "TALE_%s_STAR3_AFTER" % id
+	if tr(after) != after and Story.cleared(Story.all_ids().back()):
+		return tr(after)
+	return tr("TALE_%s_STAR3" % id)
+
 func _tale_unit(d: Dictionary, c: bool, w: float) -> PanelContainer:
 	var st := tale_unit_open(d.id)
 	var p := _card(Color.WHITE if st > 0 else Color("#f1ecf4"), Color.html(Defs.COST_COLOR[d.cost]) if st > 0 else Color("#d8cfe0"))
@@ -380,7 +387,7 @@ func _tale_unit(d: Dictionary, c: bool, w: float) -> PanelContainer:
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
 	var s3v := VBoxContainer.new()
 	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 12 if c else 14, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
-	s3v.add_child(_wrap(tr("TALE_%s_STAR3" % d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 14 if c else 16, Style.INK if st == 2 else Style.INK_SOFT, w))
+	s3v.add_child(_wrap(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 14 if c else 16, Style.INK if st == 2 else Style.INK_SOFT, w))
 	s3.add_child(s3v)
 	v.add_child(s3)
 	p.add_child(v)
