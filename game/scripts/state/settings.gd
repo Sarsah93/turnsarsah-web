@@ -3,6 +3,7 @@
 extends Node
 
 signal changed
+signal picture_changed # 밝기·명암·채도 (슬라이더를 끄는 중에도 바로 반영)
 
 const CFG_PATH := "user://gapday.cfg"
 const BUSES := ["BGM", "SFX", "Voice"]
@@ -22,6 +23,9 @@ const DEFAULTS := {
 	"fps": 0,                # 0 = 자동(화면 주사율에 맞춘 최대, 수직동기), 60, 30
 	"low_end": false,        # 저사양: 그림자·안티에일리어싱 끔, 3D 해상도 낮춤, 30fps
 	"colorblind": false,     # 색약 모드: 색 대신 모양·명암으로 구분되는 팔레트
+	"brightness": 1.0,       # 3D 화면 밝기 (눈 맵 같은 밝은 섬이 눈부실 때 낮춤)
+	"contrast": 1.0,         # 3D 화면 명암
+	"saturation": 1.0,       # 3D 화면 채도
 	"dmg_meter": true,       # 전투 중 피해량 막대
 	"speed": 1.0,            # 기본 전투 속도
 	"lang": "",              # "" = 기기 언어
@@ -85,6 +89,17 @@ func apply() -> void:
 		vp.msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
 		vp.scaling_3d_scale = 0.75 if low else 1.0
 		vp.positional_shadow_atlas_size = 0 if low else 2048
+	picture_changed.emit()
+
+## 3D 환경에 밝기·명암·채도 적용 (모두 기본값이면 보정 끔)
+func apply_picture(e: Environment) -> void:
+	var b := float(get_v("brightness"))
+	var c := float(get_v("contrast"))
+	var s := float(get_v("saturation"))
+	e.adjustment_enabled = not (is_equal_approx(b, 1.0) and is_equal_approx(c, 1.0) and is_equal_approx(s, 1.0))
+	e.adjustment_brightness = b
+	e.adjustment_contrast = c
+	e.adjustment_saturation = s
 
 func _set_vol(bus: String, v: float, muted := false) -> void:
 	var i := AudioServer.get_bus_index(bus)

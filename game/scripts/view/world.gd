@@ -68,6 +68,8 @@ func _ready() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_LINEAR
 	we.environment = env
 	add_child(we)
+	Settings.apply_picture(env)
+	Settings.picture_changed.connect(func(): Settings.apply_picture(env))
 
 	sun = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-52, 32, 0)

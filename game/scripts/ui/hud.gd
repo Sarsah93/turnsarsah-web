@@ -1439,7 +1439,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	var tag_room := 176 * k - (osz_w + 10 if oc else 0.0) - 10.0
 	while ts > 9 and fnt.get_string_size(tr("SECTOR_" + d.sector), HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x > tag_room:
 		ts -= 1
-	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(Defs.trait_def(d.sector).color), d.sector in hits, ts))
+	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(str(Defs.trait_def(d.sector).get("color", "#7a6d8f"))), d.sector in hits, ts))
 	tags.clip_contents = true
 	b.add_child(tags)
 	# 바로 켜지는 시너지: 오른쪽 위에 '특성 이름 + 단계 수' (예: 아이언 4)

@@ -553,6 +553,7 @@ func _update_aura(dt: float) -> void:
 		var cols := {"snowflake": "#ffffff", "pumpkin": "#ff9f1c", "bat": "#3a2a4a", "heart": "#ff8fb8", "candy": "#ffb3d1"}
 		var pn := Fx.prop(pk, Color.html(cols.get(pk, "#ffffff")))
 		pn.top_level = true
+		pn.scale = Vector3.ONE * 0.001 # 첫 프레임에 원래 크기(반지름 1)로 번쩍 보이지 않게
 		add_child(pn)
 		var hh := height * extra_scale
 		var aa := randf() * TAU

@@ -399,6 +399,10 @@ OPT_LOW_END,Low-end mode,저사양 모드,軽量モード,低配模式,低配模
 OPT_LOW_END_HINT,"No shadows, lower 3D resolution, 30 fps. Saves battery.","그림자 끄기, 3D 해상도 낮춤, 30프레임. 배터리 절약.",影なし・3D解像度ダウン・30fps。バッテリー節約。,关闭阴影、降低3D分辨率、30帧。省电。,關閉陰影、降低3D解析度、30幀。省電。
 OPT_COLORBLIND,Colorblind mode,색약 모드,色覚サポート,色弱模式,色弱模式
 OPT_COLORBLIND_HINT,"Colors that stay distinct for color vision deficiency, plus shape cues.",색이 아닌 밝기·모양으로도 구분되게 바꿔요.,色だけでなく明るさと形でも見分けられます。,改用明暗与形状也能区分的配色。,改用明暗與形狀也能區分的配色。
+OPT_BRIGHTNESS,Brightness,밝기,明るさ,亮度,亮度
+OPT_CONTRAST,Contrast,명암,コントラスト,对比度,對比度
+OPT_SATURATION,Color intensity,채도,彩度,饱和度,飽和度
+OPT_PICTURE_RESET,Reset to default,기본값으로,デフォルトに戻す,恢复默认,恢復預設
 OPT_ON,On,켜기,オン,开,開
 OPT_OFF,Off,끄기,オフ,关,關
 OPT_DATA,Records,기록,記録,记录,紀錄

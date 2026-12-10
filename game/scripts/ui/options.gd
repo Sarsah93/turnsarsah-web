@@ -271,6 +271,9 @@ func _settings(v: VBoxContainer) -> void:
 	_choice(body, "OPT_FPS", "fps", [[0, tr("OPT_FPS_AUTO")], [60, "60"], [30, "30"]])
 	_toggle(body, "OPT_LOW_END", "low_end", "OPT_LOW_END_HINT")
 	_toggle(body, "OPT_COLORBLIND", "colorblind", "OPT_COLORBLIND_HINT")
+	_pic_slider(body, "OPT_BRIGHTNESS", "brightness", 0.5, 1.2)
+	_pic_slider(body, "OPT_CONTRAST", "contrast", 0.6, 1.3)
+	_pic_slider(body, "OPT_SATURATION", "saturation", 0.3, 1.3)
 	# 기록
 	_section(body, "📒 " + tr("OPT_DATA"))
 	var row := HBoxContainer.new()
@@ -335,6 +338,38 @@ func _slider(body: VBoxContainer, key: String, sk: String) -> void:
 		pct.text = "%d%%" % roundi(val * 100)
 		Settings.values[sk] = val
 		Settings.apply())
+	s.drag_ended.connect(func(_c: bool): Settings.save_cfg())
+	row.add_child(s)
+	row.add_child(pct)
+
+## 화면 보정 슬라이더 (100% = 기본). ↺ 로 기본값 복귀
+func _pic_slider(body: VBoxContainer, key: String, sk: String, lo: float, hi: float) -> void:
+	var row := _row(body, key)
+	var s := HSlider.new()
+	s.min_value = lo
+	s.max_value = hi
+	s.step = 0.05
+	s.value = float(Settings.get_v(sk))
+	s.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	s.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	s.custom_minimum_size.y = 30
+	s.focus_mode = Control.FOCUS_NONE
+	s.add_theme_stylebox_override("slider", Style.box(Color("#efe6f5"), Style.INK, 8, 2, 0))
+	var fill := Style.box(Style.SKY, Style.INK, 8, 2, 0)
+	s.add_theme_stylebox_override("grabber_area", fill)
+	s.add_theme_stylebox_override("grabber_area_highlight", fill)
+	var pct := Style.label("%d%%" % roundi(s.value * 100), 16, Style.INK_SOFT)
+	pct.custom_minimum_size.x = 52
+	var rb := Style.button("↺", Style.PAPER, 20, func():
+		s.value = 1.0
+		Settings.save_cfg())
+	rb.custom_minimum_size = Vector2(52, 34)
+	rb.tooltip_text = tr("OPT_PICTURE_RESET")
+	row.add_child(rb)
+	s.value_changed.connect(func(val: float):
+		pct.text = "%d%%" % roundi(val * 100)
+		Settings.values[sk] = val
+		Settings.picture_changed.emit())
 	s.drag_ended.connect(func(_c: bool): Settings.save_cfg())
 	row.add_child(s)
 	row.add_child(pct)

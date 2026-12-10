@@ -459,6 +459,18 @@ static func apply(id: String, main: Node) -> void:
 			var opp: Dictionary = Game.players[3]
 			Game.net_combat({"a": Game.team_of(opp).duplicate(true), "b": Game.team_of(Game.me()).duplicate(true), "seed": 5, "team": 1, "opp": 3, "winner": 1})
 			main.hud.hide_banner()
+		"61": # 화면 보정: 밝기 75% · 명암 90% (눈 맵 눈부심 줄이기 확인)
+			base_state(3, 2)
+			Settings.values["brightness"] = 0.75
+			Settings.values["contrast"] = 0.9
+			Settings.picture_changed.emit()
+		"62": # 설정 창의 화면·성능 구역 (밝기·명암·채도 슬라이더)
+			base_state(3, 2)
+			main.options.open_settings()
+			await main.get_tree().process_frame
+			await main.get_tree().process_frame
+			for sc in main.options.find_children("*", "ScrollContainer", true, false):
+				(sc as ScrollContainer).scroll_vertical = 100000
 		"12": # 설정 창
 			Game.set_screen("title")
 			await main.get_tree().process_frame
