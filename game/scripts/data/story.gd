@@ -181,6 +181,48 @@ const CHAPTERS := [
 	]},
 ]
 
+## 시즌 2 원정 (Defs.season2 일 때만): 결번의 네 주를 계절 순서대로(겨울 ♠J → 봄 ♥A → 여름 ♦Q → 가을 ♣K) 찾아가고, 틈새날에 이레를 만난다.
+## 스테이지 "sector" = 배경 땅, "season" = 섬의 계절(눈·꽃잎·단풍)을 그 판 동안 덮어씀
+const S2_CHAPTERS := [
+	{"n": 7, "sector": "meadow", "boss": "", "season": 2, "stages": [
+		{"id": "c7s1", "kind": "event", "level": 5, "sector": "meadow", "season": "winter",
+			"squad": ["shushu", "wraith", "spider", "bat", "orc_assassin", "goblin_archer", "mummy", "crystal_golem"],
+			"rounds": [{"enemy": ["orc_warrior*2@3,0", "orc_savage*2@2,0", "half_orc*2@4,0", "orc_shaman*1@2,3", "orc_assassin*1@4,3"], "power": 0.7}],
+			"goals": [{"type": "suit", "suit": "S", "n": 3}, {"type": "fast", "secs": 22}],
+			"unlock": ["shushu"], "talk_pre": "c7s1_pre", "talk_post": "c7s1_post"},
+		{"id": "c7s2", "kind": "run", "level": 3, "gold": 6, "lives": 3, "sector": "meadow", "season": "spring",
+			"squad": ["hana", "goblin"],
+			"rounds": [
+				{"enemy": ["goblin*1@3,0", "goblin_archer*1@3,3"]},
+				{"enemy": ["hobgoblin*1@3,0", "goblin*1@2,0", "goblin_shaman*1@3,3"]},
+				{"enemy": ["troll*1@3,0", "wolf_rider*1@2,0", "goblin*1@4,0", "goblin_archer*1@3,3"]},
+				{"enemy": ["troll*2@3,0", "hobgoblin*2@2,0", "wolf_rider*1@4,0", "goblin_archer*1@2,3", "goblin_shaman*1@4,3"], "power": 0.85},
+				{"enemy": ["goblin_lord*1@3,0", "troll*2@2,0", "hobgoblin*2@4,0", "wolf_rider*2@5,0", "goblin_shaman*2@2,3", "goblin_archer*2@4,3"], "power": 0.62},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"unlock": ["hana"], "talk_pre": "c7s2_pre", "talk_post": "c7s2_post"},
+		{"id": "c7s3", "kind": "puzzle", "level": 5, "sector": "desert", "season": "summer",
+			"squad": ["mirage", "sand_snake", "scorpion", "vulture", "mummy", "needle_lizard", "goblin_archer", "wolf_rider"],
+			"rounds": [{"enemy": ["sand_golem*2@3,0", "mummy*2@2,0", "scorpion*2@4,0", "sand_dragon*1@3,3", "vulture*1@5,3"], "power": 0.6}],
+			"goals": [{"type": "hand", "min": "STRAIGHT"}, {"type": "survive", "n": 3}],
+			"unlock": ["mirage"], "talk_pre": "c7s3_pre", "talk_post": "c7s3_post"},
+		{"id": "c7s4", "kind": "event", "level": 6, "sector": "forest", "season": "autumn",
+			"squad": ["moa", "orc_kid", "half_orc", "orc_shaman", "turtle", "skink", "slime", "goblin_shaman"],
+			"rounds": [{"enemy": ["kroxigor*1@3,0", "saurus*2@2,0", "crocodile*2@4,0", "lizardman*2@1,0", "skink*2@3,3", "slann*1@5,3"], "power": 0.58}],
+			"goals": [{"type": "survive", "n": 4}, {"type": "use", "unit": "turtle"}],
+			"unlock": ["moa"], "talk_pre": "c7s4_pre", "talk_post": "c7s4_post"},
+		{"id": "c7s5", "kind": "final", "level": 7, "sector": "meadow",
+			"squad": ["irry*2", "shushu*2", "mirage*2", "moa*2", "hana*2", "wild_bot*2", "troll*2", "sphinx*2"],
+			"rounds": [{"enemy": ["goblin_lord*2@3,0", "orc_lord*2@2,0", "lizard_king*2@4,0", "troll*2@1,0", "kroxigor*2@5,0", "hydra*2@2,3", "sphinx*2@4,3"], "power": 0.95}],
+			"goals": [{"type": "use", "unit": "irry"}, {"type": "hand", "min": "STRAIGHT"}],
+			"unlock": ["irry"], "talk_pre": "c7s5_pre", "talk_post": "c7s5_post"},
+	]},
+]
+
+## 지금 열린 장들 (시즌 2가 켜져 있으면 7장까지)
+static func chapters() -> Array:
+	return CHAPTERS + S2_CHAPTERS if Defs.season2 else CHAPTERS
+
 ## 대화 장면: 장면 id → 말하는 이 목록. 대사 키 = "ST_<장면>_<번호(1부터)>"
 ## narr = 해설(초상 없음), 나머지는 유닛 id
 const TALK := {
@@ -227,14 +269,25 @@ const TALK := {
 	"c5s4_post": ["lizard_king", "wild_bot", "lizard_king", "wild_bot"],
 	"c6s1_pre": ["narr", "wild_bot", "wild_bot", "goblin_lord", "sphinx", "wild_bot"],
 	"c6s1_post": ["narr", "wild_bot", "wild_bot", "narr"],
+	"c7s1_pre": ["narr", "wild_bot", "shushu", "wild_bot"],
+	"c7s1_post": ["shushu", "wild_bot"],
+	"c7s2_pre": ["narr", "hana", "wild_bot"],
+	"c7s2_post": ["hana", "wild_bot"],
+	"c7s3_pre": ["narr", "mirage", "wild_bot"],
+	"c7s3_post": ["mirage", "wild_bot"],
+	"c7s4_pre": ["narr", "moa", "wild_bot"],
+	"c7s4_post": ["moa", "wild_bot"],
+	"c7s5_pre": ["narr", "irry", "wild_bot", "irry", "goblin_lord", "wild_bot"],
+	"c7s5_post": ["narr", "irry", "hana", "wild_bot", "narr"],
 }
 
 # ───────────────────────── 조회 ─────────────────────────
 static func chapter(n: int) -> Dictionary:
-	return CHAPTERS[n - 1]
+	var all := chapters()
+	return all[clampi(n, 1, all.size()) - 1]
 
 static func stage(id: String) -> Dictionary:
-	for ch in CHAPTERS:
+	for ch in CHAPTERS + S2_CHAPTERS:
 		for s in ch.stages:
 			if s.id == id:
 				return s
@@ -253,7 +306,7 @@ static func next_stage(id: String) -> String:
 
 static func all_ids() -> Array:
 	var out: Array = []
-	for ch in CHAPTERS:
+	for ch in chapters():
 		for s in ch.stages:
 			out.append(s.id)
 	return out

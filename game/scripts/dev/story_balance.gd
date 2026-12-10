@@ -31,7 +31,8 @@ func _ready() -> void:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 12345
 	print("stage  kind    lvl squad enemy power | best  good%  auto  avg")
-	for ch in Story.CHAPTERS:
+	Defs.set_season2(true)
+	for ch in Story.chapters():
 		for s in ch.stages:
 			if only != "" and s.id != only:
 				continue

@@ -466,6 +466,27 @@ static func apply(id: String, main: Node) -> void:
 						p.bench[i] = null
 						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
 					Game.changed.emit()
+		"71", "72": # 시즌 2 원정: 71 = 7장 지도(4스테이지 깬 뒤) / 72 = 마지막 스테이지 시작 대화(이레)
+			Defs.set_season2(true)
+			Story._ensure()
+			Story.save_enabled = false
+			for sid in Story.all_ids():
+				if sid.begins_with("c7s5"):
+					break
+				Story.stars[sid] = 3 if sid != "c7s3" else 2
+				Story.unlock(Story.stage(sid).get("unlock", []))
+			for sc in Story.TALK:
+				Story.talks[sc] = true
+			if id == "71":
+				main.screens._story_ch = 7
+				main.screens._story_sel = "c7s5"
+				Game.set_screen("story")
+			else:
+				Story.talks.erase("c7s5_pre")
+				Game.start_story("c7s5")
+				await main.get_tree().process_frame
+				for i in 3:
+					main.talk._advance()
 		"28", "29", "51", "52": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
 			Story._ensure()
 			Story.save_enabled = false

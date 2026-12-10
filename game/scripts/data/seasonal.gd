@@ -8,6 +8,8 @@ extends RefCounted
 ##  - whiteday  : 3월 7일 ~ 14일
 
 static var _cache := {}
+## 원정 스테이지가 계절을 정해 줄 때(시즌 2 장): 그 판 동안 계절을 덮어쓰고 기념일 장식은 끈다
+static var forced := ""
 
 static func now() -> Dictionary:
 	if _cache.is_empty():
@@ -18,10 +20,10 @@ static func now() -> Dictionary:
 	return _cache
 
 static func season() -> String:
-	return now().season
+	return forced if forced != "" else now().season
 
 static func event() -> String:
-	return now().event
+	return "" if forced != "" else now().event
 
 ## 겨울 땅(눈 덮인 바닥)
 static func snowy() -> bool:

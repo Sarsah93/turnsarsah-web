@@ -148,6 +148,7 @@ func set_mode(m: String) -> void:
 		return
 	mode = m
 	sector = ""
+	Seasonal.forced = Game.story_season() if m in ["game", "result", "story_result"] else ""
 	_clear_ambience()
 	for c in scene_root.get_children():
 		c.queue_free()

@@ -517,6 +517,21 @@ func _test_season2() -> void:
 	eq("s2 legend pool", Defs.LEGEND_IDS.map(func(id): return Defs.pool_size(Defs.unit(id))), [6, 6, 4, 4])
 	eq("s2 normal pool", Defs.pool_size(Defs.unit("troll")), 8)
 	eq("s2 legend ranges", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).range), [1, 3, 2, 2])
+	eq("s2 story chapters", Story.chapters().size(), 7)
+	var s2ids: Array = Story.S2_CHAPTERS[0].stages.map(func(st): return st.id)
+	eq("s2 story stages", s2ids, ["c7s1", "c7s2", "c7s3", "c7s4", "c7s5"])
+	eq("s2 story next", Story.next_stage("c6s1"), "c7s1")
+	for st in Story.S2_CHAPTERS[0].stages:
+		for sq in st.squad:
+			eq("s2 squad unit " + sq, Defs.unit_map.has(sq.split("*")[0]), true)
+		for r in st.rounds:
+			for e in r.get("enemy", []):
+				eq("s2 enemy unit " + e, Defs.unit_map.has(e.split("*")[0]), true)
+		for sc in [st.talk_pre, st.talk_post]:
+			var who: Array = Story.TALK.get(sc, [])
+			eq("s2 talk " + sc, who.size() > 0, true)
+			for i in who.size():
+				eq("s2 talk text %s %d" % [sc, i + 1], TranslationServer.translate("ST_%s_%d" % [sc, i + 1]) != "ST_%s_%d" % [sc, i + 1], true)
 	# 조형만 확인(머티리얼·메시는 만들지 않음: 헤드리스 종료 시 렌더 자원 정리 문제를 피함). 실제 모습은 legend_sheet·shots 로 본다
 	for id in Defs.LEGEND_IDS + [Defs.IRRY_ID]:
 		var b := Chibi.new()
@@ -560,4 +575,5 @@ func _test_season2() -> void:
 		c3.fighters[0].hp = c3.fighters[0].max_hp
 	eq("s2 dazzle ~half miss", miss > 70 and miss < 130, true)
 	Defs.set_season2(false)
+	eq("s1 story chapters", [Story.chapters().size(), Story.all_ids().size()], [6, 21])
 	eq("s2 off count", Defs.units.size(), 40)

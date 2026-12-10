@@ -488,13 +488,13 @@ func _story() -> void:
 	var tabs := VBoxContainer.new()
 	tabs.add_theme_constant_override("separation", 4 if c else 8)
 	var tab_w := 196.0 if c else 270.0
-	for chd in Story.CHAPTERS:
+	for chd in Story.chapters():
 		var n: int = chd.n
 		var open := Story.chapter_open(n)
-		var nm: String = tr("CH_6_NAME") if n == 6 else tr("SECTOR_" + chd.sector)
-		var head := (tr("LBL_FINAL_CHAPTER") if n == 6 else tr("LBL_CHAPTER") % n)
+		var nm: String = tr("CH_%d_NAME" % n) if n >= 6 else tr("SECTOR_" + chd.sector)
+		var head := _chapter_head(n)
 		var tail := ("🔒" if not open else "★%d" % Story.chapter_stars(n))
-		var col: Color = Color.html(Defs.SECTOR_INFO[chd.sector].color) if n < 6 else Style.PINK
+		var col: Color = Color.html(Defs.SECTOR_INFO[chd.sector].color) if n < 6 else (Style.PINK if n == 6 else Color.html(Defs.EXTRA_LANDS.legend.color))
 		var on := n == _story_ch
 		var b := Style.button("%s · %s  %s" % [head, nm, tail], col if on else Color.WHITE, 14 if c else 18, func():
 			_story_ch = n
@@ -521,7 +521,7 @@ func _story() -> void:
 	v.add_theme_constant_override("separation", 4 if c else 10)
 	pan.add_child(v)
 	var ch_open := Story.chapter_open(_story_ch)
-	var tl := Style.label((tr("LBL_FINAL_CHAPTER") if _story_ch == 6 else tr("LBL_CHAPTER") % _story_ch) + ". " + tr("CH_%d_TITLE" % _story_ch), 20 if c else 30, Style.INK)
+	var tl := Style.label(_chapter_head(_story_ch) + ". " + tr("CH_%d_TITLE" % _story_ch), 20 if c else 30, Style.INK)
 	v.add_child(tl)
 	var dl := Style.label(tr("CH_%d_DESC" % _story_ch) if ch_open else "🔒 " + tr("LBL_CHAPTER_LOCKED"), 13 if c else 17, Style.INK_SOFT)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -532,6 +532,17 @@ func _story() -> void:
 		row.add_child(_stage_card(st, c))
 	v.add_child(row)
 	v.add_child(_stage_detail(Story.stage(_story_sel), c))
+
+## 장 이름 머리말: 1~5장 / 마지막 장 / 시즌 2
+func _chapter_head(n: int) -> String:
+	if n == 6:
+		return tr("LBL_FINAL_CHAPTER")
+	if int(Story.chapter(n).get("season", 0)) > 0:
+		return tr("LBL_SEASON_CHAPTER") % int(Story.chapter(n).season)
+	return tr("LBL_CHAPTER") % n
+
+## 원정 끝 장면: 마지막 스테이지를 깼을 때 [맺음말, 인사]
+const STORY_ENDINGS := {"c6s1": ["STORY_ENDING", "STORY_THE_END"], "c7s5": ["STORY_S2_ENDING", "STORY_S2_THE_END"]}
 
 func _stage_card(st: Dictionary, c: bool) -> Button:
 	var open := Story.is_open(st.id)
@@ -611,7 +622,7 @@ func _stage_detail(st: Dictionary, c: bool) -> Control:
 		face = Story.chapter(Story.chapter_of(st.id)).boss
 	var fsz := 104 if c else 170
 	var fr := PanelContainer.new()
-	var sec: String = Story.chapter(Story.chapter_of(st.id)).sector
+	var sec: String = str(st.get("sector", Story.chapter(Story.chapter_of(st.id)).sector))
 	fr.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO[sec].sky), Color.html(Defs.SECTOR_INFO[sec].color), 999, 4, 0))
 	fr.custom_minimum_size = Vector2(fsz, fsz)
 	fr.size_flags_vertical = Control.SIZE_SHRINK_CENTER
@@ -719,7 +730,7 @@ func _story_result() -> void:
 	# 오른쪽: 새 친구 / 엔딩 글
 	var fresh: Array = res.get("new_units", [])
 	var skins: Array = res.get("new_skins", [])
-	if not fresh.is_empty() or not skins.is_empty() or (cleared and st.id == "c6s1"):
+	if not fresh.is_empty() or not skins.is_empty() or (cleared and STORY_ENDINGS.has(st.id)):
 		var fp := Style.panel()
 		var fv := VBoxContainer.new()
 		fv.add_theme_constant_override("separation", 2 if c else 6)
@@ -754,12 +765,12 @@ func _story_result() -> void:
 				cell.add_child(nm)
 				sg.add_child(cell)
 			fv.add_child(sg)
-		if cleared and st.id == "c6s1":
-			var e := Style.label(tr("STORY_ENDING"), 15 if c else 20, Style.PINK)
+		if cleared and STORY_ENDINGS.has(st.id):
+			var e := Style.label(tr(STORY_ENDINGS[st.id][0]), 15 if c else 20, Style.PINK)
 			e.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			e.custom_minimum_size.x = 200 if c else 280
 			fv.add_child(e)
-			fv.add_child(Style.label(tr("STORY_THE_END"), 12 if c else 15, Style.INK_SOFT))
+			fv.add_child(Style.label(tr(STORY_ENDINGS[st.id][1]), 12 if c else 15, Style.INK_SOFT))
 		fp.add_child(fv)
 		add_child(fp)
 		fp.reset_size()

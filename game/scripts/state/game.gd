@@ -84,8 +84,12 @@ func is_puzzle() -> bool:
 ## 지금 판의 땅 (배경·보드 색·음악)
 func sector() -> String:
 	if is_story():
-		return Story.chapter(story.ch).sector
+		return str(story.spec.get("sector", Story.chapter(story.ch).sector))
 	return Defs.sector_for_stage(stage)
+
+## 원정 스테이지가 정한 계절("" = 오늘 날짜대로)
+func story_season() -> String:
+	return str(story.spec.get("season", "")) if is_story() and story.get("spec") is Dictionary else ""
 
 ## 준비 단계에 미리 보여 줄 상대 진영. [] = 없음(대전 상대·어두운 판)
 func preview_board() -> Array:
