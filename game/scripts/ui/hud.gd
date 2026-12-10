@@ -28,7 +28,7 @@ var _dmg_t := 0.0
 var players_panel: PanelContainer
 var shop: PanelContainer
 var sell_hint: Label
-var inventory: HBoxContainer
+var inventory: VBoxContainer   # 전리품: 점수판(오른쪽 위) 바로 아래
 var unit_info: PanelContainer
 var combat_bar: HBoxContainer
 var modal: Control
@@ -117,9 +117,10 @@ func _build_static() -> void:
 	sell_hint.visible = false
 	add_child(sell_hint)
 
-	inventory = HBoxContainer.new()
-	inventory.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_LEFT)
+	inventory = VBoxContainer.new()
+	inventory.add_theme_constant_override("separation", 4)
 	add_child(inventory)
+	players_panel.resized.connect(_place_inventory)
 
 	unit_info = Style.panel()
 	unit_info.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
@@ -239,7 +240,6 @@ func _layout() -> void:
 	shop.offset_top = -shop_h - 10
 	sell_hint.offset_top = -shop_h - 60
 	sell_hint.offset_bottom = -shop_h - 60
-	inventory.position = Vector2(18, size.y - shop_h - (62 if compact else 74))
 	var pw := 196.0 if compact else 236.0
 	players_panel.offset_left = -14 - pw
 	players_panel.custom_minimum_size.x = pw
@@ -279,7 +279,7 @@ func _fit_shop_height() -> void:
 ## 폰처럼 낮은 화면: 왼쪽 열이 전리품 줄을 덮으면 시너지 줄 수를 줄이고,
 ## 위 진행 막대가 양옆 패널과 겹치면 그 사이 폭에 맞춰 줄인다.
 func _fit_small_screen() -> void:
-	var limit := inventory.position.y - 6.0
+	var limit := size.y - shop_h - 22.0
 	if traits_panel.visible:
 		_trait_rows_cap = 99
 		while _trait_rows_cap > 0 and left_col.position.y + left_col.get_combined_minimum_size().y > limit:
@@ -1197,10 +1197,21 @@ func _pin_top_right(chip: Control, parent: Control, top: float, min_left := 0.0)
 func _build_inventory() -> void:
 	clear(inventory)
 	var me := Game.me()
+	var pw := players_panel.custom_minimum_size.x
+	inventory.custom_minimum_size.x = pw
 	if me.items.is_empty():
 		_pending_item = -1
+		inventory.reset_size()
 		return
-	inventory.add_child(Style.chip(tr("LBL_LOOT"), Style.INK, 14 if compact else 16))
+	var head := Style.chip(tr("LBL_LOOT"), Style.INK, 14 if compact else 16)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_END
+	inventory.add_child(head)
+	var flow := HFlowContainer.new()
+	flow.alignment = FlowContainer.ALIGNMENT_END
+	flow.add_theme_constant_override("h_separation", 4)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.custom_minimum_size.x = pw
+	inventory.add_child(flow)
 	var now := Time.get_ticks_msec()
 	for i in me.items.size():
 		var id: String = me.items[i]
@@ -1222,16 +1233,28 @@ func _build_inventory() -> void:
 			tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			tag.position = Vector2(px - 14, -10)
 			b.add_child(tag)
-		inventory.add_child(b)
+		flow.add_child(b)
 	if _pending_item >= 0 and _pending_item < me.items.size():
 		var id: String = me.items[_pending_item]
 		var tip := Style.chip("%s · %s\n%s\n%s" % [Defs.item_name(id), Defs.item_desc(id), tr("LBL_EQUIP_HINT"), tr("LBL_ITEM_UP_HINT")], Style.PINK, 13 if compact else 15)
+		var tl := tip.get_child(0) as Label
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.custom_minimum_size.x = pw - 20
 		inventory.add_child(tip)
-	# 설명 말풍선이 커져도 아래(상점)로 밀리지 않게: 가운데 정렬 후 아래 기준으로 위치
-	for c in inventory.get_children():
-		c.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_place_inventory()
+	_place_inventory.call_deferred() # 줄바꿈 글 높이가 정해진 뒤 한 번 더
+
+## 점수판 바로 아래 오른쪽 정렬 (점수판 높이가 바뀌면 다시)
+func _place_inventory() -> void:
 	inventory.reset_size()
-	inventory.position.y = size.y - shop_h - (14 if compact else 16) - inventory.size.y
+	var pw := players_panel.custom_minimum_size.x
+	var top := players_panel.offset_top + maxf(players_panel.size.y, players_panel.get_combined_minimum_size().y) + 10.0
+	var floor_y := size.y - shop_h - 16.0
+	var isz := inventory.get_combined_minimum_size()
+	if top + isz.y <= floor_y:
+		inventory.position = Vector2(size.x - 14.0 - pw, top)
+	else: # 낮은 화면(폰): 점수판 왼쪽, 상점 바로 위
+		inventory.position = Vector2(size.x - 14.0 - pw - 10.0 - isz.x, floor_y - isz.y)
 
 ## 아이템 칩: 아이콘 + 이름(+단계) + 효과
 func _item_chip(id: String) -> PanelContainer:
@@ -1388,6 +1411,8 @@ func _build_unit_info() -> void:
 	var ux := size.x - unit_info.size.x - 14
 	var uy := size.y - shop_h - 24 - unit_info.size.y
 	var pb := players_panel.position.y + players_panel.size.y + 8
+	if inventory.get_child_count() > 0 and inventory.position.x >= players_panel.position.x - 1.0: # 전리품을 가리지 않게
+		pb = inventory.position.y + inventory.size.y + 8
 	if draft_pick:
 		# 셔플 게이트: 가운데 유닛들을 가리지 않게 오른쪽 끝에 (플레이어 목록 위를 덮어도 됨)
 		uy = clampf(uy, 14, maxf(14, size.y - unit_info.size.y - 14))

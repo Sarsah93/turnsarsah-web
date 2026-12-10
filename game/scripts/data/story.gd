@@ -175,7 +175,7 @@ const CHAPTERS := [
 	{"n": 6, "sector": "meadow", "boss": "", "stages": [
 		{"id": "c6s1", "kind": "final", "level": 6,
 			"squad": ["goblin_lord*2", "sphinx*2", "orc_lord*2", "hydra*2", "lizard_king*2", "wild_bot*2", "troll*2", "sand_dragon*2"],
-			"rounds": [{"enemy": ["troll*2@3,0", "crystal_golem*2@2,0", "orc_chieftain*2@4,0", "kroxigor*2@1,0", "basilisk*2@5,0", "sand_dragon*2@2,3", "slann*2@4,3"], "power": 1.25}],
+			"rounds": [{"enemy": ["troll*2@3,0", "crystal_golem*2@2,0", "orc_chieftain*2@4,0", "kroxigor*2@1,0", "basilisk*2@5,0", "sand_dragon*2@2,3", "slann*2@4,3"], "power": 1.12}],
 			"goals": [{"type": "use", "unit": "wild_bot"}, {"type": "hand", "min": "FULL_HOUSE"}],
 			"unlock": ["wild_bot"], "talk_pre": "c6s1_pre", "talk_post": "c6s1_post"},
 	]},
