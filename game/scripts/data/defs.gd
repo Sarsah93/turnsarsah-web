@@ -124,11 +124,11 @@ const RAW_UNITS := [
 		{"body": "blob", "skin": "#d8e6f5", "accent": "#8fb8e0", "hood": "#a9b8d8", "eyes": "glow"}],
 	["cave_bear", "cave", "H", 9, "tank", {"kind": "stun", "power": 200, "duration": 2.0},
 		{"body": "golem", "skin": "#9a7458", "accent": "#e8d2b8", "ears": "round", "eyes": "dot"}],
-	["crystal_golem", "cave", "C", 10, "tank", {"kind": "shield", "power": 600, "duration": 5.0},
+	["crystal_golem", "cave", "D", 10, "tank", {"kind": "shield", "power": 600, "duration": 5.0},
 		{"body": "golem", "skin": "#8a8fb5", "accent": "#c4a8ff", "crystals": "#c4a8ff", "eyes": "glow"}],
 	["basilisk", "cave", "S", 12, "fighter", {"kind": "stun", "power": 300, "status": "petrify", "duration": 2.0, "radius": 1},
 		{"body": "quad", "skin": "#6fa8a0", "accent": "#c4a8ff", "crystals": "#a0e0ff", "tail": "long", "eyes": "glow"}],
-	["hydra", "cave", "D", 14, "caster", {"kind": "bolt", "power": 480, "status": "poison", "duration": 4.0, "radius": 3},
+	["hydra", "cave", "C", 14, "caster", {"kind": "bolt", "power": 480, "status": "poison", "duration": 4.0, "radius": 3},
 		{"body": "serpent", "skin": "#6aa87a", "accent": "#c8e88a", "heads": 3, "eyes": "big"}],
 	# ── 늪 · 리자드 ──
 	["skink", "swamp", "D", 2, "ranged", {"kind": "bolt", "power": 160, "status": "slow", "duration": 3.0},
