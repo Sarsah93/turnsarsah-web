@@ -35,6 +35,10 @@ jobs:
             mv build/.tools/Godot_v*_linux.x86_64 build/.tools/godot
           fi
           echo "GODOT=$PWD/build/.tools/godot" >> "$GITHUB_ENV"
+      - name: 글꼴 글자 확인 (웹엔 시스템 글꼴이 없어 빠진 글자는 네모로 나옴)
+        run: |
+          pip install -q fonttools
+          python3 game/tools/font_subset.py --verify
       - name: 에셋 import
         # 가끔 import 도중 엔진이 죽어 뒤 에셋(글꼴 등)이 빠지는 일이 있어, 한 번 더 돌려 빠진 것만 마저 import
         run: |

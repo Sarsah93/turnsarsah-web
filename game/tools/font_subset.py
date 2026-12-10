@@ -3,6 +3,7 @@
 이모지는 Noto Color Emoji 에서, 나머지 기호는 DejaVu Sans 에서 뽑아 작은 글꼴로 저장한다.
 (웹에는 시스템 글꼴이 없어서, 여기 없는 글자는 네모(□)로 나온다.)
 사용: python3 tools/font_subset.py [--check]
+      python3 tools/font_subset.py --verify   (지금 들어 있는 글꼴로 화면 글자가 다 그려지는지만 확인, 빠지면 실패)
 """
 import glob, os, subprocess, sys
 from fontTools.ttLib import TTFont
@@ -81,7 +82,25 @@ def cjk_subsets(ttc):
         subprocess.check_call(["pyftsubset", ttc, f"--font-number={idx[tag]}", f"--unicodes={uni}", f"--output-file={out}", "--layout-features=*", "--no-hinting", "--desubroutinize"])
         print(tag, len(chars), os.path.getsize(out) // 1024, "KB")
 
-if "--cjk" in sys.argv:
+def verify():
+    """배포되는 글꼴(assets/fonts)만으로 스크립트·번역의 모든 글자가 그려지는지 확인.
+    데스크톱은 시스템 글꼴이 대신 그려 줘서 놓치기 쉽다 → 웹에서는 네모(□)로 나온다."""
+    have = set()
+    for fn in glob.glob(F("assets/fonts/*.ttf")) + glob.glob(F("assets/fonts/*.otf")):
+        have |= cmap(fn)
+    skip = {0x2060, 0xFE0F, 0x200D}
+    miss = sorted(c for c in used_chars() if c not in have and c not in skip and not (0xAC00 <= c <= 0xD7A3))
+    if miss:
+        print("missing glyphs:", " ".join(f"{chr(c)}(U+{c:04X})" for c in miss))
+        print("→ python3 tools/font_subset.py (기호·이모지) / --cjk <ttc> (한자·가나) 로 다시 만든 뒤 import")
+        sys.exit(1)
+    print("glyphs OK")
+
+if __name__ != "__main__":
+    pass
+elif "--verify" in sys.argv:
+    verify()
+elif "--cjk" in sys.argv:
     cjk_subsets(sys.argv[sys.argv.index("--cjk") + 1])
-    sys.exit(0)
-main()
+else:
+    main()
