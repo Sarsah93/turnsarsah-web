@@ -1211,6 +1211,8 @@ func _track_combat_start(p: Dictionary) -> void:
 	for b in p.board:
 		Records.see("unit", b.unit.def)
 		Records.high("max_star", b.unit.star)
+		if b.unit.star >= 3:
+			Records.see("star3", b.unit.def)
 	for b in enemy_board:
 		Records.see("unit", b.unit.def)
 	if not boss.is_empty():

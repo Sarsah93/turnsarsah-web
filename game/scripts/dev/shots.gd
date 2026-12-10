@@ -340,6 +340,19 @@ static func apply(id: String, main: Node) -> void:
 			await main.get_tree().process_frame
 			main.codex._sel = "sphinx"
 			main.codex.open({"15": "unit", "16": "stats", "17": "trait", "18": "item", "19": "boss"}[id])
+		"63", "64": # 도감 이야기 탭: 63 초원(일부 ★3 해금) / 64 동굴(땅의 비밀 해금)
+			fake_records()
+			Records.see("star3", "goblin")
+			Records.see("star3", "slime")
+			if id == "64":
+				for k in ["slime", "bat", "spider", "wraith", "cave_bear", "crystal_golem"]:
+					Records.see("unit", k)
+				Story.stars_of("c4s4") # 저장 파일을 먼저 읽힌 뒤 덮어쓴다
+				Story.stars["c4s4"] = 2
+			Game.set_screen("title")
+			await main.get_tree().process_frame
+			main.codex._land = "meadow" if id == "63" else "cave"
+			main.codex.open("tale")
 		"20": # 타이틀: 슈틀링 누르기 반응 (점프 + 말풍선 기호)
 			Game.set_screen("title")
 			for i in 3:

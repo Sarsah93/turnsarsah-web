@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dp0v2tmk3xila"
+
+[deps]
+
+files=["res://i18n/tales.en.translation", "res://i18n/tales.ko.translation", "res://i18n/tales.ja.translation", "res://i18n/tales.zh_CN.translation", "res://i18n/tales.zh_TW.translation"]
+
+source_file="res://i18n/tales.csv"
+dest_files=["res://i18n/tales.en.translation", "res://i18n/tales.ko.translation", "res://i18n/tales.ja.translation", "res://i18n/tales.zh_CN.translation", "res://i18n/tales.zh_TW.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

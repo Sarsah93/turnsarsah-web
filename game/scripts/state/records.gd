@@ -4,7 +4,7 @@ class_name Records
 extends RefCounted
 
 const CFG_PATH := "user://gapday.cfg"
-const KINDS := ["unit", "item", "hand", "trait", "boss", "augment"]
+const KINDS := ["unit", "item", "hand", "trait", "boss", "augment", "star3"]
 
 # 업적: id, 아이콘, 조건(통계 키, 목표값). once = 한 번에 되는 업적 → 진행 막대 없이 표시
 const ACHIEVEMENTS := [
