@@ -122,6 +122,23 @@ static func _skip_events(main: Node, keep: int) -> void:
 	main.world.ev_idx = maxi(0, Game.combat.events.size() - keep)
 
 static func apply(id: String, main: Node) -> void:
+	if id.begins_with("pz_") or id.begins_with("pzt_"): # pz_c6s1: 원정 스테이지 시작 직후 / pzt_: 시작 대화를 넘긴 뒤
+		Story._ensure()
+		Story.save_enabled = false
+		var talk := id.begins_with("pzt_")
+		for sc in Story.TALK:
+			Story.talks[sc] = not talk
+		Game.set_screen("story")
+		await main.get_tree().process_frame
+		Game.start_story(id.substr(4 if talk else 3))
+		if talk:
+			for i in 60:
+				await main.get_tree().create_timer(0.05).timeout
+				if not Game.talking:
+					break
+				main.talk._advance()
+				main.talk._advance()
+		return
 	if id.begins_with("b"): # b1/b3/b4/b5/b6: 지역별 보드 확인용 (스테이지 번호)
 		base_state(int(id.substr(1)), 2)
 		return

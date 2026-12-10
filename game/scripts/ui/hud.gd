@@ -849,10 +849,22 @@ func _build_puzzle_bar() -> void:
 	var hint := Style.label("💡 " + tr("STG_" + Game.story.id + "_HINT"), 15 if compact else 19, Style.INK)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	# 줄바꿈 글은 폭이 정해지기 전 최소 높이가 한 글자 폭 기준으로 잡혀 상점이 화면만큼 커짐 → 폭을 미리 줌
-	hint.custom_minimum_size.x = 320 if compact else 520
-	mid.add_child(hint)
-	mid.custom_minimum_size.y = 90 if compact else 120
+	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hint.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	# 줄바꿈 글은 폭이 정해지기 전 최소 높이가 한 글자 폭 기준으로 잡혀 상점이 화면만큼 커짐
+	# → 높이가 정해진 스크롤 칸 안에 넣어 막대가 절대 커지지 않게 (긴 힌트는 칸 안에서 스크롤)
+	var box := ScrollContainer.new()
+	box.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	box.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	box.custom_minimum_size.y = 76 if compact else 100
+	box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var fill := VBoxContainer.new() # 짧은 힌트는 칸 가운데에
+	fill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	fill.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	fill.alignment = BoxContainer.ALIGNMENT_CENTER
+	fill.add_child(hint)
+	box.add_child(fill)
+	mid.add_child(box)
 	h.add_child(mid)
 	shop_cards = mid
 	shop_right = mid
