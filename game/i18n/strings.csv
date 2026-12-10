@@ -554,3 +554,4 @@ LBL_TRAITS_SECTOR,Faction synergy,세력 시너지,勢力シナジー,势力羁�
 LBL_JOKER_PICK_COST,Tap the unit to copy (cost %d or less),바꿀 유닛을 누르세요 (코스트 %d 이하),変えるユニットをタップ(コスト%d以下),点击要变成的单位(费用%d及以下),點擊要變成的單位(費用%d以下)
 BTN_JOKER_CANCEL,Cancel,취소하기,やめる,取消,取消
 TIP_JOKER_CANCEL,Purple-ringed units can be copied. Changed your mind? Press the red [Cancel] button here.,보랏빛 테두리 유닛으로 바꿀 수 있어요. 마음이 바뀌면 여기 빨간 [취소하기] 버튼을 누르세요!,紫のふちのユニットに変われます。やめたいときは、ここの赤い[やめる]ボタンを押してね!,"带紫色光圈的单位可以变成。改变主意的话,请按这里的红色[取消]按钮!","帶紫色光圈的單位可以變成。改變主意的話,請按這裡的紅色[取消]按鈕!"
+LBL_LOCK_TIP,Keep these 5 shop cards for the next round instead of a fresh roll. Unlocks by itself after one round. Reroll still works.,다음 라운드에도 지금 상점 카드 5장을 그대로 남겨요(새로 뽑지 않음). 한 라운드 지나면 저절로 풀려요. 새로고침은 그대로 쓸 수 있어요.,次のラウンドも今のショップのカード5枚をそのまま残します(引き直さない)。1ラウンドたつと自動で解除。リロールはいつでも使えます。,下一回合保留现在的5张商店卡牌(不重新抽取)。经过一回合后自动解锁。刷新随时可用。,下一回合保留現在的5張商店卡牌(不重新抽取)。經過一回合後自動解鎖。刷新隨時可用。

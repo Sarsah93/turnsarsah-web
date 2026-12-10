@@ -1281,6 +1281,7 @@ func _build_shop() -> void:
 	right.add_child(g)
 	right.add_child(Style.label(tr("LBL_INTEREST") % mini(5, int(me.gold / 10)), 13 if compact else 15, Style.INK_SOFT))
 	var lk := Style.button(("🔒 " + tr("BTN_UNLOCK")) if me.locked else ("🔓 " + tr("BTN_LOCK")), Style.GOLD if me.locked else Style.PAPER, 14 if compact else 16, Game.toggle_lock)
+	lk.tooltip_text = tr("LBL_LOCK_TIP").replace(". ", ".\n").replace("。", "。\n").strip_edges() # 기본 툴팁은 줄바꿈을 안 해서 문장마다 끊음
 	right.add_child(lk)
 	var st: int = me.streak
 	if st > 1:

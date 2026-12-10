@@ -233,6 +233,19 @@ static func apply(id: String, main: Node) -> void:
 			base_state(3, 2)
 			await main.get_tree().create_timer(0.3).timeout
 			main.hud._set_trait_pin(main.hud.HAND_FOCUS)
+		"60": # 잠금 버튼 툴팁(마우스를 올려 둔 상태)
+			base_state(3, 2)
+			await main.get_tree().create_timer(0.5).timeout
+			var lk: Button = null
+			for c in main.hud.shop_right.find_children("*", "Button", true, false):
+				if c.tooltip_text != "" and c.tooltip_text == main.hud.tr("LBL_LOCK_TIP").replace(". ", ".\n").replace("。", "。\n").strip_edges():
+					lk = c
+			if lk != null:
+				var pos := lk.get_global_rect().get_center()
+				var mm := InputEventMouseMotion.new()
+				mm.position = pos
+				mm.global_position = pos
+				main.get_viewport().push_input(mm, true)
 		"55": # 순위표 창: 내가 중간 순위(5위)일 때 위아래 반 줄이 흐리게
 			base_state(3, 2)
 			Game.me().hp = 50
