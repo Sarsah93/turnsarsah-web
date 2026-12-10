@@ -45,6 +45,12 @@ var _banner_life := 0.0
 var _pending_item := -1
 var _upgraded := {} # 아이템 id → 합쳐진 시각(ms)
 var _tip_pinned := false
+var _lb_clip: Control          # 순위표 창(잘라 보이기)
+var _lb_list: VBoxContainer
+var _lb_scroll := 0.0
+var _lb_row_h := 30.0
+var _lb_me := 0
+var _lb_user_t := -100000        # 마지막으로 직접 넘긴 시각(3초 지나면 내 자리로 돌아옴)
 var _rows := {}           # 플레이어 자리 → 목록 줄 (온라인 이모트를 그 줄 옆에 띄움)
 var _emote_open := false
 
@@ -296,6 +302,13 @@ func _fit_small_screen() -> void:
 func _process(dt: float) -> void:
 	if Game.screen != "game" or Game.players.is_empty():
 		return
+	# 순위표: 직접 넘긴 지 3초가 지나면 내 자리로 부드럽게 돌아옴
+	if _lb_list != null and is_instance_valid(_lb_list) and Time.get_ticks_msec() - _lb_user_t > 3000:
+		var tgt := _lb_target()
+		if absf(tgt - _lb_scroll) > 0.5:
+			_lb_scroll = lerpf(_lb_scroll, tgt, minf(1.0, dt * 6.0))
+	if _lb_list != null and is_instance_valid(_lb_list):
+		_lb_apply()
 	# 시너지 패널이 다시 그려지며 mouse_exited 를 못 받은 경우: 패널 밖이면 색 기둥 끄기
 	if world and world.trait_focus != "":
 		var hov := get_viewport().gui_get_hovered_control()
@@ -677,19 +690,15 @@ func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 	var col := Color.html(Defs.HAND_BONUS[hand.type].color)
 	var cards: Array = hand.cards
 	var name := tr("HAND_" + hand.type) if not cards.is_empty() else "—"
-	if compact:
-		# 촘촘: 제목과 족보 이름을 한 줄에
-		v.add_theme_constant_override("separation", 2)
-		var hr := HBoxContainer.new()
-		hr.add_child(title(heading, 15))
-		var hn := Style.label(name, 19, col.darkened(0.15), 0)
-		hn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		hn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-		hr.add_child(hn)
-		v.add_child(hr)
-	else:
-		v.add_child(title(heading))
-		v.add_child(Style.label(name, 26, col.darkened(0.15), 0))
+	# 제목과 족보 이름을 한 줄에 (패널 높이 절약)
+	v.add_theme_constant_override("separation", 2 if compact else 4)
+	var hr := HBoxContainer.new()
+	hr.add_child(title(heading, 15 if compact else 17))
+	var hn := Style.label(name, 19 if compact else 24, col.darkened(0.15), 0)
+	hn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hn.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hr.add_child(hn)
+	v.add_child(hr)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 4)
 	for c in cards:
@@ -709,16 +718,11 @@ func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = side_w - 30
 	v.add_child(d)
-	if compact: # 좁은 화면: 설명은 마우스를 올렸을 때
+	if not cards.is_empty(): # 나머지 유닛 몫·전체 설명은 마우스를 올렸을 때 (패널은 2줄까지)
 		d.tooltip_text = d.text + "\n" + tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0)
 		d.mouse_filter = Control.MOUSE_FILTER_PASS
 		d.max_lines_visible = 2
 		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	elif not cards.is_empty():
-		var t := Style.label(tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0), 13, Style.INK_SOFT)
-		t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		t.custom_minimum_size.x = side_w - 30
-		v.add_child(t)
 	return v
 
 func _build_hand() -> void:
@@ -735,12 +739,20 @@ func _build_hand() -> void:
 
 func _build_players() -> void:
 	clear(players_panel)
+	_lb_list = null
 	if Game.is_story():
 		_build_story_panel()
 		return
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 1 if compact else 3)
-	players_panel.add_child(v)
+	# 순위표: 나 ±2위만 또렷하게, 그 바깥은 반 줄만 흐리게 보이는 창. 끌거나(터치·마우스) 휠로 1위~꼴찌까지 넘겨 본다.
+	_lb_clip = Control.new()
+	_lb_clip.clip_contents = true
+	_lb_clip.mouse_filter = Control.MOUSE_FILTER_STOP
+	_lb_clip.gui_input.connect(_lb_input)
+	players_panel.add_child(_lb_clip)
+	_lb_clip.add_child(v)
+	_lb_list = v
 	var ps: Array = Game.players.duplicate()
 	ps.sort_custom(func(a, b): return (a.alive and not b.alive) or (a.alive == b.alive and a.hp > b.hp))
 	_rows = {}
@@ -781,9 +793,65 @@ func _build_players() -> void:
 		row.add_child(info)
 		if not p.alive:
 			cell.modulate.a = 0.55
+			cell.set_meta("dead", true)
 		cell.add_child(row)
 		v.add_child(cell)
 		_rows[p.idx] = cell
+		if Game.is_me(p):
+			_lb_me = v.get_child_count() - 1
+	var vm := v.get_combined_minimum_size()
+	var rh := (vm.y + v.get_theme_constant("separation")) / maxf(1.0, ps.size())
+	_lb_row_h = rh
+	var show_rows := minf(ps.size(), 6.0) # 또렷한 5줄 + 위아래 반 줄씩
+	_lb_clip.custom_minimum_size = Vector2(vm.x, rh * show_rows - v.get_theme_constant("separation"))
+	v.size = vm
+	_lb_scroll = clampf(_lb_scroll, 0.0, maxf(0.0, vm.y - _lb_clip.custom_minimum_size.y))
+	if Time.get_ticks_msec() - _lb_user_t > 3000:
+		_lb_scroll = _lb_target()
+	_lb_apply()
+	_lb_apply.call_deferred() # 줄 위치가 정해진 뒤
+
+func _lb_target() -> float:
+	if _lb_clip == null or _lb_list == null:
+		return 0.0
+	var h := _lb_clip.custom_minimum_size.y
+	var t := (_lb_me + 0.5) * _lb_row_h - h / 2.0
+	return clampf(t, 0.0, maxf(0.0, _lb_list.size.y - h))
+
+func _lb_input(e: InputEvent) -> void:
+	var dy := 0.0
+	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
+		dy = -e.relative.y
+	elif e is InputEventMouseButton and e.pressed and e.button_index in [MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN]:
+		dy = _lb_row_h * (-1.0 if e.button_index == MOUSE_BUTTON_WHEEL_UP else 1.0)
+	if dy == 0.0:
+		return
+	var mx := maxf(0.0, _lb_list.size.y - _lb_clip.custom_minimum_size.y)
+	_lb_scroll = clampf(_lb_scroll + dy, 0.0, mx)
+	_lb_user_t = Time.get_ticks_msec()
+	_lb_apply()
+	_lb_clip.accept_event()
+
+## 창 위치 반영 + 가장자리 줄은 흐리게(그 너머에 더 볼 줄이 있을 때만: 1위·꼴찌가 끝에 닿으면 또렷)
+func _lb_apply() -> void:
+	if _lb_list == null or not is_instance_valid(_lb_list):
+		return
+	_lb_list.position = Vector2(0, -roundf(_lb_scroll))
+	var h := _lb_clip.custom_minimum_size.y
+	var mx := maxf(0.0, _lb_list.size.y - h)
+	var more_up := _lb_scroll > 1.0
+	var more_down := _lb_scroll < mx - 1.0
+	var rh := maxf(1.0, _lb_row_h)
+	for c in _lb_list.get_children():
+		var cy: float = c.position.y + c.size.y / 2.0 - _lb_scroll
+		var k := 1.0
+		if more_up:
+			k = minf(k, lerpf(0.3, 1.0, clampf((cy / rh - 0.5) / 0.5, 0.0, 1.0)))
+		if more_down:
+			k = minf(k, lerpf(0.3, 1.0, clampf(((h - cy) / rh - 0.5) / 0.5, 0.0, 1.0)))
+		var base := 0.55 if c.has_meta("dead") else 1.0
+		c.modulate.a = base * k
+		c.set_meta("fade", k)
 
 ## 이 유닛 중 가장 높은 별(없으면 0) — 2·3성만 있어도 상점에 '보유' 표시
 func _owned_star(me: Dictionary, def_id: String) -> int:
@@ -1354,7 +1422,7 @@ func _build_unit_info() -> void:
 		var k := Style.label(tr(s[0]), 13, Style.INK_SOFT)
 		k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		cv.add_child(k)
-		cv.add_child(Style.label(s[1], 17, Style.INK))
+		cv.add_child(Style.label(s[1], 15 if compact else 17, Style.INK))
 		cell.add_child(cv)
 		grid.add_child(cell)
 	v.add_child(grid)
@@ -1365,7 +1433,7 @@ func _build_unit_info() -> void:
 	an.add_child(Style.label("✨ " + tr("UNIT_" + u.def + "_SKILL"), 18, Color("#7a4fd0")))
 	an.add_child(Style.label(tr("LBL_MANA") % d.mana, 14, Style.INK_SOFT))
 	av.add_child(an)
-	var desc := Style.label(tr("UNIT_" + u.def + "_SKILL_DESC"), 15, Style.INK)
+	var desc := Style.label(tr("UNIT_" + u.def + "_SKILL_DESC"), 14 if compact else 15, Style.INK)
 	desc.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	desc.custom_minimum_size.x = 300
 	av.add_child(desc)
@@ -1415,6 +1483,8 @@ func _build_unit_info() -> void:
 		uy = clampf(uy, 14, maxf(14, size.y - unit_info.size.y - 14))
 	elif uy < pb: # 플레이어 목록과 겹치면 목록 왼쪽으로 비켜 선다(작은 화면·긴 설명)
 		ux = players_panel.position.x - unit_info.size.x - 10
+		# 화면 위로 잘리지 않게: 모자라면 상점 윗부분을 살짝 덮는다(유닛을 보는 동안만)
+		uy = clampf(uy, 14, maxf(14, size.y - unit_info.size.y - 14))
 	unit_info.position = Vector2(ux, uy)
 
 func _build_modal() -> void:
@@ -1562,6 +1632,9 @@ func show_emote(pidx: int, e: String) -> void:
 	var at := Vector2(size.x - 120, 80)
 	if cell != null and is_instance_valid(cell):
 		at = cell.global_position - global_position + Vector2(-l.size.x - 6, (cell.size.y - l.size.y) / 2)
+		if _lb_clip != null and is_instance_valid(_lb_clip): # 순위표 창 밖으로 넘어간 줄이면 창 끝에 붙여서
+			var top := _lb_clip.global_position.y - global_position.y
+			at.y = clampf(at.y, top - l.size.y / 2, top + _lb_clip.size.y - l.size.y / 2)
 	l.position = at
 	l.pivot_offset = l.size / 2
 	l.scale = Vector2(0.3, 0.3)

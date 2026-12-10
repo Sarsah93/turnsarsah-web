@@ -172,6 +172,10 @@ static func apply(id: String, main: Node) -> void:
 			base_state(3, 2)
 			Game.select(Game.me().board[0].unit.uid)
 			main.hud.pin_trait_tip("C")
+		"55": # 순위표 창: 내가 중간 순위(5위)일 때 위아래 반 줄이 흐리게
+			base_state(3, 2)
+			Game.me().hp = 50
+			Game.changed.emit()
 		"53", "54": # 시너지 호버: 문양(53 = ♣) / 세력(54) 영향 유닛에 색 기둥 + 패턴 교란 족보 표시
 			base_state(3, 2)
 			Game.me().augments = ["pattern_jam"]
