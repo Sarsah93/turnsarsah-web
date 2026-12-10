@@ -10,7 +10,7 @@ const LOCKED := Color(0.23, 0.18, 0.32)
 
 var _tab := "unit"
 var _sel := ""
-var _land := "meadow"
+var _land := "world" # 이야기 탭에서 고른 페이지: world(세계의 기초) / 땅 / joker
 
 func _ready() -> void:
 	visible = false # 크기 맞추기(RESIZED)보다 먼저 숨겨야 빈 선택으로 그리지 않음
@@ -269,6 +269,8 @@ func _unit_detail(v: VBoxContainer, id: String) -> void:
 # 진영(땅) 소개 + 그 땅 슈틀링들의 이야기. 해금 단계:
 #   만남 → 소개·생태 / 그 유닛으로 ★3 → 비밀 페이지 / 그 땅의 스토리 챕터 클리어 → 땅의 비밀
 const TALE_SECS := ["GEO", "FOLK", "WAYS", "PLACES"]
+const WORLD_SECS := ["SKY", "CAL", "SUIT", "PIP", "SUITLING", "RES", "STAR", "TABLE", "PLAYER", "JOKER", "HISTORY", "BLANK", "NOW", "WORDS"]
+const WORLD_COL := Color("#4f86d9")
 
 static func tale_chapter(land: String) -> int:
 	for i in Story.CHAPTERS.size():
@@ -288,20 +290,24 @@ func _land_defs(land: String) -> Array:
 
 func _tales(body: HBoxContainer) -> void:
 	var c := _c()
-	var lands: Array = Defs.SECTORS.duplicate()
+	var lands: Array = ["world"]
+	lands.append_array(Defs.SECTORS)
 	lands.append("joker")
-	# 왼쪽: 땅 목록 (만난 수 / 비밀 페이지 수)
+	# 왼쪽: 세계의 기초 + 땅 목록 (만난 수 / 비밀 페이지 수)
 	var left := _scroll(body, 170 if c else 230)
 	for land in lands:
-		var defs := _land_defs(land)
-		var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
-		var n_star := defs.filter(func(d): return tale_unit_open(d.id) == 2).size()
 		var on: bool = land == _land
-		var col: Color = Color.html(str(Defs.trait_def(land).get("color", "#a35cff")))
+		var col: Color = WORLD_COL if land == "world" else Color.html(str(Defs.trait_def(land).get("color", "#a35cff")))
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
-		b.text = "%s %s\n%d/%d  ★%d" % [LAND_ICON[land], tr("SECTOR_" + land), n_seen, defs.size(), n_star]
+		if land == "world":
+			b.text = "📘 %s\n%s" % [tr("TALE_world_NAME"), tr("TALE_SEC_W_WORDS")]
+		else:
+			var defs := _land_defs(land)
+			var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
+			var n_star := defs.filter(func(d): return tale_unit_open(d.id) == 2).size()
+			b.text = "%s %s\n%d/%d  ★%d" % [LAND_ICON[land], tr("SECTOR_" + land), n_seen, defs.size(), n_star]
 		b.add_theme_font_size_override("font_size", 14 if c else 17)
 		b.add_theme_color_override("font_color", Style.INK)
 		b.add_theme_color_override("font_hover_color", Style.INK)
@@ -318,6 +324,9 @@ func _tales(body: HBoxContainer) -> void:
 	# 오른쪽: 땅 소개 + 유닛 이야기
 	var right := _scroll(body)
 	var w := 0.0
+	if _land == "world":
+		_tale_world(right, c, w)
+		return
 	var col: Color = Color.html(str(Defs.trait_def(_land).get("color", "#a35cff")))
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
@@ -349,6 +358,26 @@ func _tales(body: HBoxContainer) -> void:
 		right.add_child(sc)
 	for d in _land_defs(_land):
 		right.add_child(_tale_unit(d, c, w))
+
+## 세계의 기초: 낯선 낱말(맥동·핍·틈새날…)을 처음부터 풀어 주는 페이지. 늘 열려 있다
+func _tale_world(right: VBoxContainer, c: bool, w: float) -> void:
+	var head := HBoxContainer.new()
+	head.add_theme_constant_override("separation", 8)
+	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 18 if c else 22))
+	var tag := Style.label(tr("TALE_world_TAG"), 15 if c else 18, Style.INK_SOFT)
+	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	head.add_child(tag)
+	right.add_child(head)
+	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
+	for sec in WORLD_SECS:
+		var card := _card(WORLD_COL.lerp(Color.WHITE, 0.9), WORLD_COL.lerp(Color.WHITE, 0.5))
+		var cv := VBoxContainer.new()
+		cv.add_theme_constant_override("separation", 3 if c else 5)
+		cv.add_child(Style.label(tr("TALE_SEC_W_" + sec), 15 if c else 18, WORLD_COL.darkened(0.35)))
+		for para in tr("TALE_world_" + sec).split("\n"):
+			cv.add_child(_wrap(para, 14 if c else 16, Style.INK, w))
+		card.add_child(cv)
+		right.add_child(card)
 
 ## ★3 문구. 원정 마지막 스테이지(에필로그)를 깬 뒤 바뀌는 문구가 있으면 그쪽(_AFTER)을 보여 준다
 func _star3_text(id: String) -> String:
