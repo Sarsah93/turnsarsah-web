@@ -100,7 +100,54 @@ static func box(bg: Color, border := INK, radius := 16, bw := 3, shadow := 4) ->
 	s.content_margin_top = 8
 	s.content_margin_bottom = 8
 	s.anti_aliasing = true
+	if THEME != 0:
+		_themed(s, bg, border, radius, bw, shadow)
 	return s
+
+## 개발용 UI 테마 시안(--uitheme=N). 0 = 현재(스티커). 모두 StyleBoxFlat 안에서만 바꾼다.
+static var THEME := 0
+
+static func _themed(s: StyleBoxFlat, bg: Color, border: Color, radius: int, bw: int, shadow: int) -> void:
+	var light := bg.get_luminance() > 0.85
+	match THEME:
+		1: # 토이 블록: 채움색과 같은 계열의 두꺼운 아랫단(베벨) + 부드러운 그림자
+			var edge := Color("#b9aecf") if light else bg.darkened(0.38)
+			if border != INK:
+				edge = border
+			s.border_color = edge
+			s.set_border_width_all(maxi(bw - 1, 1))
+			s.border_width_bottom = maxi(bw - 1, 1) + (5 if shadow > 1 else 2)
+			s.set_corner_radius_all(radius + 4)
+			s.shadow_color = Color(0.13, 0.08, 0.2, 0.28 if shadow > 0 else 0.0)
+			s.shadow_size = 5
+			s.shadow_offset = Vector2(0, 3)
+			s.content_margin_bottom += 3
+		2: # 젤리 캔디: 위쪽 하이라이트가 번지는 광택 + 색 그림자, 외곽선 없음
+			s.bg_color = bg.darkened(0.03)
+			s.border_color = bg.lightened(0.62)
+			s.border_blend = true
+			s.border_width_left = 0
+			s.border_width_right = 0
+			s.border_width_bottom = 0
+			s.border_width_top = 12 if bw >= 3 else 7
+			s.set_corner_radius_all(radius + 8)
+			var sh := Color("#7b6aa0") if light else bg.darkened(0.45)
+			s.shadow_color = Color(sh, 0.55 if shadow > 1 else (0.3 if shadow > 0 else 0.0))
+			s.shadow_size = 7
+			s.shadow_offset = Vector2(0, 4 if shadow > 1 else 2)
+		3: # 보드게임 우드: 양피지 판 + 짙은 나무 테두리, 각진 모서리
+			if light:
+				s.bg_color = Color("#f6e6c4")
+			else:
+				s.bg_color = bg.lerp(Color("#c9935a"), 0.18)
+			s.border_color = Color("#6b4528") if border == INK else border.darkened(0.2)
+			s.set_border_width_all(bw + 1)
+			s.border_width_bottom = bw + (4 if shadow > 1 else 2)
+			s.set_corner_radius_all(maxi(radius / 2, 4))
+			s.corner_detail = 4
+			s.shadow_color = Color(0.25, 0.14, 0.05, 0.35 if shadow > 0 else 0.0)
+			s.shadow_size = 4
+			s.shadow_offset = Vector2(0, 3)
 
 static func make_theme() -> Theme:
 	var t := Theme.new()

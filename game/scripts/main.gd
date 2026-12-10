@@ -22,6 +22,8 @@ func _ready() -> void:
 	if _arg("cb") == "1": # 촬영용: 색약 모드 (저장 안 함)
 		Settings.values["colorblind"] = true
 		Defs.apply_palette(true)
+	if _arg("uitheme") != "":
+		Style.THEME = _arg("uitheme").to_int()
 	if _arg("card") != "":
 		UnitView.card_style = _arg("card")
 	tex = TexCache.new()

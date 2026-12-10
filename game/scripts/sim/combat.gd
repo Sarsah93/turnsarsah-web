@@ -10,6 +10,15 @@ static var time_limit := MAX_TIME
 static var tiebreak := "hp" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
 const MOVE_TIME := 0.45
 
+# ── 밸런스·이동 실험용 손잡이 (기본값 = 지금 게임 그대로) ──
+static var X_SECTOR_MULT := 1.0          # 진영 효과 수치 배율 (확률·흡혈·둔화)
+static var X_SECTOR_STAT := [0.0, 0.0, 0.0, 0.0] # 진영 단계별 체력·공격력 공통 보너스 (비율)
+static var X_HAND_MULT := 1.0            # 족보 보너스 배율
+static var X_HAND_TEAM := 0.0            # 족보 보너스를 족보 밖 유닛도 이만큼 받음 (0 = 족보 카드만)
+static var MOVE_MODE := 0                # 0 지금 / 1 길찾기(막히면 돌아감) / 2 막히면 다른 적으로 + 옆걸음
+static var X_RANGE := {}                 # 역할별 사거리 덮어쓰기 {"tank": 2, ...} / "big" = 큰 근접 유닛
+var idle_time := [0.0, 0.0]              # 팀별: 살아 있고 멀쩡한데 때리지도 걷지도 못한 시간 합
+
 class Status:
 	var kind: String
 	var t: float
@@ -202,11 +211,15 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 			start_mana += st.get("mana", 0.0)
 			crit += st.get("crit", 0.0)
 		var is_scoring: bool = scoring_set.has(p.unit.uid)
-		if is_scoring:
-			hp *= 1.0 + hb.hp * half
-			ad *= 1.0 + hb.ad * half
-			as_ *= 1.0 + hb["as"] * half
-			start_mana += hb.start_mana * half
+		var hk := half * X_HAND_MULT * (1.0 if is_scoring else X_HAND_TEAM)
+		if hk > 0.0:
+			hp *= 1.0 + hb.hp * hk
+			ad *= 1.0 + hb.ad * hk
+			as_ *= 1.0 + hb["as"] * hk
+			start_mana += hb.start_mana * hk
+		if d.sector in ["meadow", "desert", "forest", "cave", "swamp"] and X_SECTOR_STAT[lv.call(d.sector)] > 0.0:
+			hp *= 1.0 + X_SECTOR_STAT[lv.call(d.sector)]
+			ad *= 1.0 + X_SECTOR_STAT[lv.call(d.sector)]
 		if "prepper" in aug: hp += 150
 		if "sharp_cards" in aug: ad *= 1.15
 		if "biorhythm" in aug: regen += 0.015
@@ -243,6 +256,10 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.ap = ap
 		f.base_as = minf(as_, 2.5)
 		f.range = d.range
+		if not X_RANGE.is_empty():
+			f.range = int(X_RANGE.get(d.role, d.range))
+			if X_RANGE.has("big") and d.role in ["tank", "fighter"] and d.cost >= 4:
+				f.range = int(X_RANGE.big)
 		f.armor = armor
 		f.mr = mr
 		f.mana = minf(start_mana, d.mana - 1)
@@ -251,12 +268,13 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.crit = minf(crit, 0.9)
 		f.cd = 0.15 + ((start_id + i) % 5) * 0.07
 		var sector: String = d.sector
-		f.lifesteal = TV.forest.lifesteal[lv.call("forest")] if sector == "forest" else 0.0
-		f.bleed_chance = (TV.meadow.chance[lv.call("meadow")] if sector == "meadow" else 0.0) + (0.1 if "utilization" in aug else 0.0)
-		f.poison_chance = (TV.desert.chance[lv.call("desert")] if sector == "desert" else 0.0) + (0.1 if "utilization" in aug else 0.0)
-		f.poison_power = TV.desert.power[lv.call("desert")] if sector == "desert" else 0.01
-		f.echo_chance = TV.cave.chance[lv.call("cave")] if sector == "cave" else 0.0
-		f.slow_on_hit = TV.swamp.slow[lv.call("swamp")] if sector == "swamp" else 0.0
+		var xm := X_SECTOR_MULT
+		f.lifesteal = TV.forest.lifesteal[lv.call("forest")] * xm if sector == "forest" else 0.0
+		f.bleed_chance = (minf(1.0, TV.meadow.chance[lv.call("meadow")] * xm) if sector == "meadow" else 0.0) + (0.1 if "utilization" in aug else 0.0)
+		f.poison_chance = (minf(1.0, TV.desert.chance[lv.call("desert")] * xm) if sector == "desert" else 0.0) + (0.1 if "utilization" in aug else 0.0)
+		f.poison_power = TV.desert.power[lv.call("desert")] * xm if sector == "desert" else 0.01
+		f.echo_chance = minf(1.0, TV.cave.chance[lv.call("cave")] * xm) if sector == "cave" else 0.0
+		f.slow_on_hit = minf(0.7, TV.swamp.slow[lv.call("swamp")] * xm) if sector == "swamp" else 0.0
 		f.regen_pct = regen
 		f.dodge = 0.12 if "oneness" in aug else 0.0
 		f.dmg_taken = 0.88 if "gear" in aug else 1.0
@@ -590,21 +608,25 @@ func step(dt: float = TICK) -> void:
 				_basic_attack(f, t)
 				f.cd = 1.0 / current_as(f)
 		else:
-			var best := Vector2i(-1, -1)
-			var bd := dist
-			for c in Hex.neighbors(f.cell):
-				if occupied(c):
-					continue
-				var d2 := Hex.dist(c, t.cell)
-				if d2 < bd:
-					bd = d2
-					best = c
+			var best := _next_step(f, t) if MOVE_MODE == 1 else Vector2i(-1, -1)
+			if MOVE_MODE != 1:
+				var bd := dist
+				for c in Hex.neighbors(f.cell):
+					if occupied(c):
+						continue
+					var d2 := Hex.dist(c, t.cell)
+					if d2 < bd:
+						bd = d2
+						best = c
+			if best.x < 0 and MOVE_MODE == 2:
+				best = _sidestep_or_retarget(f, t)
 			if best.x >= 0:
 				f.from_cell = f.cell
 				f.cell = best
 				f.move_t = 0.0
 			else:
 				f.target = -1
+				idle_time[f.team] += dt
 	var a := false
 	var b := false
 	for f in fighters:
@@ -619,6 +641,55 @@ func step(dt: float = TICK) -> void:
 			var r1 := hp_ratio(1)
 			winner = 0 if r0 > r1 else (1 if r1 > r0 else -1)
 			judged = winner != -1
+
+## 길찾기: 빈칸만 지나 대상을 칠 수 있는 가장 가까운 칸까지의 첫걸음 (없으면 다른 적 중 닿을 수 있는 쪽)
+func _next_step(f: Fighter, t: Fighter) -> Vector2i:
+	var order: Array = [t]
+	for e in enemies_of(f):
+		if e != t:
+			order.append(e)
+	order.sort_custom(func(x, y): return (x == t and y != t) or (x != t and y != t and Hex.dist(f.cell, x.cell) < Hex.dist(f.cell, y.cell)))
+	for tgt in order:
+		var step := _bfs_step(f, tgt)
+		if step.x >= 0:
+			if tgt != t:
+				f.target = tgt.id
+			return step
+	return Vector2i(-1, -1)
+
+func _bfs_step(f: Fighter, t: Fighter) -> Vector2i:
+	var prev := {f.cell: f.cell}
+	var q: Array[Vector2i] = [f.cell]
+	var i := 0
+	while i < q.size():
+		var c: Vector2i = q[i]
+		i += 1
+		if c != f.cell and Hex.dist(c, t.cell) <= f.range:
+			var s := c
+			while prev[s] != f.cell:
+				s = prev[s]
+			return s
+		for n in Hex.neighbors(c):
+			if prev.has(n) or occupied(n):
+				continue
+			prev[n] = c
+			q.append(n)
+	return Vector2i(-1, -1)
+
+## 막혔을 때: 거리가 같은 옆칸으로 비켜서거나, 바로 칠 수 있는 다른 적이 있으면 그쪽으로
+func _sidestep_or_retarget(f: Fighter, t: Fighter) -> Vector2i:
+	for e in enemies_of(f):
+		if e != t and Hex.dist(f.cell, e.cell) <= f.range:
+			f.target = e.id
+			return Vector2i(-1, -1)
+	var dist := Hex.dist(f.cell, t.cell)
+	var opts: Array[Vector2i] = []
+	for c in Hex.neighbors(f.cell):
+		if not occupied(c) and Hex.dist(c, t.cell) == dist and c != f.from_cell:
+			opts.append(c)
+	if not opts.is_empty():
+		return opts[rng.randi_below(opts.size())]
+	return Vector2i(-1, -1)
 
 ## 팀의 남은 체력 비율(시작 체력 합 대비)
 func hp_ratio(team: int) -> float:
