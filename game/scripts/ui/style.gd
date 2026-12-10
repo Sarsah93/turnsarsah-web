@@ -127,6 +127,9 @@ static func _themed(s: StyleBoxFlat, bg: Color, border: Color, radius: int, bw: 
 				s.set_corner_radius_all(radius + 4)
 				return
 			s.set_corner_radius_all(radius + 6)
+			if radius >= 16: # 모서리가 더 둥글어진 만큼 안쪽 좌우 여백도 늘려 긴 글자(영어 등)가 테두리에 붙지 않게
+				s.content_margin_left += 4
+				s.content_margin_right += 4
 			var sh_a := 0.0 if shadow <= 0 else (0.18 if shadow == 1 else 0.3)
 			if light:
 				s.bg_color = bg
@@ -232,6 +235,11 @@ static func chip(text: String, bg: Color, size := 16, fg := Color.WHITE) -> Pane
 	s.content_margin_right = 8
 	s.content_margin_top = 2
 	s.content_margin_bottom = 2
+	if THEME == 2 and bg.a >= 0.5 and bg.get_luminance() <= 0.85:
+		# 젤리 테마의 색 칩은 광택만 있고 윤곽이 없어 배경(초상화 등)에 묻힘 → 같은 계열의 진한 테두리
+		s.border_blend = false
+		s.set_border_width_all(2)
+		s.border_color = bg.darkened(0.38)
 	p.add_theme_stylebox_override("panel", s)
 	var l := label(text, size, fg)
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER # 칩을 키워도 글자·아이콘이 가운데

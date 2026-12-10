@@ -3,9 +3,9 @@ class_name Hud
 extends Control
 
 const SHOP_H := 176.0      # 기본(PC·태블릿) 상점 높이
-const SIDE_W := 268.0
+const SIDE_W := 278.0
 const SHOP_H_COMPACT := 132.0
-const SIDE_W_COMPACT := 228.0
+const SIDE_W_COMPACT := 232.0
 
 ## 폰처럼 화면 높이가 낮은 캔버스(UI 배율을 키운 경우)에서 쓰는 촘촘한 배치
 signal pause_requested
@@ -614,6 +614,7 @@ func _build_traits() -> void:
 		cell.add_theme_stylebox_override("panel", csb)
 		cell.mouse_filter = Control.MOUSE_FILTER_PASS
 		var row := HBoxContainer.new()
+		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 15 if compact else 18)
 		ic.custom_minimum_size = Vector2(30, 27) if compact else Vector2(36, 32)
@@ -621,6 +622,7 @@ func _build_traits() -> void:
 		row.add_child(ic)
 		var nm := Style.label(tr("TRAIT_" + t.id), 15 if compact else 18, Style.INK if on else Style.INK_SOFT)
 		nm.clip_text = true
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		nm.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(nm)
 		var cnt := HBoxContainer.new()
@@ -1318,8 +1320,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		oc.anchor_bottom = 1.0
 		oc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		oc.grow_vertical = Control.GROW_DIRECTION_BEGIN
-		oc.offset_right = -7
-		oc.offset_bottom = -6 * k
+		oc.offset_right = -10
+		oc.offset_bottom = -8 * k
 		oc.offset_left = oc.offset_right - oc.size.x
 		oc.offset_top = oc.offset_bottom - oc.size.y
 	# 역할(탱커·전사…): 초상화 왼쪽 아래
@@ -1349,7 +1351,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	cost.offset_bottom = cost.offset_top + cost.size.y
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
 	nm.clip_text = true
-	nm.position = Vector2(9, 104 * k)
+	nm.position = Vector2(11, 104 * k)
 	nm.size = Vector2(196 * k - cost.size.x - 26, 24 * k)
 	# 긴 이름(예: ウルフライダー)은 말줄임 대신 글자를 조금 줄여 다 보이게
 	var fs0 := 15 if compact else 19
@@ -1364,8 +1366,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	var hits := _synergy_hits(me, id)
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 5)
-	tags.position = Vector2(9, 129 * k)
-	tags.size = Vector2(178 * k - (oc.size.x + 6 if oc else 0.0), 18 * k)
+	tags.position = Vector2(11, 129 * k)
+	tags.size = Vector2(176 * k - (oc.size.x + 10 if oc else 0.0), 18 * k)
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ts := 11 if compact else 13
 	# 무늬(♠ 등)는 왼쪽 위 카드에 이미 있으므로 여기엔 진영만
@@ -1378,12 +1380,12 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var t: String = up[0]
 		var n_next := _trait_count(me, t) + 1
 		var tcol := Color.html(Defs.trait_def(t).color)
-		var sc := Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13)
+		var sc := _sticker(Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13))
 		port.add_child(sc)
 		# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
 		if not _pin_top_right(sc, port, 6 * k, 44 * k):
 			sc.queue_free()
-			sc = Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13)
+			sc = _sticker(Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13))
 			port.add_child(sc)
 			_pin_top_right(sc, port, 6 * k)
 	if not afford:
@@ -1400,6 +1402,18 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	return b
 
 ## 딱지를 부모 칸의 오른쪽 위 안쪽에 맞춰 붙인다. 왼쪽 여백(min_left)보다 넓으면 false.
+## 상점 카드의 시너지 딱지: 흰 테두리 + 작은 그림자로 '붙인 스티커'처럼 (초상화 배경에 묻히지 않게)
+static func _sticker(c: PanelContainer) -> PanelContainer:
+	var sb := (c.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+	sb.border_blend = false
+	sb.set_border_width_all(2)
+	sb.border_color = Color.WHITE
+	sb.shadow_color = Color(0.2, 0.1, 0.3, 0.35)
+	sb.shadow_size = 2
+	sb.shadow_offset = Vector2(0, 1)
+	c.add_theme_stylebox_override("panel", sb)
+	return c
+
 func _pin_top_right(chip: Control, parent: Control, top: float, min_left := 0.0) -> bool:
 	chip.reset_size()
 	var x := parent.size.x - chip.size.x - 5.0
