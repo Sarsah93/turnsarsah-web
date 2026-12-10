@@ -229,6 +229,10 @@ static func apply(id: String, main: Node) -> void:
 			vp.push_input(mk.call(p2, false), true)
 			await main.get_tree().create_timer(0.2).timeout
 			print("[t58] after outside tap: pin='%s' focus='%s'" % [hud._tr_pin, main.world.trait_focus])
+		"59": # 족보 패널 탭 고정: 족보 참여 유닛에 색 기둥 + 전체 설명
+			base_state(3, 2)
+			await main.get_tree().create_timer(0.3).timeout
+			main.hud._set_trait_pin(main.hud.HAND_FOCUS)
 		"55": # 순위표 창: 내가 중간 순위(5위)일 때 위아래 반 줄이 흐리게
 			base_state(3, 2)
 			Game.me().hp = 50

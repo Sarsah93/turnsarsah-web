@@ -1225,14 +1225,33 @@ func focus_trait(id: String) -> void:
 	trait_focus = id
 	_apply_trait_focus()
 
+func _apply_hand_focus(board: Array) -> void:
+	if Game.combat == null:
+		var hand: Dictionary = Game.my_hand()
+		var col := Color.html(Defs.HAND_BONUS[hand.type].color)
+		var scoring: Array = hand.get("scoring", [])
+		var on_board := {}
+		for b in board:
+			on_board[b.unit.uid] = true
+		for uid in views:
+			views[uid].set_pillar(col if on_board.has(uid) and uid in scoring else null)
+	else:
+		var hc := Color.html(Defs.HAND_BONUS[Game.combat.hands[Game.my_team].type].color)
+		for fid in fviews:
+			var f: Combat.Fighter = Game.combat.by_id(fid)
+			fviews[fid].set_pillar(hc if f != null and f.alive and f.team == Game.my_team and f.scoring else null)
+
 func _apply_trait_focus() -> void:
 	var col = null
+	var me := Game.me() if not Game.players.is_empty() else {}
+	var board: Array = me.get("board", [])
+	if trait_focus == "@hand": # 족보 패널: 족보에 참여한(점수 낸) 유닛만, 족보 색으로
+		_apply_hand_focus(board)
+		return
 	if trait_focus in Defs.SUITS:
 		col = Defs.SUIT_COLOR[trait_focus]
 	elif trait_focus != "":
 		col = Color.html(Defs.trait_def(trait_focus).color)
-	var me := Game.me() if not Game.players.is_empty() else {}
-	var board: Array = me.get("board", [])
 	var js := Synergy.joker_suit(board)
 	var hit := func(def_id: String) -> bool:
 		if col == null:

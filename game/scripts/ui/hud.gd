@@ -51,6 +51,7 @@ var _tr_list: VBoxContainer
 var _tr_scroll := 0.0
 var _tr_row_h := 30.0
 var _tr_drag := 0.0            # 이번 누름에서 끈 거리(짧으면 '탭'으로 본다)
+const HAND_FOCUS := "@hand"    # 시너지 고정·색 기둥에서 '족보 참여 유닛'을 뜻하는 id
 var _tip_is_pin := false       # 지금 설명창이 '고정' 모양(따라다니지 않음)인가
 var _tr_pin := ""              # 탭해서 고정한 시너지(설명창 + 색 기둥 유지). 모바일은 호버가 없어서
 var _lb_clip: Control          # 순위표 창(잘라 보이기)
@@ -101,6 +102,7 @@ func _build_static() -> void:
 	add_child(left_col)
 	hand_panel = Style.panel()
 	left_col.add_child(hand_panel)
+	_hook_trait_hover(hand_panel, HAND_FOCUS, 0) # 족보 패널: 올리거나 탭하면 족보에 참여한 유닛에 색 기둥
 	traits_panel = Style.panel()
 	left_col.add_child(traits_panel)
 	dmg_panel = Style.panel()
@@ -328,7 +330,7 @@ func _process(dt: float) -> void:
 			world.focus_trait(_tr_pin)
 	elif world and world.trait_focus != "":
 		var hov := get_viewport().gui_get_hovered_control()
-		if hov == null or not traits_panel.is_ancestor_of(hov):
+		if hov == null or not (traits_panel.is_ancestor_of(hov) or hov == hand_panel or hand_panel.is_ancestor_of(hov)):
 			world.focus_trait("")
 	if timer_bar and is_instance_valid(timer_bar):
 		var total := 30.0 if Game.stage == 1 else 40.0
@@ -577,7 +579,7 @@ func _build_traits() -> void:
 		var na := _trait_need(a)
 		var nb := _trait_need(b)
 		return na < nb or (na == nb and a.count > b.count))
-	if _tr_pin != "" and not (_tr_pin in Defs.SUITS) and secs.all(func(t): return t.id != _tr_pin):
+	if _tr_pin != "" and _tr_pin != HAND_FOCUS and not (_tr_pin in Defs.SUITS) and secs.all(func(t): return t.id != _tr_pin):
 		_set_trait_pin("") # 고정했던 세력이 보드에서 사라짐
 	if secs.is_empty():
 		var e := Style.label(tr("LBL_NO_TRAITS"), 14 if compact else 16, Style.INK_SOFT)
@@ -812,6 +814,23 @@ func _restore_trait_pin() -> void:
 func _show_trait_tip(id: String, level: int, brief := false) -> void:
 	clear(tooltip)
 	var v := VBoxContainer.new()
+	if id == HAND_FOCUS:
+		var hand: Dictionary = Game.combat.hands[Game.my_team] if Game.combat != null else Game.my_hand()
+		var empty: bool = hand.get("cards", []).is_empty()
+		v.add_child(Style.label("%s · %s" % [tr("LBL_HAND"), tr("HAND_" + hand.type) if not empty else "—"], 17 if compact else 20, Color.html(Defs.HAND_BONUS[hand.type].color).darkened(0.15)))
+		var hl := Style.label(tr("HAND_" + hand.type + "_DESC") if not empty else tr("LBL_HAND_EMPTY"), 14 if compact else 16, Style.INK)
+		hl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		hl.custom_minimum_size.x = 260 if compact else 300
+		v.add_child(hl)
+		if not empty and not brief:
+			var tl := Style.label(tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0), 14 if compact else 16, Style.INK_SOFT)
+			tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+			tl.custom_minimum_size.x = 260 if compact else 300
+			v.add_child(tl)
+		tooltip.add_child(v)
+		tooltip.reset_size()
+		tooltip.visible = true
+		return
 	var td: Dictionary = Defs.trait_def(id)
 	v.add_child(Style.label("%s %s" % [td.icon, tr("TRAIT_" + id)], 17 if compact else 20, Color.html(td.color)))
 	if not brief:
@@ -871,16 +890,23 @@ func hand_box(hand: Dictionary, heading: String) -> VBoxContainer:
 		bc.tooltip_text = tr("AUG_pattern_jam_DESC")
 		bc.mouse_filter = Control.MOUSE_FILTER_PASS
 		v.add_child(bc)
-	var d := Style.label(tr("HAND_" + hand.type + "_DESC") if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 13 if compact else 15, Style.INK_SOFT)
+	# 패널엔 효과만(“참여 5유닛:” 같은 머리말 빼기) — 어느 유닛이 받는지는 패널을 올리거나 탭하면 보드에 기둥으로
+	var d := Style.label(_hand_effect(tr("HAND_" + hand.type + "_DESC")) if not cards.is_empty() else tr("LBL_HAND_EMPTY"), 13 if compact else 15, Style.INK_SOFT)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	d.custom_minimum_size.x = side_w - 30
 	v.add_child(d)
-	if not cards.is_empty(): # 나머지 유닛 몫·전체 설명은 마우스를 올렸을 때 (패널은 2줄까지)
-		d.tooltip_text = d.text + "\n" + tr("LBL_HAND_TEAM") % roundi(Defs.HAND_TEAM_SHARE * 100.0)
-		d.mouse_filter = Control.MOUSE_FILTER_PASS
+	if not cards.is_empty(): # 전체 설명·나머지 유닛 몫은 패널을 올리거나 탭했을 때 설명창으로 (패널은 2줄까지)
 		d.max_lines_visible = 2
 		d.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	return v
+
+## "참여 5유닛: 체력 +50%…" → "체력 +50%…" (첫 ':' / '：' 앞 머리말 제거)
+static func _hand_effect(desc: String) -> String:
+	for sep in [": ", "：", ":"]:
+		var i := desc.find(sep)
+		if i >= 0 and i < 24:
+			return desc.substr(i + sep.length()).strip_edges()
+	return desc
 
 func _build_hand() -> void:
 	clear(hand_panel)
@@ -1080,13 +1106,17 @@ static func _glow_ring(parent: Control, cols: Array, radius: int, w: int) -> voi
 ## 특성 표시 조각: 시너지가 맞으면 특성색 바탕의 흰 글씨, 아니면 옅은 글씨
 static func _tag_piece(text: String, col: Color, hit: bool, size: int) -> PanelContainer:
 	var p := PanelContainer.new()
-	var sb := Style.box(col if hit else Color(0, 0, 0, 0), Color(0, 0, 0, 0), 6, 0, 0)
-	sb.content_margin_left = 4 if hit else 1
-	sb.content_margin_right = 4 if hit else 1
+	var sb := Style.box(col if hit else col.lerp(Color.WHITE, 0.84), Color(0, 0, 0, 0), 6, 0, 0)
+	if not hit: # 연한 칩: 같은 모양, 세력색 얇은 테두리
+		sb.border_blend = false
+		sb.set_border_width_all(1)
+		sb.border_color = col.lerp(Color.WHITE, 0.35)
+	sb.content_margin_left = 4
+	sb.content_margin_right = 4
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 0
 	p.add_theme_stylebox_override("panel", sb)
-	p.add_child(Style.label(text, size, Color.WHITE if hit else col))
+	p.add_child(Style.label(text, size, Color.WHITE if hit else col.darkened(0.25)))
 	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	return p
 
@@ -1291,14 +1321,24 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	ps.corner_radius_bottom_left = 0
 	ps.corner_radius_bottom_right = 0
 	port.add_theme_stylebox_override("panel", ps)
-	port.position = Vector2(4, 4)
-	port.size = Vector2(188 * k, 100 * k - (2 if compact else 0))
+	# 아래 글자 칸(이름 + 진영·보유 한 줄)은 카드 바닥에 붙이고, 초상화가 남는 높이를 다 쓴다
+	# (상점이 카드를 위아래로 늘려도 이름·진영 사이나 아래에 빈 띠가 생기지 않게)
+	var bot := (61.0 if compact else 53.0) * k # 작은 화면은 글자가 비율보다 커서 아래 칸을 넉넉히
+	port.set_anchors_preset(Control.PRESET_FULL_RECT)
+	port.offset_left = 4
+	port.offset_top = 4
+	port.offset_right = -4
+	port.offset_bottom = -bot
 	port.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(port)
 	var th := thumb(id, int(112 * k), Game.me().get("skins", {}).get(id, "")) # 사면 입을 스킨으로 보여 줌
-	th.position = Vector2(40, -8) * k
-	th.size = Vector2(112, 112) * k
 	port.add_child(th)
+	th.anchor_top = 1.0
+	th.anchor_bottom = 1.0
+	th.offset_left = 40 * k
+	th.offset_right = th.offset_left + 112 * k
+	th.offset_bottom = 4 * k
+	th.offset_top = th.offset_bottom - 112 * k
 	var mc := mini_card(d.rank, d.suit, true)
 	mc.position = Vector2(5, 5)
 	if compact:
@@ -1307,13 +1347,22 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	var ones := _owned(me, id)
 	var owned := _owned_star(me, id)
 	var oc: Control = null
+	var osz_w := 0.0
 	if owned > 0:
 		var will_merge := ones >= Defs.MERGE_COPIES - 1 # 하나 더 사면 바로 별이 오른다
 		# 보유 딱지: 카드 오른쪽 아래(코스트 밑) → 오른쪽 위 시너지 딱지와 겹치지 않음
-		oc = Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED_STAR") % owned, Style.GOLD if will_merge else Style.INK, 11 if compact else 13)
+		oc = Style.chip(tr("LBL_MERGE") if will_merge else tr("LBL_OWNED_STAR") % owned, Style.GOLD if will_merge else Style.INK, 10 if compact else 12)
+		var osb := (oc.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
+		osb.content_margin_top = 0 # 진영 줄 높이에 맞춰 납작하게(위 이름 줄을 침범하지 않게)
+		osb.content_margin_bottom = 0
+		osb.content_margin_left = 6
+		osb.content_margin_right = 6
+		oc.add_theme_stylebox_override("panel", osb)
 		oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(oc)
 		oc.reset_size()
+		var osz := oc.size
+		osz_w = osz.x
 		oc.anchor_left = 1.0
 		oc.anchor_right = 1.0
 		oc.anchor_top = 1.0
@@ -1321,38 +1370,46 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		oc.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 		oc.grow_vertical = Control.GROW_DIRECTION_BEGIN
 		oc.offset_right = -10
-		oc.offset_bottom = -8 * k
-		oc.offset_left = oc.offset_right - oc.size.x
-		oc.offset_top = oc.offset_bottom - oc.size.y
+		oc.offset_bottom = -7 * k
+		oc.offset_left = oc.offset_right - osz.x
+		oc.offset_top = oc.offset_bottom - osz.y
 	# 역할(탱커·전사…): 초상화 왼쪽 아래
 	var rc := Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Color(Style.INK, 0.72), 10 if compact else 12)
 	rc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port.add_child(rc)
 	rc.reset_size()
+	var rsz := rc.size
 	# 진영색 칸 안쪽 아래에 고정(글꼴이 늦게 잡혀 키가 커져도 위로 자라서 흰 띠를 넘지 않게)
 	rc.anchor_top = 1.0
 	rc.anchor_bottom = 1.0
 	rc.grow_vertical = Control.GROW_DIRECTION_BEGIN
 	rc.offset_left = 4 * k
-	rc.offset_right = rc.offset_left + rc.size.x
+	rc.offset_right = rc.offset_left + rsz.x
 	rc.offset_bottom = -5 * k
-	rc.offset_top = rc.offset_bottom - rc.size.y
+	rc.offset_top = rc.offset_bottom - rsz.y
 	# 코스트: 초상화 오른쪽 아래 모서리에 걸쳐 붙임 → 아래 이름·특성 줄은 카드 폭을 온전히 쓴다
 	var cost := Style.chip("🪙%d" % d.cost, cc, 13 if compact else 16)
 	b.add_child(cost)
 	cost.reset_size()
+	var csz := cost.size # 앵커를 바꾸면 size 가 다시 계산되므로 먼저 잡아 둔다
 	# 오른쪽 끝에 고정하고 왼쪽으로 자라게 (글꼴이 늦게 잡혀 폭이 바뀌어도 카드 밖으로 안 나감)
 	cost.anchor_left = 1.0
 	cost.anchor_right = 1.0
+	cost.anchor_top = 1.0
+	cost.anchor_bottom = 1.0
 	cost.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	cost.offset_right = -8
-	cost.offset_left = -8 - cost.size.x
-	cost.offset_top = 100 * k - cost.size.y * 0.62
-	cost.offset_bottom = cost.offset_top + cost.size.y
+	cost.offset_left = -8 - csz.x
+	cost.offset_top = -bot - csz.y * 0.62
+	cost.offset_bottom = cost.offset_top + csz.y
 	var nm := Style.label(Defs.unit_name(id), 15 if compact else 19, Style.INK)
 	nm.clip_text = true
-	nm.position = Vector2(11, 104 * k)
-	nm.size = Vector2(196 * k - cost.size.x - 26, 24 * k)
+	nm.anchor_top = 1.0
+	nm.anchor_bottom = 1.0
+	nm.offset_left = 11
+	nm.offset_right = 11 + 196 * k - cost.size.x - 26
+	nm.offset_top = -bot
+	nm.offset_bottom = -bot + (30.0 if compact else 24.0) * k
 	# 긴 이름(예: ウルフライダー)은 말줄임 대신 글자를 조금 줄여 다 보이게
 	var fs0 := 15 if compact else 19
 	var fnt := Style.font()
@@ -1366,12 +1423,22 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	var hits := _synergy_hits(me, id)
 	var tags := HBoxContainer.new()
 	tags.add_theme_constant_override("separation", 5)
-	tags.position = Vector2(11, 129 * k)
-	tags.size = Vector2(176 * k - (oc.size.x + 10 if oc else 0.0), 18 * k)
+	# 진영 줄: 이름과 살짝 띄워(CJK 글꼴은 줄 상자가 커서 붙어 보임) 카드 바닥 쪽, 보유 딱지와 같은 줄
+	tags.anchor_top = 1.0
+	tags.anchor_bottom = 1.0
+	tags.offset_left = 11
+	tags.offset_right = 11 + 176 * k - (osz_w + 10 if oc else 0.0)
+	tags.offset_top = -bot + (34.0 if compact else 28.0) * k
+	tags.offset_bottom = tags.offset_top + 18 * k
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var ts := 11 if compact else 13
 	# 무늬(♠ 등)는 왼쪽 위 카드에 이미 있으므로 여기엔 진영만
-	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(Defs.trait_def(d.sector).color) if d.sector in hits else Style.INK_SOFT, d.sector in hits, ts))
+	# 모든 카드에서 같은 칩 모양: 사면 그 세력 수가 오르면 진한 칩, 아니면(이미 보유 등) 같은 색의 연한 칩
+	# 칸이 모자라면(보유 딱지 옆·긴 이름) 글자를 조금 줄여 다 보이게
+	var tag_room := 176 * k - (osz_w + 10 if oc else 0.0) - 10.0
+	while ts > 9 and fnt.get_string_size(tr("SECTOR_" + d.sector), HORIZONTAL_ALIGNMENT_LEFT, -1, ts).x > tag_room:
+		ts -= 1
+	tags.add_child(_tag_piece(tr("SECTOR_" + d.sector), Color.html(Defs.trait_def(d.sector).color), d.sector in hits, ts))
 	tags.clip_contents = true
 	b.add_child(tags)
 	# 바로 켜지는 시너지: 오른쪽 위에 '특성 이름 + 단계 수' (예: 아이언 4)
@@ -1383,11 +1450,11 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var sc := _sticker(Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13))
 		port.add_child(sc)
 		# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
-		if not _pin_top_right(sc, port, 6 * k, 44 * k):
+		if not _pin_top_right(sc, 188 * k, 6 * k, 44 * k):
 			sc.queue_free()
 			sc = _sticker(Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13))
 			port.add_child(sc)
-			_pin_top_right(sc, port, 6 * k)
+			_pin_top_right(sc, 188 * k, 6 * k)
 	if not afford:
 		b.modulate = Color(1, 1, 1, 0.55)
 	var glow := _pick_glow(me, id)
@@ -1414,10 +1481,18 @@ static func _sticker(c: PanelContainer) -> PanelContainer:
 	c.add_theme_stylebox_override("panel", sb)
 	return c
 
-func _pin_top_right(chip: Control, parent: Control, top: float, min_left := 0.0) -> bool:
+func _pin_top_right(chip: Control, parent_w: float, top: float, min_left := 0.0) -> bool:
 	chip.reset_size()
-	var x := parent.size.x - chip.size.x - 5.0
-	chip.position = Vector2(maxf(x, 2.0), top)
+	var csz := chip.size
+	var x := parent_w - csz.x - 5.0
+	# 오른쪽 끝에 고정(부모 폭이 늦게 정해져도 따라감)
+	chip.anchor_left = 1.0
+	chip.anchor_right = 1.0
+	chip.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	chip.offset_right = -5.0
+	chip.offset_left = -5.0 - minf(csz.x, parent_w - 7.0)
+	chip.offset_top = top
+	chip.offset_bottom = top + csz.y
 	return x >= min_left
 
 func _build_inventory() -> void:
@@ -1800,7 +1875,10 @@ func _update_sell_hint() -> void:
 func _input(e: InputEvent) -> void:
 	if _tr_pin == "" or not (e is InputEventMouseButton) or not e.pressed or e.button_index != MOUSE_BUTTON_LEFT:
 		return
-	if traits_panel == null or not traits_panel.visible or not traits_panel.get_global_rect().has_point(traits_panel.get_global_mouse_position()):
+	var mp := get_global_mouse_position()
+	var inside := (traits_panel != null and traits_panel.visible and traits_panel.get_global_rect().has_point(mp)) \
+		or (hand_panel != null and hand_panel.visible and hand_panel.get_global_rect().has_point(mp))
+	if not inside:
 		_set_trait_pin("")
 
 func _unhandled_key_input(e: InputEvent) -> void:
