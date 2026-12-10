@@ -179,7 +179,7 @@ func set_season2(on: bool) -> void:
 	rebuild_units()
 
 # ───────────────────────── 시즌 3: 용암 지대 Cinder Forge ─────────────────────────
-# season3 가 켜져야 게임에 나온다(웹: ?s3=1, 개발: --s3=1). 개발 빌드에서도 기본은 꺼짐. 기획: tactics/docs/lore/12_cinder_forge.md
+# season3 가 켜져야 게임에 나온다(웹: ?s3=1, 개발: --s3=1). 개발 빌드("dev")에서는 늘 켜짐(--s3=0 으로 끔). 기획: tactics/docs/lore/12_cinder_forge.md
 # 진영 시너지 '단조': 용암 유닛이 처음 체력 절반 아래가 되면 4초 동안 방어력·마법 저항·공격 속도 +20/35/60%
 const RAW_LAVA := [
 	["ember_newt", "lava", "C", 3, "fighter", {"kind": "strike", "power": 1.8, "status": "burn", "duration": 3.0},
@@ -201,7 +201,7 @@ const RAW_LAVA := [
 ]
 const LAVA_TRAIT := {"id": "lava", "kind": "sector", "color": "#ff6a3a", "icon": "🔥"}
 var season3 := false
-## 시즌 3을 모두에게 열지. 개발 빌드에서도 기본은 닫힘 (--s3=1 / ?s3=1 로 켬)
+## 시즌 3을 모두에게 열지. 열 때 true 로 (개발 빌드 "dev" 에서는 늘 켜짐, --s3=0 으로 끌 수 있음)
 const SEASON3_OPEN := false
 
 ## 시즌 3 켜고 끄기 (유닛 표 + 특성 목록에 용암 지대를 넣고 뺀다)

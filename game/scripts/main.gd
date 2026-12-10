@@ -20,11 +20,11 @@ func _ready() -> void:
 		Defs.set_season2(s2 != "0")
 	elif Defs.SEASON2_OPEN or BuildInfo.BUILD == "dev":
 		Defs.set_season2(true)
-	# 시즌 3(용암 지대): 개발 빌드에서도 기본은 꺼짐. 켜기는 --s3=1 / ?s3=1
+	# 시즌 3(용암 지대): 공개 전에는 개발 빌드에서만 켜짐. 배포판 미리보기는 ?s3=1, 개발에서 끄기는 --s3=0
 	var s3 := _arg("s3") if _arg("s3") != "" else _web_query("s3")
 	if s3 != "":
 		Defs.set_season3(s3 != "0")
-	elif Defs.SEASON3_OPEN:
+	elif Defs.SEASON3_OPEN or BuildInfo.BUILD == "dev":
 		Defs.set_season3(true)
 	if _arg("simhash") != "" or _web_query("simhash") != "": # 결정성 검사 (dev)
 		print("SIMHASH ", load("res://scripts/dev/simhash.gd").run())
