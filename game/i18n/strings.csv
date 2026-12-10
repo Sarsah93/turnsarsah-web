@@ -561,6 +561,7 @@ TIP_JOKER_CANCEL,Purple-ringed units can be copied. Changed your mind? Press the
 LBL_LOCK_TIP,Keep these 5 shop cards for the next round instead of a fresh roll. Unlocks by itself after one round. Reroll still works.,다음 라운드에도 지금 상점 카드 5장을 그대로 남겨요(새로 뽑지 않음). 한 라운드 지나면 저절로 풀려요. 새로고침은 그대로 쓸 수 있어요.,次のラウンドも今のショップのカード5枚をそのまま残します(引き直さない)。1ラウンドたつと自動で解除。リロールはいつでも使えます。,下一回合保留现在的5张商店卡牌(不重新抽取)。经过一回合后自动解锁。刷新随时可用。,下一回合保留現在的5張商店卡牌(不重新抽取)。經過一回合後自動解鎖。刷新隨時可用。
 SECTOR_legend,Legends,전설,伝説,传说,傳說
 TRAIT_legend,Legend,전설,伝説,传说,傳說
+TRAIT_joker,Joker,조커,ジョーカー,小丑,小丑
 FX_REUNION,Have we met?,어디서 봤더라?,どこかで会ったっけ?,是不是在哪见过?,是不是在哪見過?
 FX_REBIRTH,From the top!,처음부터 다시!,最初からもう一回!,从头再来!,從頭再來!
 UNIT_irry,Irry,이레,イレ,伊蕾,伊蕾

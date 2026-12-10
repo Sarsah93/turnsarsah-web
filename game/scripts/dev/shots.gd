@@ -368,13 +368,23 @@ static func apply(id: String, main: Node) -> void:
 			else:
 				main.codex._sel = "irry"
 				main.codex.open("unit")
-		"67", "68": # 시즌 2 전투: 이레 + 전설 넷 (67 시작 직후 '어디서 봤더라?' / 68 스킬이 오가는 중)
+		"67", "68", "70": # 시즌 2 전투: 이레 + 전설 넷 (67 시작 직후 '어디서 봤더라?' / 68 스킬이 오가는 중 / 70 처음부터 실시간 — 녹화용)
 			Defs.set_season2(true)
 			base_state(4, 2)
 			var me := Game.me()
 			me.board = [P(U("moa", 2), 2, 0), P(U("hana", 2), 4, 0), P(U("shushu", 2), 3, 1), P(U("mirage", 2), 2, 3), P(U("irry", 2), 4, 3), P(U("troll"), 1, 0), P(U("sphinx"), 5, 3)]
+			if id == "70": # 녹화용: 상대 하나만 남기고 단단한 팀을 세워 스킬이 여러 번 오가게
+				for q in Game.players:
+					if not q.human:
+						q.alive = q.idx == 1
+				Game.players[1].board = [P(U("troll", 2), 2, 0), P(U("kroxigor", 2), 3, 0), P(U("orc_warrior", 2), 4, 0), P(U("basilisk", 2), 5, 0),
+					P(U("hydra"), 2, 3), P(U("sand_golem", 2), 3, 3), P(U("needle_lizard", 2), 4, 3)]
+				Game.players[1].bench = []
+				Game.players[1].gold = 0
 			Game.start_combat()
-			var n := 8 if id == "67" else 150
+			var n := 8 if id == "67" else (0 if id == "70" else 150)
+			if id == "70":
+				Game.freeze = false
 			for i in n:
 				Game.combat.step()
 			if id == "68":
