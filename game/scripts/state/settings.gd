@@ -86,7 +86,11 @@ func apply() -> void:
 	var vp := get_viewport()
 	if vp:
 		var low: bool = get_v("low_end")
-		vp.msaa_3d = Viewport.MSAA_DISABLED if low else Viewport.MSAA_2X
+		# 웹 터치 화면(휴대폰·태블릿): 화면 배율이 높아 계단이 잘 안 보이고 GPU 메모리가 빠듯하다(iOS 는 넘치면 WebGL 을 잃는다)
+		# → 안티에일리어싱 끄고 해 그림자 지도를 4096 → 2048 로
+		var touch := touch_web()
+		vp.msaa_3d = Viewport.MSAA_DISABLED if low or touch else Viewport.MSAA_2X
+		RenderingServer.directional_shadow_atlas_set_size(2048 if touch else 4096, true)
 		vp.scaling_3d_scale = 0.75 if low else 1.0
 		vp.positional_shadow_atlas_size = 0 if low else 2048
 	picture_changed.emit()
@@ -119,6 +123,13 @@ func vibrate(ms: int) -> void:
 
 func fx_full() -> bool:
 	return not bool(get_v("fx_reduced"))
+
+## 웹에서 손가락으로 쓰는 화면인지 (한 번만 묻는다)
+var _touch_web = null
+func touch_web() -> bool:
+	if _touch_web == null:
+		_touch_web = OS.has_feature("web") and bool(JavaScriptBridge.eval("!!(window.matchMedia && matchMedia('(pointer: coarse)').matches)", true))
+	return _touch_web
 
 func low_end() -> bool:
 	return bool(get_v("low_end"))

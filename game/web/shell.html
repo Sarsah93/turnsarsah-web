@@ -165,6 +165,19 @@ $GODOT_HEAD_INCLUDE
 	}).catch(function () {});
 }());
 </script>
+<script>
+// 휴대폰 화면 배율 상한: 아이폰은 배율이 3이라 게임이 화면 픽셀의 9배를 그린다.
+// 그만큼 GPU 메모리를 써서 iOS 가 탭을 강제로 새로고침하거나 WebGL 을 잃는다. 터치 화면에서는 2배까지만 그린다.
+// 시험용: ?dpr=3 처럼 주면 그 값을 상한으로 쓴다.
+(function () {
+	const real = window.devicePixelRatio || 1;
+	const q = parseFloat(new URLSearchParams(location.search).get('dpr'));
+	const coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+	const cap = q > 0 ? q : (coarse ? 2 : 0);
+	if (!cap || real <= cap) return;
+	try { Object.defineProperty(window, 'devicePixelRatio', { get: () => Math.min(cap, real), configurable: true }); } catch (e) {}
+}());
+</script>
 <script src="$GODOT_URL?v=__GAPDAY_BUILD__"></script>
 <script>
 const GODOT_CONFIG = $GODOT_CONFIG;
