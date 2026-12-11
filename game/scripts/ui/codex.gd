@@ -1111,9 +1111,10 @@ func _bosses(body: HBoxContainer) -> void:
 	var beaten: Dictionary = Records.stat("bosses_beaten", {})
 	var hh := HBoxContainer.new()
 	hh.add_child(_wrap(tr("CODEX_BOSS_HINT"), 14 if c else 16, Style.INK_SOFT))
-	hh.add_child(_count_chip(beaten.size(), Defs.BOSSES.size()))
+	var bosses: Array = Defs.BOSSES + (Story.STORY_BOSSES if Defs.season3 else [])
+	hh.add_child(_count_chip(bosses.filter(func(b): return beaten.has(b.sector)).size(), bosses.size()))
 	v.add_child(hh)
-	for b in Defs.BOSSES:
+	for b in bosses:
 		var seen := Records.seen("boss", b.unit)
 		var won: bool = beaten.has(b.sector)
 		var p := _card(Color("#f8f2fb"), Style.GOLD if won else Color(0, 0, 0, 0))

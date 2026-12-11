@@ -50,8 +50,11 @@ func _count(msg: Variant) -> void:
 
 # ── 서버 → 봇 ──
 @rpc("authority", "call_remote", "reliable")
-func s_welcome(_info: Dictionary) -> void:
+func s_welcome(info: Dictionary) -> void:
 	stats.welcomed += 1
+	if info.has("s2"): # 서버가 시즌 유닛을 보내면 봇도 알아야 한다
+		Defs.set_season2(bool(info.s2))
+		Defs.set_season3(bool(info.get("s3", false)))
 	c_quick.rpc_id(1, variant)
 
 @rpc("authority", "call_remote", "reliable")

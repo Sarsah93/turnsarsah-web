@@ -449,6 +449,20 @@ func _ready() -> void:
 	eq("args nested refused", Net._args_ok([[1, 2]]), false)
 	eq("args long string refused", Net._args_ok(["x".repeat(100)]), false)
 	eq("args object refused", Net._args_ok([Node]), false)
+	# 온라인: 서버의 시즌 설정을 따르고, 나가면 원래대로 (서버가 보내는 유닛을 클라이언트가 알아야 한다)
+	var s2_was := Defs.season2
+	var s3_was := Defs.season3
+	Defs.set_season2(true)
+	Defs.set_season3(true)
+	Net._adopt_seasons({"s2": false, "s3": false})
+	eq("online adopts server seasons", [Defs.season2, Defs.season3, Defs.unit_map.has("forge_master")], [false, false, false])
+	Net._adopt_seasons({"s2": true, "s3": false}) # 다시 받아도 원래 값은 처음 것 그대로
+	Net._restore_seasons()
+	eq("leaving online restores seasons", [Defs.season2, Defs.season3, Defs.unit_map.has("forge_master")], [true, true, true])
+	Net._adopt_seasons({"proto": 1}) # 예전 서버(시즌 정보 없음): 그대로 둔다
+	eq("old server keeps local seasons", [Defs.season2, Defs.season3], [true, true])
+	Defs.set_season2(s2_was)
+	Defs.set_season3(s3_was)
 	# ── 저장 파일: 서명·백업·복구 ──
 	SaveFile.use_path("user://test_save.cfg")
 	for f in ["test_save.cfg", "test_save.cfg.bak", "test_save.cfg.tmp"]:

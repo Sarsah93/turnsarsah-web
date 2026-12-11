@@ -137,6 +137,7 @@ func disconnect_client() -> void:
 		multiplayer.multiplayer_peer = null
 	role = ""
 	lobby = {}
+	_restore_seasons()
 	_set_status("offline")
 
 func _on_connected() -> void:
@@ -157,6 +158,7 @@ func _on_server_gone() -> void:
 	_set_status("error", "NET_ERR_LOST")
 	if Game.is_online() and Game.screen == "game":
 		Game.net_leave()
+	_restore_seasons()
 
 func _set_status(s: String, err := "") -> void:
 	status = s
@@ -199,8 +201,27 @@ func emote(e: String) -> void:
 
 # ── 서버 → 클라이언트 ──
 @rpc("authority", "call_remote", "reliable")
-func s_welcome(_info: Dictionary) -> void:
+func s_welcome(info: Dictionary) -> void:
+	_adopt_seasons(info)
 	_set_status("online")
+
+## 온라인 동안은 서버의 시즌 설정을 따른다 (서버가 보내는 유닛을 클라이언트도 알아야 한다). 나가면 원래대로
+var _local_seasons = null # [season2, season3] 온라인에 들어오기 전 값
+
+func _adopt_seasons(info: Dictionary) -> void:
+	if not info.has("s2"):
+		return
+	if _local_seasons == null:
+		_local_seasons = [Defs.season2, Defs.season3]
+	Defs.set_season2(bool(info.s2))
+	Defs.set_season3(bool(info.get("s3", false)))
+
+func _restore_seasons() -> void:
+	if _local_seasons == null:
+		return
+	Defs.set_season2(_local_seasons[0])
+	Defs.set_season3(_local_seasons[1])
+	_local_seasons = null
 
 @rpc("authority", "call_remote", "reliable")
 func s_error(key: String) -> void:
@@ -364,7 +385,7 @@ func c_hello(proto: int, name: String, skins: Dictionary) -> void:
 	_joined.erase(id)
 	peer_info[id] = {"name": n, "skins": sk, "ok": true}
 	print("[server] hello ", id, " name=", n, " skins=", sk.size())
-	s_welcome.rpc_id(id, {"proto": PROTO, "rooms": rooms.size()})
+	s_welcome.rpc_id(id, {"proto": PROTO, "rooms": rooms.size(), "s2": Defs.season2, "s3": Defs.season3})
 
 @rpc("any_peer", "call_remote", "reliable")
 func c_quick(v: String) -> void:

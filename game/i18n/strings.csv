@@ -454,7 +454,7 @@ CODEX_TRAIT_LOCKED,Activate this trait once to read its details.,한 번 발동�
 CODEX_ITEM_LOCKED,Get this item once to read it.,한 번 얻으면 공개돼요.,一度手に入れると公開されます。,获得一次后公开。,獲得一次後公開。
 CODEX_AUG_LOCKED,Pick this augment once to read it.,한 번 고르면 공개돼요.,一度選ぶと公開されます。,选择一次后公开。,選擇一次後公開。
 CODEX_AUGMENTS,Augments,증강,強化,强化,強化
-CODEX_BOSS_HINT,The five rulers of the lands. Beat them to mark them off.,다섯 땅의 주인들. 쓰러뜨리면 표시가 남아요.,五つの地の主たち。倒すと印が付きます。,五片土地的主人。击败后会留下标记。,五片土地的主人。擊敗後會留下標記。
+CODEX_BOSS_HINT,The rulers of each land. Beat them to mark them off.,땅마다 있는 주인들. 쓰러뜨리면 표시가 남아요.,それぞれの地の主たち。倒すと印が付きます。,每片土地的主人。击败后会留下标记。,每片土地的主人。擊敗後會留下標記。
 CODEX_BEATEN,Beaten,격파,撃破,已击败,已擊敗
 CODEX_STATS,Stats,통계,統計,统计,統計
 CODEX_ACHIEVEMENTS,Achievements,업적,実績,成就,成就
