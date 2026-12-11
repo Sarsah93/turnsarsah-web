@@ -1,0 +1,12 @@
+# Godot rewrites these files with LF line endings. Keeping them LF on every
+# platform stops Windows clones (core.autocrlf=true) from showing them as
+# modified after an import.
+*.gd       text eol=lf
+*.tscn     text eol=lf
+*.tres     text eol=lf
+*.import   text eol=lf
+*.godot    text eol=lf
+*.cfg      text eol=lf
+*.uid      text eol=lf
+*.gdshader text eol=lf
+*.csv      text eol=lf
