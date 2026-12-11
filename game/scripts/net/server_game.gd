@@ -305,7 +305,7 @@ func _add_fight(a: Dictionary, sa: Dictionary, b: Variant, sb: Dictionary, ghost
 	# 보낼 구성은 깊은 복사 (이후 벤치를 만져도 전투 기록은 그대로)
 	var A := sa.duplicate(true)
 	var B := sb.duplicate(true)
-	var c := Combat.create(A, B, s).run_to_end()
+	var c := Combat.create(A, B, s).quiet().run_to_end()
 	a.last_hand = c.hands[0].type
 	if b is int and not ghost:
 		players[b].last_hand = c.hands[1].type
@@ -356,21 +356,13 @@ func _end_combats() -> void:
 	_track_history()
 	# 끝: 한 명 남음, 또는 사람이 모두 탈락(더 볼 사람이 없음 → 남은 봇끼리 순위만 정함)
 	if living.size() <= 1 or humans().is_empty():
-		if variant == "crown" and living.size() > 1:
-			living = _sim_bots_to_end() # 왕관 주인은 끝까지 가려야 한다
-		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
-		for k in living.size():
-			living[k].place = 1 + k
-		if variant == "crown":
-			if not _crown_award(players.filter(func(q): return q.place == 1)[0]):
-				phase = "set_over"
-				timer = SET_GAP
-				dirty_all = true
-				return
-			_crown_rank()
-		phase = "over"
-		over = true
-		dirty_all = true
+		if variant == "crown" and living.size() > 1: # 왕관 주인은 끝까지 가려야 한다 → 프레임마다 한 라운드씩(tick)
+			_sim_living = living
+			_sim_guard = 0
+			phase = "crown_sim"
+			dirty_all = true
+			return
+		_finish_set(living)
 		return
 	for q in living:
 		q.gold += _income(q, stage)
@@ -383,6 +375,25 @@ func _end_combats() -> void:
 	_begin_round()
 	dirty_all = true
 
+var _sim_living: Array = []
+var _sim_guard := 0
+
+## 판(세트) 끝: 남은 순서대로 등수, 트리플 크라운이면 왕관
+func _finish_set(living: Array) -> void:
+	living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
+	for k in living.size():
+		living[k].place = 1 + k
+	if variant == "crown":
+		if not _crown_award(players.filter(func(q): return q.place == 1)[0]):
+			phase = "set_over"
+			timer = SET_GAP
+			dirty_all = true
+			return
+		_crown_rank()
+	phase = "over"
+	over = true
+	dirty_all = true
+
 # ───────────────────────── 시간 진행 ─────────────────────────
 func tick(dt: float) -> void:
 	if over:
@@ -392,6 +403,11 @@ func tick(dt: float) -> void:
 			timer -= dt
 			if timer <= 0.0:
 				_next_set()
+		"crown_sim":
+			_sim_guard += 1
+			_sim_living = _sim_bots_round(_sim_living)
+			if _sim_living.size() <= 1 or _sim_guard >= 120:
+				_finish_set(_sim_living)
 		"planning":
 			timer -= dt
 			if timer <= 0.0:

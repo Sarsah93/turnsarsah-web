@@ -68,10 +68,13 @@ func _draw() -> void:
 					sx += 6.0
 			if f.shield > 0.0:
 				draw_rect(Rect2(x0, y, w * clampf(f.shield / f.max_hp, 0.0, 1.0), h * 0.45), Color(1, 1, 1, 0.85))
-			# 체력 눈금(300 단위)
-			var ticks := int(f.max_hp / 300.0)
+			# 체력 눈금(300 단위). 엔드리스 후반처럼 체력이 아주 크면 눈금 간격을 300의 배수로 넓혀 막대 하나에 12개 이하
+			var step := 300.0
+			while f.max_hp / step > 12.0:
+				step *= 2.0
+			var ticks := int(f.max_hp / step)
 			for k in range(1, ticks + 1):
-				var tx := x0 + w * (k * 300.0 / f.max_hp)
+				var tx := x0 + w * (k * step / f.max_hp)
 				if tx < x0 + w:
 					draw_line(Vector2(tx, y), Vector2(tx, y + h * 0.6), Style.INK, 1.0)
 			# 마나

@@ -53,6 +53,12 @@ func remove(peer: int) -> void:
 		members = members.filter(func(m): return m.peer != peer)
 		if seat.is_empty():
 			_close()
+	else: # 끝난 방(결과 보는 중): 나간 사람은 명단에서만 뺀다
+		members = members.filter(func(m): return m.peer != peer)
+		seat.erase(peer)
+
+func has_peer(peer: int) -> bool:
+	return members.any(func(m): return m.peer == peer)
 
 func start() -> void:
 	if state != "lobby" or members.is_empty():
@@ -162,5 +168,6 @@ func _close() -> void:
 	if g != null:
 		g.free()
 		g = null
-	for m in members:
-		net.peer_room.erase(m.peer)
+	for m in members: # 그 사이 다른 방으로 옮긴 사람의 연결은 지우지 않는다
+		if net.peer_room.get(m.peer, "") == code:
+			net.peer_room.erase(m.peer)

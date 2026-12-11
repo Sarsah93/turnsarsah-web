@@ -1360,7 +1360,7 @@ func _bot_fights(rest: Array) -> void:
 				b = rest[i + 1]
 			else:
 				b = players.filter(func(q): return q.alive and q.idx != a.idx)[0]
-			var r := Combat.create(team_of(a), team_of(b), rng.randi_below(1000000000)).run_to_end()
+			var r := Combat.create(team_of(a), team_of(b), rng.randi_below(1000000000)).quiet().run_to_end()
 			_apply_result(a, "win" if r.winner == 0 else ("loss" if r.winner == 1 else "draw"), 0 if r.winner == 0 else r.survivors_damage(1))
 			if paired:
 				_apply_result(b, "win" if r.winner == 1 else ("loss" if r.winner == 0 else "draw"), 0 if r.winner == 1 else r.survivors_damage(0))
@@ -1375,7 +1375,7 @@ func _bot_fights(rest: Array) -> void:
 				enemy = {"placed": boss_board(bs), "augments": [], "boss": bs}
 			else:
 				enemy = {"placed": creep_board(info.round), "augments": [], "creep": true}
-			var r := Combat.create(team_of(a, bs), enemy, rng.randi_below(1000000000)).run_to_end()
+			var r := Combat.create(team_of(a, bs), enemy, rng.randi_below(1000000000)).quiet().run_to_end()
 			if r.winner != 0:
 				a.hp -= stage_damage(stage) + r.survivors_damage(1)
 			else:
@@ -1402,34 +1402,39 @@ func _sim_bots_to_end() -> Array:
 	var guard := 0
 	while living.size() > 1 and guard < 120:
 		guard += 1
-		if info.kind != "draft": # 방금 싸운 라운드의 수입
-			for q in living:
-				q.gold += _income(q, stage)
-				_gain_xp(q, 2)
-		var nr := Defs.next_round(stage, round)
-		stage = nr.x
-		round = nr.y
-		info = Defs.round_info(stage, round)
-		boss = {}
+		living = _sim_bots_round(living)
+	return living
+
+## 남은 봇끼리 한 라운드 (서버는 프레임마다 하나씩 나눠 돌린다: 한 방 때문에 서버 전체가 1초 넘게 멈추지 않게)
+func _sim_bots_round(living: Array) -> Array:
+	if info.kind != "draft": # 방금 싸운 라운드의 수입
 		for q in living:
-			_settle_merges(q)
-		if info.kind == "draft":
-			var cands: Array = Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1))
-			for q in living:
-				_add_unit(q, cands[rng.randi_below(cands.size())].id)
-				give_item(q, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
-			continue
+			q.gold += _income(q, stage)
+			_gain_xp(q, 2)
+	var nr := Defs.next_round(stage, round)
+	stage = nr.x
+	round = nr.y
+	info = Defs.round_info(stage, round)
+	boss = {}
+	for q in living:
+		_settle_merges(q)
+	if info.kind == "draft":
+		var cands: Array = Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1))
 		for q in living:
-			if info.augment:
-				var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
-				q.augments.append(a)
-				if a == "chip_invest": q.gold += 12
-			_return_shop(q.shop)
-			q.shop = _roll_shop(q)
-			_bot_turn(q)
-		_bot_fights(rng.shuffle(living.duplicate()))
-		living = _eliminate()
-		_track_history()
+			_add_unit(q, cands[rng.randi_below(cands.size())].id)
+			give_item(q, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+		return living
+	for q in living:
+		if info.augment:
+			var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
+			q.augments.append(a)
+			if a == "chip_invest": q.gold += 12
+		_return_shop(q.shop)
+		q.shop = _roll_shop(q)
+		_bot_turn(q)
+	_bot_fights(rng.shuffle(living.duplicate()))
+	living = _eliminate()
+	_track_history()
 	return living
 
 func choose_augment(id: String) -> void:

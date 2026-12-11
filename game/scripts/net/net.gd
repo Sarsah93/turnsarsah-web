@@ -23,6 +23,7 @@ const RATE_MAX := 40             # 1초에 요청 수
 const STRIKES_MAX := 5           # 요청 폭주를 이만큼 되풀이하면 끊음
 const JOIN_FAILS_MAX := 6        # 1분에 틀린 방 코드 → 넘으면 잠깐 막음(코드 맞히기 방지)
 const NAME_MAX := 12
+const NET_EXTRA_POLLS := 4
 
 var role := ""                   # "" | client | server
 var status := "offline"          # offline | connecting | online | error
@@ -60,6 +61,7 @@ func _harden() -> void:
 ## 닉네임 다듬기: 글자·숫자·공백·_-. 와 한글·가나·한자 중 게임 글꼴로 그릴 수 있는 것만, 최대 12자.
 ## (제어 문자·서식 기호·보이지 않는 글자·[ ] 같은 꾸밈 코드를 막아 화면 깨짐·사칭을 줄임)
 static func clean_name(s: String) -> String:
+	s = s.left(NAME_MAX * 4) # 아주 긴 이름(최대 64KB)을 글자마다 이어 붙이면 서버가 멈춤 → 먼저 자른다
 	var out := ""
 	var font: Font = null
 	for i in s.length():
@@ -253,6 +255,12 @@ func start_server(port := DEFAULT_PORT) -> int:
 func _process(dt: float) -> void:
 	if role != "server":
 		return
+	# 서버는 30프레임으로 돈다. 접속 받기·인사(핸드셰이크)는 한 번 돌 때 조금씩만 진행돼서, 한꺼번에 몰리면(서버 재시작 직후 등)
+	# 초당 40명 넘게 들어올 때 일부가 시간 초과로 실패했다 → 통신만 한 프레임에 몇 번 더 돌린다(게임 진행은 그대로 30프레임)
+	var mp := multiplayer.multiplayer_peer
+	if mp:
+		for i in NET_EXTRA_POLLS:
+			mp.poll()
 	# 인사 안 하고 자리만 차지하는 접속 끊기
 	var now := Time.get_ticks_msec()
 	for id in _joined.keys():
@@ -268,6 +276,10 @@ func _on_peer_gone(id: int) -> void:
 	if role != "server":
 		return
 	_leave(id)
+	for code in rooms: # 안전망: 방 연결 기록이 어긋났어도 그 사람이 남아 있는 방에서 빼낸다(유령 자리 방지)
+		var r = rooms[code]
+		if r.has_peer(id):
+			r.remove(id)
 	peer_info.erase(id)
 	_rate.erase(id)
 	_strikes.erase(id)

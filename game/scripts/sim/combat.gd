@@ -113,6 +113,7 @@ const MIMIC_POWER := 0.7 # 조커가 따라 하는 스킬 위력 배율
 var time := 0.0
 var fighters: Array[Fighter] = []
 var events: Array = []          # Dictionary {t, type, ...}
+var record := true              # false: 화면에 안 그리는 전투(서버·봇끼리·시뮬)는 사건 기록을 남기지 않음(지속 피해가 매 틱 쌓여 수십 MB)
 var over := false
 var winner := -1                # 0, 1, -1(무승부)
 var judged := false             # 시간 초과 → 남은 체력으로 판정승
@@ -359,6 +360,8 @@ static func current_as(f: Fighter) -> float:
 	return maxf(0.2, v)
 
 func _ev(type: String, data: Dictionary) -> void:
+	if not record:
+		return
 	data["t"] = time
 	data["type"] = type
 	events.append(data)
@@ -829,6 +832,12 @@ func hp_ratio(team: int) -> float:
 			mx += f.max_hp
 			if f.alive: cur += maxf(0.0, f.hp)
 	return cur / maxf(1.0, mx)
+
+## 결과만 필요한 전투: 사건 기록 없이 끝까지
+func quiet() -> Combat:
+	record = false
+	events.clear()
+	return self
 
 func run_to_end() -> Combat:
 	var guard := 0
