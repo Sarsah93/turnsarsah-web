@@ -541,6 +541,13 @@ const BOARD_BY_SECTOR := {
 		"foe": ["#e4cbb8", "#dbbea8"], "foe_side": "#a9866f",
 		"bench": "#b39068", "bench_slot": "#d6bf9c",
 	},
+	# 용암 지대(S3): 식은 현무암 판 + 잿빛 벽돌, 상대 칸은 쇳빛 모루
+	"lava": {
+		"plate": "#9a7268",
+		"mine": ["#f6e6dc", "#ecd6ca"], "mine_side": "#a87a6a",
+		"foe": ["#e6dde6", "#d9cfda"], "foe_side": "#9a8a9c",
+		"bench": "#86605a", "bench_slot": "#ceaa9e",
+	},
 }
 
 static func board_palette(sector: String) -> Dictionary:

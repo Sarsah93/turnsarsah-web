@@ -219,9 +219,57 @@ const S2_CHAPTERS := [
 	]},
 ]
 
-## 지금 열린 장들 (시즌 2가 켜져 있으면 7장까지)
+## 시즌 3 원정 (Defs.season2 와 season3 이 모두 켜졌을 때): 틈새날 밤의 붉은 연기를 따라 용암 지대로.
+## 고블린이 조폐 화로를 노리고, 화로장 살라가 이레의 빈 핍을 알아본다.
+const S3_CHAPTERS := [
+	{"n": 8, "sector": "lava", "boss": "forge_master", "season": 3, "stages": [
+		{"id": "c8s1", "kind": "event", "level": 5, "sector": "lava",
+			"squad": ["ember_newt", "soot_puff", "troll", "hobgoblin", "orc_shaman", "goblin_archer", "sand_snake", "spider"],
+			"rounds": [{"enemy": ["hobgoblin*2@3,0", "goblin*2@2,0", "wolf_rider*2@4,0", "goblin_archer*1@2,3", "goblin_shaman*1@4,3"], "power": 0.72}],
+			"goals": [{"type": "trait", "id": "lava", "lv": 1}, {"type": "fast", "secs": 22}],
+			"unlock": ["ember_newt", "soot_puff"], "talk_pre": "c8s1_pre", "talk_post": "c8s1_post"},
+		{"id": "c8s2", "kind": "puzzle", "level": 5, "sector": "lava",
+			"squad": ["ember_newt", "soot_puff", "troll", "sand_golem", "crystal_golem", "orc_shaman", "goblin_shaman", "vulture"],
+			"rounds": [{"enemy": ["anvil_tortoise*2@3,0", "bellows_toad*2@2,0", "magma_crab*1@5,0", "ember_newt*2@4,0", "soot_puff*2@3,3"], "power": 0.94}],
+			"goals": [{"type": "trait", "id": "lava", "lv": 1}, {"type": "survive", "n": 4}],
+			"unlock": ["bellows_toad", "anvil_tortoise"], "talk_pre": "c8s2_pre", "talk_post": "c8s2_post"},
+		{"id": "c8s3", "kind": "run", "level": 3, "gold": 6, "lives": 3, "sector": "lava",
+			"squad": ["magma_crab", "cinder_fox"],
+			"rounds": [
+				{"enemy": ["goblin*1@3,0", "goblin_archer*1@3,3"]},
+				{"enemy": ["hobgoblin*1@3,0", "goblin*1@2,0", "goblin_shaman*1@3,3"]},
+				{"enemy": ["troll*1@3,0", "wolf_rider*1@2,0", "hobgoblin*1@4,0", "goblin_archer*1@3,3"], "power": 0.85},
+				{"enemy": ["troll*2@3,0", "hobgoblin*2@2,0", "wolf_rider*1@4,0", "goblin_archer*1@2,3", "goblin_shaman*1@4,3"], "power": 0.72},
+				{"enemy": ["goblin_lord*1@3,0", "troll*2@2,0", "hobgoblin*2@4,0", "wolf_rider*2@5,0", "goblin_shaman*2@2,3", "golden_goblin*2@4,3"], "power": 0.56},
+			],
+			"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+			"unlock": ["magma_crab", "cinder_fox"], "talk_pre": "c8s3_pre", "talk_post": "c8s3_post"},
+		{"id": "c8s4", "kind": "event", "level": 6, "sector": "lava",
+			"squad": ["crucible", "ember_newt", "soot_puff", "bellows_toad", "anvil_tortoise", "magma_crab", "cinder_fox", "irry"],
+			"rounds": [{"enemy": ["crystal_golem*2@3,0", "cave_bear*2@2,0", "basilisk*2@4,0", "spider*2@1,0", "wraith*2@3,3", "bat*2@5,3"], "power": 0.63}],
+			"goals": [{"type": "use", "unit": "crucible"}, {"type": "trait", "id": "lava", "lv": 3}],
+			"unlock": ["crucible"], "talk_pre": "c8s4_pre", "talk_post": "c8s4_post"},
+		{"id": "c8s5", "kind": "boss", "level": 6, "gold": 8, "lives": 2, "sector": "lava",
+			"squad": ["irry", "ember_newt", "anvil_tortoise", "bellows_toad", "soot_puff"],
+			"rounds": [
+				{"enemy": ["anvil_tortoise*2@3,0", "cinder_fox*2@2,0", "magma_crab*2@4,0", "soot_puff*1@3,3", "crucible*1@5,3"], "power": 0.72},
+				{"boss": "forge_master", "power": 0.6, "minions": 4},
+			],
+			"goals": [{"type": "use", "unit": "irry"}, {"type": "lives", "lost": 0}],
+			"unlock": ["forge_master"], "talk_pre": "c8s5_pre", "talk_post": "c8s5_post"},
+	]},
+]
+
+## 스토리에만 나오는 보스 (아레나 Defs.BOSSES 의 스테이지 배정과 섞지 않는다)
+const STORY_BOSSES := [
+	{"stage": 0, "unit": "forge_master", "power": 0.6, "sector": "lava", "rule": "HOT_ANVIL", "minions": ["anvil_tortoise", "cinder_fox", "magma_crab", "bellows_toad", "soot_puff", "ember_newt"]},
+]
+
+## 지금 열린 장들 (시즌 2가 켜져 있으면 7장까지, 시즌 3도 켜져 있으면 8장까지)
 static func chapters() -> Array:
-	return CHAPTERS + S2_CHAPTERS if Defs.season2 else CHAPTERS
+	if not Defs.season2:
+		return CHAPTERS
+	return CHAPTERS + S2_CHAPTERS + (S3_CHAPTERS if Defs.season3 else [])
 
 ## 대화 장면: 장면 id → 말하는 이 목록. 대사 키 = "ST_<장면>_<번호(1부터)>"
 ## narr = 해설(초상 없음), 나머지는 유닛 id
@@ -279,6 +327,16 @@ const TALK := {
 	"c7s4_post": ["moa", "wild_bot"],
 	"c7s5_pre": ["narr", "irry", "wild_bot", "irry", "goblin_lord", "wild_bot"],
 	"c7s5_post": ["narr", "irry", "hana", "wild_bot", "narr"],
+	"c8s1_pre": ["narr", "wild_bot", "mirage", "ember_newt"],
+	"c8s1_post": ["ember_newt", "soot_puff", "wild_bot"],
+	"c8s2_pre": ["narr", "anvil_tortoise", "bellows_toad", "wild_bot"],
+	"c8s2_post": ["bellows_toad", "anvil_tortoise", "wild_bot"],
+	"c8s3_pre": ["narr", "goblin_lord", "wild_bot"],
+	"c8s3_post": ["cinder_fox", "magma_crab", "wild_bot"],
+	"c8s4_pre": ["narr", "crucible", "wild_bot"],
+	"c8s4_post": ["crucible", "wild_bot"],
+	"c8s5_pre": ["narr", "forge_master", "irry", "forge_master", "wild_bot"],
+	"c8s5_post": ["forge_master", "irry", "forge_master", "wild_bot", "narr"],
 }
 
 # ───────────────────────── 조회 ─────────────────────────
@@ -287,7 +345,7 @@ static func chapter(n: int) -> Dictionary:
 	return all[clampi(n, 1, all.size()) - 1]
 
 static func stage(id: String) -> Dictionary:
-	for ch in CHAPTERS + S2_CHAPTERS:
+	for ch in CHAPTERS + S2_CHAPTERS + S3_CHAPTERS:
 		for s in ch.stages:
 			if s.id == id:
 				return s
@@ -339,7 +397,7 @@ static func enemy_board(r: Dictionary) -> Array:
 static func boss_def(r: Dictionary) -> Dictionary:
 	if not r.has("boss"):
 		return {}
-	for b in Defs.BOSSES:
+	for b in Defs.BOSSES + STORY_BOSSES:
 		if b.unit == r.boss:
 			var d: Dictionary = b.duplicate()
 			d.power = r.get("power", b.power)

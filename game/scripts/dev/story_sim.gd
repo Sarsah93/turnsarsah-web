@@ -12,6 +12,8 @@ func _arg(k: String, d: String) -> String:
 func _ready() -> void:
 	var only := _arg("only", "")
 	var n := int(_arg("n", "24"))
+	Defs.set_season2(true)
+	Defs.set_season3(true)
 	Story._ensure()
 	for id in Story.all_ids():
 		var s: Dictionary = Story.stage(id)

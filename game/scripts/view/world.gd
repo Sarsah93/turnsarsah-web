@@ -136,7 +136,7 @@ func set_sector(s: String) -> void:
 	sm.ground_bottom_color = sky_c
 	env.ambient_light_color = Color("#fff8fd").lerp(Color.html(info.ground), 0.25)
 	env.fog_light_color = sky_c.lerp(Color.WHITE, 0.4)
-	island = Island.build(s, 9.0, mode == "game", 7 + Defs.SECTORS.find(s))
+	island = Island.build(s, 9.0, mode == "game", 7 + Defs.lands().find(s))
 	if board_root:
 		_build_tiles(s)
 	add_child(island)
@@ -666,6 +666,13 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 		"warm": # 풀무 두꺼비가 데워 준 아군
 			var f := c.by_id(ev.dst)
 			if f: fx.sparkles(_fpos(f, 0.4), "#ffb347", 5, 0.3, 0.7, 0.8)
+		"anvil": # 살라 보스 규칙 '달아오른 모루': 발밑이 달아올라 화상
+			var f := c.by_id(ev.dst)
+			if f:
+				Audio.sfx("sk_anvil", 1.1, -4.0, 60)
+				fx.ring(_fpos(f, 0.05), 0.9, "#ff6a3a")
+				fx.burst(_fpos(f, 0.3), ["#ff6a3a", "#ffb347", "#ffd36a"], 9, 1.2, 1.8, 4.0, 0.05, 0.6, "ball")
+				if overlay: overlay.floater(tr("FX_HOT_ANVIL"), _fpos(f, 1.6), Color("#ff6a3a"), 20)
 
 # ───────────────────────── 프레임 ─────────────────────────
 func _process(dt: float) -> void:

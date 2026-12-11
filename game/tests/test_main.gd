@@ -642,5 +642,53 @@ func _test_season3() -> void:
 	eq("s3 crab leap burns", c5.fighters[1].has_status("burn"), true)
 	var full := Combat.create({"placed": pl.call(lava.map(func(d): return d.id).slice(0, 7))}, {"placed": pl.call(["orc_lord", "hydra", "troll", "sand_golem", "goblin_lord"], 1)}, 9).run_to_end()
 	eq("s3 combat ends", full.over, true)
+	# 시즌 3 원정(8장): 시즌 2 원정을 거친 뒤라 2·3 이 모두 켜져야 열린다
+	eq("s3 story needs s2", Story.chapters().size(), 6)
+	Defs.set_season2(true)
+	eq("s3 story chapters", Story.chapters().size(), 8)
+	var s3ids: Array = Story.S3_CHAPTERS[0].stages.map(func(st): return st.id)
+	eq("s3 story stages", s3ids, ["c8s1", "c8s2", "c8s3", "c8s4", "c8s5"])
+	eq("s3 story next", Story.next_stage("c7s5"), "c8s1")
+	eq("s3 story sector", Story.chapter(8).sector, "lava")
+	var lava_unlocks: Array = []
+	for st in Story.S3_CHAPTERS[0].stages:
+		lava_unlocks.append_array(st.get("unlock", []))
+		eq("s3 stage text " + st.id, [tr("STG_" + st.id) != "STG_" + st.id, tr("STG_" + st.id + "_DESC") != "STG_" + st.id + "_DESC", tr("STG_" + st.id + "_HINT") != "STG_" + st.id + "_HINT"], [true, true, true])
+		for sq in st.squad:
+			eq("s3 squad unit " + sq, Defs.unit_map.has(sq.split("*")[0]), true)
+		for r in st.rounds:
+			for e in r.get("enemy", []):
+				eq("s3 enemy unit " + e, Defs.unit_map.has(e.split("*")[0]), true)
+		for sc in [st.talk_pre, st.talk_post]:
+			var who: Array = Story.TALK.get(sc, [])
+			eq("s3 talk " + sc, who.size() > 0, true)
+			for i in who.size():
+				eq("s3 talk text %s %d" % [sc, i + 1], TranslationServer.translate("ST_%s_%d" % [sc, i + 1]) != "ST_%s_%d" % [sc, i + 1], true)
+	lava_unlocks.sort()
+	var lava_ids: Array = lava.map(func(d): return d.id)
+	lava_ids.sort()
+	eq("s3 story unlocks all lava", lava_unlocks, lava_ids)
+	eq("s3 chapter text", [tr("CH_8_TITLE") != "CH_8_TITLE", tr("STORY_S3_ENDING") != "STORY_S3_ENDING", tr("BOSS_RULE_HOT_ANVIL") != "BOSS_RULE_HOT_ANVIL"], [true, true, true])
+	eq("s3 board palette", Defs.board_palette("lava").plate, "#9a7268")
+	# 살라 보스: 스토리 전용(아레나 보스 배정은 그대로), 규칙 '달아오른 모루'
+	var sala := Story.boss_def({"boss": "forge_master"})
+	eq("s3 sala boss", [sala.get("rule", ""), sala.get("sector", "")], ["HOT_ANVIL", "lava"])
+	eq("s3 arena bosses untouched", [Defs.BOSSES.size(), Defs.boss_for_stage(9).unit], [5, "lizard_king"])
+	var trolls: Array = pl.call(["troll", "troll", "troll"], 0, 3)
+	var cb := Combat.create({"placed": trolls}, {"placed": pl.call(["forge_master"], 1, 1), "boss": sala}, 4)
+	eq("s3 hot anvil on", [cb.hot_anvil, cb.fighters[3].is_boss], [true, true])
+	for k in 10:
+		cb.step()
+	eq("s3 hot anvil waits", cb.events.any(func(e): return e.type == "anvil"), false)
+	cb.anvil_t = Combat.HOT_ANVIL_EVERY - 0.01 # 8초 뒤로 건너뛰기
+	cb.step()
+	var anv: Array = cb.events.filter(func(e): return e.type == "anvil")
+	eq("s3 hot anvil fires", anv.size(), 1)
+	if anv.size() > 0:
+		var burned: Combat.Fighter = cb.by_id(anv[0].dst)
+		eq("s3 hot anvil burns my side", [burned.team, burned.has_status("burn") or not burned.alive], [0, true])
+	var cn := Combat.create({"placed": pl.call(["troll"], 0, 3)}, {"placed": pl.call(["forge_master"], 1, 1)}, 4)
+	eq("s3 no anvil without rule", cn.hot_anvil, false)
+	Defs.set_season2(false)
 	Defs.set_season3(false)
 	eq("s3 off again", [Defs.units.size(), Defs.TRAITS.any(func(t): return t.id == "lava")], [40, false])

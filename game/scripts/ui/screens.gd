@@ -494,7 +494,7 @@ func _story() -> void:
 		var nm: String = tr("CH_%d_NAME" % n) if n >= 6 else tr("SECTOR_" + chd.sector)
 		var head := _chapter_head(n)
 		var tail := ("🔒" if not open else "★%d" % Story.chapter_stars(n))
-		var col: Color = Color.html(Defs.SECTOR_INFO[chd.sector].color) if n < 6 else (Style.PINK if n == 6 else Color.html(Defs.EXTRA_LANDS.legend.color))
+		var col: Color = Style.PINK if n == 6 else Color.html(Defs.EXTRA_LANDS.legend.color if int(chd.get("season", 0)) == 2 else Defs.SECTOR_INFO[chd.sector].color)
 		var on := n == _story_ch
 		var b := Style.button("%s · %s  %s" % [head, nm, tail], col if on else Color.WHITE, 14 if c else 18, func():
 			_story_ch = n
@@ -542,7 +542,7 @@ func _chapter_head(n: int) -> String:
 	return tr("LBL_CHAPTER") % n
 
 ## 원정 끝 장면: 마지막 스테이지를 깼을 때 [맺음말, 인사]
-const STORY_ENDINGS := {"c6s1": ["STORY_ENDING", "STORY_THE_END"], "c7s5": ["STORY_S2_ENDING", "STORY_S2_THE_END"]}
+const STORY_ENDINGS := {"c6s1": ["STORY_ENDING", "STORY_THE_END"], "c7s5": ["STORY_S2_ENDING", "STORY_S2_THE_END"], "c8s5": ["STORY_S3_ENDING", "STORY_S3_THE_END"]}
 
 func _stage_card(st: Dictionary, c: bool) -> Button:
 	var open := Story.is_open(st.id)

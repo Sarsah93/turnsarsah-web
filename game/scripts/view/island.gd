@@ -21,8 +21,13 @@ static func build(sector: String, radius := 9.0, with_board_area := true, seed :
 	# 섬 본체
 	b.part(p, "cyl:48", ground, {"pos": Vector3(0, -0.3, 0), "scale": Vector3(radius, 0.6, radius)})
 	b.part(p, "cyl:48", rim, {"pos": Vector3(0, -0.75, 0), "scale": Vector3(radius * 0.97, 0.35, radius * 0.97), "outline": false})
-	b.part(p, "cone:24", "#b89a7a", {"pos": Vector3(0, -2.6, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(radius * 0.92, 3.4, radius * 0.92)})
-	b.part(p, "cone:10", "#9f8366", {"pos": Vector3(radius * 0.35, -3.2, radius * 0.2), "rot": Vector3(PI, 0, 0), "scale": Vector3(2.2, 3.0, 2.2), "outline": false})
+	var lava := sector == "lava"
+	b.part(p, "cone:24", "#7a5650" if lava else "#b89a7a", {"pos": Vector3(0, -2.6, 0), "rot": Vector3(PI, 0, 0), "scale": Vector3(radius * 0.92, 3.4, radius * 0.92)})
+	b.part(p, "cone:10", "#5e403c" if lava else "#9f8366", {"pos": Vector3(radius * 0.35, -3.2, radius * 0.2), "rot": Vector3(PI, 0, 0), "scale": Vector3(2.2, 3.0, 2.2), "outline": false})
+	if lava: # 섬 아랫면으로 흘러내리는 용암 줄기(빛나는 가는 원뿔)
+		for i in 6:
+			var a := i * TAU / 6.0 + 0.4
+			b.part(p, "cone:8", "#ff8a3a", {"pos": Vector3(cos(a) * radius * 0.86, -1.25, sin(a) * radius * 0.86), "rot": Vector3(PI, 0, 0), "scale": Vector3(0.22, 1.1 + (i % 3) * 0.35, 0.22), "emissive": true, "outline": false})
 	if with_board_area:
 		# 보드 매트: 전장 + 대기석 단상을 함께 감싸는 둥근 사각 판(테두리 한 단 아래로)
 		var plate: String = Defs.board_palette(sector).plate
@@ -125,6 +130,44 @@ static func _prop(b: Chibi, p: Chibi.P, sector: String, at: Vector3, rng: Rng) -
 				b.part(p, "sphere:10", "#4f8a6a", {"pos": at + Vector3(0, 1.1 * s, 0), "scale": Vector3(0.7 * s, 0.32 * s, 0.7 * s)})
 				if sea == "winter":
 					b.part(p, "sphere:10", "#ffffff", {"pos": at + Vector3(0, 1.3 * s, 0), "scale": Vector3(0.55 * s, 0.14 * s, 0.55 * s), "outline": false})
+
+		"lava":
+			_lava_prop(b, p, at, s, k, rng)
+
+## 잿불 대장간 섬(S3): 용암 웅덩이 · 흑요석 첨탑 · 대장간 굴뚝 · 숯나무 · 칩 더미
+static func _lava_prop(b: Chibi, p: Chibi.P, at: Vector3, s: float, k: float, rng: Rng) -> void:
+	if k < 0.24: # 용암 웅덩이: 어두운 테두리 + 빛나는 수면 + 기포
+		b.part(p, "cyl:16", "#5a3a36", {"pos": at + Vector3(0, 0.02, 0), "scale": Vector3(0.78 * s, 0.05, 0.62 * s), "outline": false})
+		b.part(p, "cyl:16", "#ff7a2e", {"pos": at + Vector3(0, 0.05, 0), "scale": Vector3(0.64 * s, 0.03, 0.5 * s), "emissive": true, "outline": false})
+		b.part(p, "cyl:12", "#ffd36a", {"pos": at + Vector3(0.08 * s, 0.07, -0.04 * s), "scale": Vector3(0.3 * s, 0.02, 0.22 * s), "emissive": true, "outline": false})
+		for i in 2:
+			b.part(p, "sphere:8", "#ffb347", {"pos": at + Vector3((i - 0.5) * 0.3 * s, 0.1, (i - 0.5) * 0.12 * s), "scale": 0.06 * s, "emissive": true, "outline": false})
+	elif k < 0.46: # 흑요석 첨탑 + 빛나는 금
+		var r := k * 9.0
+		b.part(p, "cone:5", "#4a3a4a", {"pos": at + Vector3(0, 0.45 * s, 0), "rot": Vector3(0.08, r, 0.06), "scale": Vector3(0.34 * s, 0.9 * s, 0.34 * s)})
+		b.part(p, "cone:5", "#5c4a5c", {"pos": at + Vector3(0.26 * s, 0.24 * s, 0.08 * s), "rot": Vector3(-0.1, r + 1.0, -0.25), "scale": Vector3(0.2 * s, 0.48 * s, 0.2 * s)})
+		b.part(p, "box", "#ff8a3a", {"pos": at + Vector3(0, 0.36 * s, 0.11 * s), "rot": Vector3(0, r, 0.3), "scale": Vector3(0.035, 0.32 * s, 0.02), "emissive": true, "outline": false})
+	elif k < 0.62: # 대장간 굴뚝 + 연기
+		b.part(p, "box", "#9a7468", {"pos": at + Vector3(0, 0.22 * s, 0), "rot": Vector3(0, k * 6.0, 0), "scale": Vector3(0.5 * s, 0.44 * s, 0.42 * s)})
+		b.part(p, "box", "#ff9a4a", {"pos": at + Vector3(0, 0.16 * s, 0), "rot": Vector3(0, k * 6.0, 0), "scale": Vector3(0.2 * s, 0.16 * s, 0.44 * s), "emissive": true, "outline": false})
+		b.part(p, "cyl:10", "#7a5a52", {"pos": at + Vector3(0.1 * s, 0.7 * s, 0), "scale": Vector3(0.1 * s, 0.6 * s, 0.1 * s)})
+		for i in 3:
+			b.part(p, "sphere:8", ["#b8aab0", "#cfc4c8", "#e4dcdf"][i], {"pos": at + Vector3(0.1 * s + i * 0.08, (1.1 + i * 0.22) * s, -i * 0.05), "scale": (0.14 + i * 0.05) * s, "outline": false})
+	elif k < 0.8: # 숯나무: 검은 줄기 + 빛나는 잔불 끝
+		b.part(p, "cyl:6", "#3e302e", {"pos": at + Vector3(0, 0.45 * s, 0), "rot": Vector3(0, 0, 0.08), "scale": Vector3(0.08 * s, 0.9 * s, 0.08 * s)})
+		b.part(p, "cyl:5", "#3e302e", {"pos": at + Vector3(0.16 * s, 0.72 * s, 0), "rot": Vector3(0, 0, -0.8), "scale": Vector3(0.045 * s, 0.4 * s, 0.045 * s)})
+		b.part(p, "cyl:5", "#3e302e", {"pos": at + Vector3(-0.13 * s, 0.62 * s, 0.03), "rot": Vector3(0.2, 0, 0.9), "scale": Vector3(0.04 * s, 0.32 * s, 0.04 * s)})
+		b.part(p, "sphere:6", "#ff8a3a", {"pos": at + Vector3(0, 0.92 * s, 0), "scale": 0.07 * s, "emissive": true, "outline": false})
+		b.part(p, "sphere:6", "#ffb347", {"pos": at + Vector3(0.3 * s, 0.86 * s, 0), "scale": 0.05 * s, "emissive": true, "outline": false})
+	elif k < 0.9: # 조폐 칩 더미 (금빛 동전 기둥)
+		for i in 3:
+			var o := Vector3((i - 1) * 0.2 * s, 0, (i % 2) * 0.12 * s)
+			var n := 2 + (i + int(k * 10.0)) % 3
+			for j in n:
+				b.part(p, "cyl:14", "#ffc94d" if j % 2 == 0 else "#f0b23a", {"pos": at + o + Vector3(0, 0.03 + j * 0.055, 0), "scale": Vector3(0.12 * s, 0.05, 0.12 * s), "outline": j == n - 1})
+	else: # 현무암 바위 + 잿빛 이끼
+		b.part(p, "sphere:7", "#6a5258", {"pos": at + Vector3(0, 0.16 * s, 0), "rot": Vector3(0, k * 9.0, 0), "scale": Vector3(0.46 * s, 0.3 * s, 0.38 * s)})
+		b.part(p, "sphere:6", "#8a7a7e", {"pos": at + Vector3(0, 0.36 * s, 0), "rot": Vector3(0, k * 9.0, 0), "scale": Vector3(0.3 * s, 0.08 * s, 0.24 * s), "outline": false})
 
 # ───────────────────────── 계절 · 기념일 ─────────────────────────
 ## 겨울엔 들판·숲·늪이 눈에 덮이고, 가을엔 들판이 살짝 누렇게

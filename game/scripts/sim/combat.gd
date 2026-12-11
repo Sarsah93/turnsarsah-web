@@ -9,6 +9,8 @@ const MAX_TIME := 32.0
 static var time_limit := MAX_TIME
 const TEMPER_TIME := 4.0 # 용암 '단조' 지속 시간
 const BELLOWS_SPLASH := 0.6 # 풀무 두꺼비: 곁의 아군은 자기 회복량의 이만큼
+const HOT_ANVIL_EVERY := 8.0 # 살라 보스 규칙 '달아오른 모루': 이 간격마다 아군 하나에 화상
+const HOT_ANVIL_BURN := [3.0, 0.03] # 화상 시간 · 초당 최대 체력 비율
 static var tiebreak := "hp" # "" = 시간 초과 시 무승부 / "hp" = 남은 체력 비율이 높은 쪽 승
 const MOVE_TIME := 0.45
 
@@ -120,6 +122,8 @@ var hands := [{}, {}]
 var augments := [[], []]
 var gold_earned := 0             # 0팀이 전투 중 번 칩
 var gold_team := [0, 0]         # 팀별 (온라인: 1팀 플레이어 몫)
+var hot_anvil := false          # 보스 규칙 HOT_ANVIL (스토리 살라전)
+var anvil_t := 0.0
 
 ## setup: {placed:Array, augments:Array, boss:Dictionary?, opposing_boss:Dictionary?, overload:int, creep:bool}
 static func hand_options(setup: Dictionary) -> Dictionary:
@@ -142,6 +146,7 @@ static func create(a: Dictionary, b: Dictionary, seed: int) -> Combat:
 	if boss.get("rule", "") == "ECHO":
 		for f in B.fighters:
 			f.echo_chance += 0.4
+	s.hot_anvil = boss.get("rule", "") == "HOT_ANVIL"
 	if boss.get("rule", "") == "MUD":
 		var pool: Array = A.fighters.duplicate()
 		for k in 2:
@@ -658,10 +663,27 @@ func _reunion(fs: Array) -> void:
 	_ev("reunion", {"ids": ids})
 
 # ───────────────────────── 메인 틱 ─────────────────────────
+## 달아오른 모루: 보스가 살아 있는 동안 HOT_ANVIL_EVERY 초마다 아군(0팀) 하나가 화상
+func _tick_hot_anvil(dt: float) -> void:
+	anvil_t += dt
+	if anvil_t < HOT_ANVIL_EVERY:
+		return
+	anvil_t -= HOT_ANVIL_EVERY
+	if not fighters.any(func(f): return f.alive and f.is_boss):
+		return
+	var pool := fighters.filter(func(f): return f.alive and f.team == 0)
+	if pool.is_empty():
+		return
+	var f: Fighter = pool[rng.randi_below(pool.size())]
+	add_status(f, "burn", HOT_ANVIL_BURN[0], HOT_ANVIL_BURN[1])
+	_ev("anvil", {"dst": f.id})
+
 func step(dt: float = TICK) -> void:
 	if over:
 		return
 	time += dt
+	if hot_anvil:
+		_tick_hot_anvil(dt)
 	for f in fighters:
 		if not f.alive:
 			continue

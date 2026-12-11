@@ -32,6 +32,7 @@ func _ready() -> void:
 	rng.seed = 12345
 	print("stage  kind    lvl squad enemy power | best  good%  auto  avg")
 	Defs.set_season2(true)
+	Defs.set_season3(true)
 	for ch in Story.chapters():
 		for s in ch.stages:
 			if only != "" and s.id != only:

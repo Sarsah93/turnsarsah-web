@@ -480,6 +480,33 @@ static func apply(id: String, main: Node) -> void:
 						p.bench[i] = null
 						p.board.append({"unit": u, "hex": Game._free_hex(p, Game._is_front(u.def))})
 					Game.changed.emit()
+		"75", "76", "77": # 시즌 3 원정: 75 = 8장 지도(4스테이지 깬 뒤) / 76 = 살라 보스전 시작 대화 / 77 = 보스 라운드(달아오른 모루)
+			Defs.set_season2(true)
+			Defs.set_season3(true)
+			Story._ensure()
+			Story.save_enabled = false
+			for sid in Story.all_ids():
+				if sid.begins_with("c8s5"):
+					break
+				Story.stars[sid] = 3 if sid != "c8s3" else 2
+				Story.unlock(Story.stage(sid).get("unlock", []))
+			for sc in Story.TALK:
+				Story.talks[sc] = true
+			if id == "75":
+				main.screens._story_ch = 8
+				main.screens._story_sel = "c8s5"
+				Game.set_screen("story")
+			elif id == "76":
+				Story.talks.erase("c8s5_pre")
+				Game.start_story("c8s5")
+				await main.get_tree().process_frame
+				for i in 1:
+					main.talk._advance()
+			else:
+				Game.start_story("c8s5")
+				await main.get_tree().process_frame
+				Game.story.round = 1
+				Game._story_round_begin()
 		"71", "72": # 시즌 2 원정: 71 = 7장 지도(4스테이지 깬 뒤) / 72 = 마지막 스테이지 시작 대화(이레)
 			Defs.set_season2(true)
 			Story._ensure()
