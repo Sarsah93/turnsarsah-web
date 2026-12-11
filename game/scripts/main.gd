@@ -88,12 +88,12 @@ func _ready() -> void:
 	get_viewport().size_changed.connect(_on_resized)
 	_apply_ui_scale()
 	_apply_safe_area()
-	if _arg("autoplay") != "":
+	if _arg("autoplay") != "" or _web_query("autoplay") != "": # 웹: ?autoplay=1&auto_variant=endless&auto_god=1&auto_ts=4
 		var ap: Node = load("res://scripts/dev/autoplay.gd").new()
 		add_child(ap)
 	if _arg("netbot") != "" or _web_query("netbot") != "": # 개발용: 온라인 자동 시험 (웹: ?netbot=1&server=ws://...)
 		add_child(load("res://scripts/dev/net_bot.gd").new())
-	var shot := _arg("shot")
+	var shot := _arg("shot") if _arg("shot") != "" else _web_query("shot") # 웹: ?shot=89 (개발용 재현)
 	if shot != "":
 		await get_tree().process_frame
 		await Shots.apply(shot, self)

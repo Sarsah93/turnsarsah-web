@@ -653,6 +653,36 @@ static func apply(id: String, main: Node) -> void:
 				Game.set_screen("result")
 			else:
 				Game.changed.emit()
+		"89": # 메모리 재현: 엔드리스 23스테이지, 목숨 1, 13유닛 → 마지막 전투를 실제로 보고 결과 화면까지
+			Game.new_game(4242, "endless")
+			await main.get_tree().process_frame
+			var p := Game.me()
+			p.cap = 13
+			p.level = 13
+			var ids: Array = Defs.units.filter(func(d): return d.cost >= 3).map(func(d): return d.id)
+			p.board = []
+			var holder := {"board": []}
+			for i in 13:
+				var its: Array = [Defs.ITEMS[i % Defs.ITEMS.size()].id, Defs.ITEMS[(i + 3) % Defs.ITEMS.size()].id]
+				if OS.get_environment("SHOT_ITEMS") != "": # 예: tear,feather,staff
+					its = OS.get_environment("SHOT_ITEMS").split(",")
+				var u := U(ids[i * 3 % ids.size()], 3, its)
+				holder.board.append({"unit": u, "hex": Game._free_hex(holder, Game._is_front(u.def))})
+			p.board = holder.board
+			Game.stage = int(OS.get_environment("SHOT_ST")) if OS.get_environment("SHOT_ST") != "" else 23
+			Game.round = int(OS.get_environment("SHOT_R")) if OS.get_environment("SHOT_R") != "" else 2
+			Game.info = Game.round_at(Game.stage, Game.round)
+			Game.lives = 1
+			Game.phase = "planning"
+			Game.speed = 4.0
+			Game.changed.emit()
+			var t0 := Time.get_ticks_msec()
+			main.get_tree().create_timer(0.5).timeout.connect(Game.start_combat)
+			var mon := func():
+				while true:
+					await main.get_tree().create_timer(0.5).timeout
+					print("[mem89] t=%.1f screen=%s phase=%s ct=%.1f static=%.1fMB nodes=%d objs=%d vram=%.1fMB" % [(Time.get_ticks_msec() - t0) / 1000.0, Game.screen, Game.phase, Game.combat.time if Game.combat != null else -1.0, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
+			mon.call()
 		"33": # 온라인 전투에서 내가 1팀(위쪽): 판을 돌려 내 편이 아래에 보여야 함
 			base_state(3, 2)
 			Game.mode = "online"

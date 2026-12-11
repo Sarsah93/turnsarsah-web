@@ -63,7 +63,7 @@ func _stream(fmt: String, name: String, loop := false) -> AudioStream:
 
 ## 효과음. pitch = 재생 속도(높낮이), min_gap_ms = 같은 소리 최소 간격
 func sfx(name: String, pitch := 1.0, db := 0.0, min_gap_ms := 45) -> void:
-	if not enabled:
+	if not enabled or not _web_live:
 		return
 	var now := Time.get_ticks_msec()
 	if now - int(_last.get(name, -10000)) < min_gap_ms:
@@ -92,7 +92,7 @@ static func voice_pitch(def_id: String) -> float:
 
 ## mood: happy(끝을 올림) / sad(내려감) / excited(빠르고 높게) / hurt(짧게 떨어짐) / talk(보통)
 func babble(def_id: String, mood := "talk", n := -1) -> void:
-	if not enabled:
+	if not enabled or not _web_live:
 		return
 	var key := "voice:" + def_id
 	var now := Time.get_ticks_msec()
@@ -117,6 +117,8 @@ func babble(def_id: String, mood := "talk", n := -1) -> void:
 func _say_later(syl: String, pitch: float, delay: float) -> void:
 	if delay > 0.0:
 		await get_tree().create_timer(delay, true, false, true).timeout
+	if not _web_live:
+		return
 	var s := _stream(VOICE_DIR, "syl_" + syl)
 	if s == null:
 		return
@@ -126,6 +128,31 @@ func _say_later(syl: String, pitch: float, delay: float) -> void:
 	p.pitch_scale = clampf(pitch, 0.4, 3.0)
 	p.volume_db = -3.0
 	p.play()
+
+# 웹: 브라우저 오디오(AudioContext)가 잠든(suspended) 동안 소리를 틀면, 그 소리는 끝나지 않은 채로
+#     Web Audio 노드가 계속 쌓여 탭 메모리가 초당 수 MB씩 불어난다
+#     (엔드리스 딜 20스테이지쯤 크롬 'Out of Memory' 의 원인). → 깨어 있을 때만 틀고, 깨어나면 배경음을 다시.
+const _JS_AUDIO_LIVE := "(function(){var a=window.__gapdayAudio;if(!a||!a.length)return true;for(var i=0;i<a.length;i++){if(a[i].state==='running')return true}return false})()"
+var _web_live := true
+var _live_t := 0.0
+
+func _process(dt: float) -> void:
+	if not OS.has_feature("web") or not enabled:
+		set_process(false)
+		return
+	_live_t -= dt
+	if _live_t > 0.0:
+		return
+	_live_t = 0.25
+	var live := bool(JavaScriptBridge.eval(_JS_AUDIO_LIVE, true))
+	if live == _web_live:
+		return
+	_web_live = live
+	if live:
+		_restart_bgm()
+	else:
+		for p in _sfx + _voice:
+			p.stop()
 
 # 웹: 브라우저는 화면을 처음 누르기 전에 시작한 소리를 버린다(타이틀 배경음이 안 들리던 원인)
 #     → 첫 입력 때 지금 배경음을 다시 튼다.
@@ -165,6 +192,9 @@ func _pick_bgm() -> void:
 
 func play_bgm(name: String, fade := 0.8) -> void:
 	if name == _bgm_name or not enabled:
+		return
+	if not _web_live: # 깨어나면 _restart_bgm 이 이 곡을 튼다
+		_bgm_name = name
 		return
 	var s := _stream(BGM_DIR, name, true)
 	if s == null:
