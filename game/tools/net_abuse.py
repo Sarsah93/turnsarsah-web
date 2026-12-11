@@ -29,15 +29,24 @@ def frame(payload, opcode=2, fake_len=None):
     body = bytes(b ^ mask[i % 4] for i, b in enumerate(payload))
     return hdr + mask + body
 
+_dead = set()
+
 def alive(s):
-    try:
-        s.settimeout(0.2)
-        d = s.recv(65536)
-        return d != b""
-    except socket.timeout:
-        return True
-    except OSError:
+    # 서버가 끊은 연결: 빈 수신(FIN), 오류(RST), 또는 WebSocket 닫기 프레임(0x88)을 받은 경우.
+    # 닫기 프레임은 데이터라서 예전처럼 "뭔가 받았으면 열림"으로 세면 이미 끊은 연결도 열린 것으로 잘못 센다.
+    if id(s) in _dead:
         return False
+    try:
+        s.setblocking(False)
+        d = s.recv(65536)
+        dead = d == b"" or d[0] == 0x88
+    except BlockingIOError:
+        dead = False
+    except OSError:
+        dead = True
+    if dead:
+        _dead.add(id(s))
+    return not dead
 
 def check_server(tag):
     t = time.time()
