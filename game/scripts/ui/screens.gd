@@ -378,15 +378,19 @@ func _result() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 0 if c else 4)
 	var first: bool = me.place == 1
-	var t := Style.label(tr("MSG_FIRST") if first else tr("LBL_YOU_PLACED"), 26 if c else 40, Color.WHITE, 12)
+	var endless := Game.is_endless()
+	var t := Style.label(tr("LBL_ENDLESS_REACHED") if endless else (tr("MSG_FIRST") if first else tr("LBL_YOU_PLACED")), 26 if c else 40, Color.WHITE, 12)
 	t.add_theme_color_override("font_outline_color", Style.INK)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
-	var big := Style.label(tr("LBL_PLACE") % me.place, 72 if c else 120, Style.GOLD if me.place <= 4 else Color.WHITE, 24)
+	var big := Style.label(("%d-%d" % [Game.stage, Game.round]) if endless else (tr("LBL_PLACE") % me.place), 72 if c else 120, Style.GOLD if me.place <= 4 else Color.WHITE, 24)
 	big.add_theme_color_override("font_outline_color", Style.INK)
 	big.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(big)
-	var sub := Style.label(tr("MSG_RESULT_SUB") if me.place <= 4 else tr("MSG_RESULT_SUB_LOSE"), 15 if c else 22, Color.WHITE, 8)
+	var sub_txt := tr("MSG_RESULT_SUB") if me.place <= 4 else tr("MSG_RESULT_SUB_LOSE")
+	if endless:
+		sub_txt = tr("MSG_ENDLESS_NEW_BEST") if Game.endless_new_best else tr("LBL_ENDLESS_BEST") + "  " + Game.endless_label(int(Records.stat("endless_best", 0)))
+	var sub := Style.label(sub_txt, 15 if c else 22, Color.WHITE, 8)
 	sub.add_theme_color_override("font_outline_color", Style.INK)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
@@ -412,6 +416,16 @@ func _result() -> void:
 	bv.add_child(Hud.title(tr("LBL_ROUNDS") + " %d-%d" % [Game.stage, Game.round], 15 if c else 18))
 	var ps: Array = Game.players.duplicate()
 	ps.sort_custom(func(a, b): return a.place < b.place)
+	if endless: # 엔드리스 딜: 순위 대신 기록
+		ps = []
+		for row in [["♾ " + tr("LBL_ENDLESS_NOW"), "%d-%d" % [Game.stage, Game.round]], ["🏆 " + tr("LBL_ENDLESS_BEST"), Game.endless_label(int(Records.stat("endless_best", 0)))], ["🎲 " + tr("LBL_ENDLESS_RUNS"), str(int(Records.stat("endless_runs", 0)))]]:
+			var er := HBoxContainer.new()
+			er.add_theme_constant_override("separation", 10)
+			var k := Style.label(row[0], 14 if c else 19, Style.INK_SOFT)
+			k.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			er.add_child(k)
+			er.add_child(Style.label(row[1], 15 if c else 21, Style.INK))
+			bv.add_child(er)
 	for p in ps:
 		var r := HBoxContainer.new()
 		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 12 if c else 16, Style.INK))
@@ -420,7 +434,7 @@ func _result() -> void:
 		if Game.variant == "crown" and Game.crowns(p) > 0:
 			r.add_child(Style.label(" 👑×%d" % Game.crowns(p), 13 if c else 18, Style.GOLD.darkened(0.25)))
 		bv.add_child(r)
-	if Game.history.size() >= 2:
+	if Game.history.size() >= 2 and not endless:
 		var gl := Style.label("📈 " + tr("LBL_PLACE_GRAPH"), 13 if c else 16, Style.INK_SOFT)
 		bv.add_child(gl)
 		var g := PlaceGraph.new(Game.history, Game.players, true)

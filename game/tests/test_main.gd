@@ -133,6 +133,49 @@ func _ready() -> void:
 	Game.players[k3].crowns = 0
 	Game.set_no = 5
 	eq("fifth set ends", Game._crown_award(Game.players[5]), true)
+	# ── 엔드리스 딜: 혼자, 목숨 3, 최대 12레벨, 떠돌이 패거리·선물 라운드 ──
+	Game.start_variant("endless")
+	eq("endless solo", [Game.players.size(), Game.lives, Game.max_level(Game.me()), Game.screen], [1, 3, 12, "game"])
+	eq("endless rounds", [Game.round_at(2, 2).kind, Game.round_at(2, 4).kind, Game.round_at(2, 7).kind, Game.round_at(4, 1).gift, Game.round_at(5, 1).gift, Game.round_at(7, 1).gift], ["endless", "draft", "boss", true, false, true])
+	var eb1: Array = Game.endless_board(6, 2).map(func(b): return [b.unit.def, b.unit.star, b.hex])
+	var eb2: Array = Game.endless_board(6, 2).map(func(b): return [b.unit.def, b.unit.star, b.hex])
+	eq("endless board stable", eb1, eb2)
+	eq("endless grows", Game.endless_board(12, 2).size() > Game.endless_board(3, 2).size() and Game.endless_power(14) > Game.endless_power(6), true)
+	eq("endless boss laps", [Game._endless_boss(2).unit, Game._endless_boss(7).unit, Game._endless_boss(7).power > Game._endless_boss(2).power], [Defs.BOSSES[0].unit, Defs.BOSSES[0].unit, true])
+	var lv := {"level": 9, "xp": 0, "cap": 12}
+	Game._gain_xp(lv, 1000)
+	eq("level 12 cap", lv.level, 12)
+	Game.phase = "gift"
+	Game.gift_choices = ["cap", "rerolls", "gold"]
+	Game.choose_gift("cap")
+	eq("gift cap", [Game.max_level(Game.me()), Game.phase != "gift"], [13, true])
+	Game.phase = "gift"
+	Game.gift_choices = ["rerolls"]
+	Game.choose_gift("rerolls")
+	var g0: int = Game.me().gold
+	Game.phase = "planning"
+	Game.reroll()
+	eq("gift reroll is free", [Game.me().gold, Game.me().free_rerolls], [g0, Game.ENDLESS_FREE_REROLLS - 1])
+	# 봇이 끝까지 돌면 목숨이 다해 결과 화면
+	Game.new_game(7, "endless")
+	var eg := 0
+	while Game.screen == "game" and eg < 3000:
+		eg += 1
+		var ep := Game.me()
+		match Game.phase:
+			"draft":
+				Game.pick_draft(0)
+				Game._finish_draft()
+			"augment":
+				Game.choose_augment(Game.augment_choices[0])
+			"gift":
+				Game.choose_gift(Game.gift_choices[0])
+			"planning":
+				Game._bot_turn(ep)
+				Game.start_combat()
+				Game.combat.run_to_end()
+				Game.end_combat()
+	eq("endless run ends", [Game.screen, Game.lives, Game.stage >= 4], ["result", 0, true])
 	Game.start_variant("classic")
 	Game.quit_to_menu()
 	print("poker ms: ", Time.get_ticks_msec() - t0)

@@ -38,7 +38,7 @@ var ban_suit := "H" # 첫 보스(고블린 로드) '문양 금지' 규칙의 문
 
 ## 이번 판 보스 정보 (금지 문양처럼 판마다 정해지는 값을 붙여서)
 func boss_at(st: int) -> Dictionary:
-	var b: Dictionary = Defs.boss_for_stage(st).duplicate()
+	var b: Dictionary = _endless_boss(st) if is_endless() and st >= 2 else Defs.boss_for_stage(st).duplicate()
 	if b.get("rule", "") == "BAN_SUIT":
 		b.ban = ban_suit
 	return b
@@ -105,6 +105,8 @@ func is_puzzle() -> bool:
 func sector() -> String:
 	if is_story():
 		return str(story.spec.get("sector", Story.chapter(story.ch).sector))
+	if is_endless() and stage >= 2:
+		return Defs.BOSSES[(stage - 2) % Defs.BOSSES.size()].sector
 	return Defs.sector_for_stage(stage)
 
 ## 원정 스테이지가 정한 계절("" = 오늘 날짜대로)
@@ -116,9 +118,11 @@ func preview_board() -> Array:
 	if is_story():
 		return [] if story.spec.get("dark", false) else story.enemy
 	if info.kind == "boss":
-		return boss_board(Defs.boss_for_stage(stage))
+		return boss_board(boss_at(stage))
 	if info.kind == "creep":
 		return creep_board(info.round)
+	if info.kind == "endless":
+		return endless_board(stage, round)
 	return []
 
 static func find_unit(p: Dictionary, uid: String) -> Dictionary:
@@ -155,7 +159,7 @@ func _init_pool() -> Dictionary:
 	return p
 
 func _roll_shop(p: Dictionary) -> Array:
-	var odds: Array = Defs.SHOP_ODDS[p.level]
+	var odds: Array = Defs.shop_odds(p.level)
 	var joker_chance := 0.08 if "bottom_deal" in p.augments else (0.03 if p.level >= 4 else 0.0)
 	var out: Array = []
 	var boost := {} # 3성 이상 가진 유닛: 같은 코스트 안에서 나올 가중치 OWNED3_ODDS 배
@@ -539,7 +543,7 @@ func _bot_joker(p: Dictionary) -> void:
 
 func _bot_turn(p: Dictionary) -> void:
 	var target: int = TARGET_LEVEL[mini(stage, TARGET_LEVEL.size() - 1)]
-	while p.level < target and p.level < Defs.MAX_LEVEL and p.gold >= Defs.XP_COST + 2:
+	while p.level < target and p.level < max_level(p) and p.gold >= Defs.XP_COST + 2:
 		p.gold -= Defs.XP_COST
 		_gain_xp(p, 4)
 	for rolls in 6:
@@ -570,14 +574,18 @@ func _bot_turn(p: Dictionary) -> void:
 	_bot_joker(p)
 	_bot_arrange(p)
 
+## 최대 레벨 (엔드리스 딜은 12, 선물로 더 올릴 수 있음)
+static func max_level(p: Dictionary) -> int:
+	return int(p.get("cap", Defs.MAX_LEVEL))
+
 static func _gain_xp(p: Dictionary, n: int) -> void:
-	if p.level >= Defs.MAX_LEVEL:
+	if p.level >= max_level(p):
 		return
 	p.xp += n
-	while p.level < Defs.MAX_LEVEL and p.xp >= Defs.XP_TO_NEXT[p.level]:
-		p.xp -= Defs.XP_TO_NEXT[p.level]
+	while p.level < max_level(p) and p.xp >= Defs.xp_need(p.level):
+		p.xp -= Defs.xp_need(p.level)
 		p.level += 1
-	if p.level >= Defs.MAX_LEVEL:
+	if p.level >= max_level(p):
 		p.xp = 0
 
 # ───────────────────────── PvE 구성 ─────────────────────────
@@ -702,11 +710,16 @@ func _deal_table() -> void:
 	ban_suit = Defs.SUITS[rng.randi_below(4)]
 	pool = _init_pool()
 	players = []
-	for i in 8:
+	for i in (1 if variant == "endless" else 8):
 		players.append(_make_player(i))
+	if variant == "endless":
+		players[0].cap = int(Defs.VARIANTS.endless.cap)
+		lives = int(Defs.VARIANTS.endless.lives)
+		gift_choices = []
+		endless_new_best = false
 	stage = 1
 	round = 1
-	info = Defs.round_info(1, 1)
+	info = round_at(1, 1)
 	combat = null
 	opponent = null
 	boss = {}
@@ -759,9 +772,180 @@ func start_variant(v: String) -> void:
 		v = "classic"
 	new_game(-1, v)
 
+
+# ───────────────────────── 엔드리스 딜 ─────────────────────────
+# 혼자서 끝없는 스테이지. 1스테이지는 평소처럼(셔플 게이트 + 야생 펫), 2스테이지부터는
+# 1~6라운드 떠돌이 패거리(스테이지마다 세짐) · 4라운드 셔플 게이트 · 7라운드 땅의 보스(5땅을 돌며 점점 세짐).
+# 체력 대신 목숨 3개(지면 하나씩), 3스테이지마다 선물 셋 중 하나.
+const GIFTS := {
+	"items": {"icon": "🎒"}, "augment": {"icon": "🛕"}, "merge": {"icon": "⭐"},
+	"rerolls": {"icon": "🔄"}, "cap": {"icon": "⏫"}, "gold": {"icon": "🪙"}, "life": {"icon": "❤"},
+}
+const ENDLESS_FREE_REROLLS := 5
+var lives := 3
+var gift_choices: Array = []
+
+func is_endless() -> bool:
+	return variant == "endless" and mode == "arena"
+
+## 이번 판 규칙의 라운드 정보 (엔드리스 딜은 대전 라운드가 떠돌이 패거리, 3스테이지마다 선물)
+func round_at(st: int, r: int) -> Dictionary:
+	var inf := Defs.round_info(st, r)
+	if is_endless() and st >= 2:
+		if inf.kind == "pvp":
+			inf.kind = "endless"
+		inf.gift = r == 1 and st >= 4 and (st - 1) % 3 == 0
+	return inf
+
+## 엔드리스 딜 적 세기 배율 (스테이지가 오를수록 한없이)
+static func endless_power(st: int) -> float:
+	var k := maxi(0, st - 3)
+	return 1.0 + 0.05 * k + 0.0025 * k * k
+
+## 떠돌이 패거리: 스테이지가 오를수록 수·코스트·별·아이템이 늘어난다. 같은 라운드는 늘 같은 판(미리보기 = 실제)
+func endless_board(st: int, r: int) -> Array:
+	var g := Rng.new(seed * 131 + st * 977 + r * 7 + 3)
+	var n := clampi(st + 2, 3, 9) + (1 if r >= 4 else 0) + clampi((st - 9) / 2, 0, 2)
+	var max_cost := clampi(1 + st / 2, 1, 5)
+	var min_cost := clampi((st - 5) / 3, 1, 4)
+	var defs: Array = Defs.units.filter(func(d): return d.cost <= max_cost and d.cost >= min_cost and d.id != Defs.WILD_ID and d.id != Defs.IRRY_ID)
+	var star2 := clampf(0.15 * (st - 2), 0.0, 1.0)
+	var star3 := clampf(0.05 * (st - 8), 0.0, 0.7)
+	var units: Array = []
+	for i in n:
+		var d: Dictionary = defs[g.randi_below(defs.size())]
+		var x := g.next()
+		var star := 3 if x < star3 else (2 if x < star3 + star2 else 1)
+		units.append(make_unit(d.id, star, [], "e"))
+	for k in maxi(0, (st - 1) * 3 / 2):
+		var u: Dictionary = units[g.randi_below(units.size())]
+		if u.items.size() < 3:
+			u.items.append(Defs.ITEMS[g.randi_below(Defs.ITEMS.size())].id)
+	var holder := {"board": []}
+	for u in units:
+		var hx = _free_hex(holder, _is_front(u.def))
+		if hx == null:
+			break
+		holder.board.append({"unit": u, "hex": hx})
+	return holder.board
+
+## 엔드리스 딜의 보스: 2스테이지부터 다섯 땅의 보스가 차례로, 한 바퀴 돌 때마다 더 세게
+func _endless_boss(st: int) -> Dictionary:
+	var k := st - 2
+	var b: Dictionary = Defs.BOSSES[k % Defs.BOSSES.size()].duplicate()
+	var lap := k / Defs.BOSSES.size()
+	b.power = float(b.power) * (0.8 + 0.25 * lap) * (1.0 + 0.03 * maxi(0, st - 6)) # 첫 바퀴는 목숨을 덜 잃게 조금 약하게
+	b.stage = st
+	return b
+
+## 선물 고르기: 지금 상황에서 줄 수 있는 것 중 셋
+func _roll_gifts() -> Array:
+	var ok: Array = ["items", "augment", "rerolls", "cap", "gold"]
+	var p := me()
+	if p.board.any(func(b): return int(b.unit.star) < 3):
+		ok.append("merge")
+	if lives < int(Defs.VARIANTS.endless.lives):
+		ok.append("life")
+	return rng.shuffle(ok).slice(0, 3)
+
+func choose_gift(id: String) -> void:
+	if phase != "gift" or not id in gift_choices:
+		return
+	var p := me()
+	Audio.sfx("augment")
+	match id:
+		"items":
+			for i in 2:
+				_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+		"augment":
+			var opts: Array = Defs.AUGMENTS.filter(func(x): return x.tier == 3 and not x.id in p.augments)
+			if opts.is_empty():
+				opts = Defs.AUGMENTS.filter(func(x): return not x.id in p.augments)
+			if not opts.is_empty():
+				var a: String = opts[rng.randi_below(opts.size())].id
+				p.augments.append(a)
+				Records.see("augment", a)
+				if a == "chip_invest": p.gold += 12
+				if a == "bottom_deal": _add_unit(p, Defs.WILD_ID)
+				show_banner(tr("AUG_" + a), tr("AUG_" + a + "_DESC"), "#8a7aff", "info", 2.4)
+		"merge": # 가장 값진 유닛 하나의 별 하나 올리기
+			var best: Dictionary = {}
+			var bv := -1.0
+			for b in p.board:
+				if int(b.unit.star) < 3:
+					var v: float = Defs.unit(b.unit.def).cost * pow(Defs.MERGE_COPIES, int(b.unit.star) - 1)
+					if v > bv:
+						bv = v
+						best = b.unit
+			if not best.is_empty():
+				best.star = int(best.star) + 1
+				show_banner("⭐ " + Defs.unit_name(best.def), "★".repeat(best.star), "#ffb21e", "info", 1.6)
+		"rerolls":
+			p.free_rerolls = int(p.get("free_rerolls", 0)) + ENDLESS_FREE_REROLLS
+		"cap":
+			p.cap = max_level(p) + 1
+		"gold":
+			p.gold += 15
+		"life":
+			lives = mini(lives + 1, int(Defs.VARIANTS.endless.lives))
+	gift_choices = []
+	info.gift = false
+	_begin_round()
+
+## 엔드리스 딜 전투 끝: 지면 목숨 하나, 목숨이 다하면 끝
+func _endless_end_combat(c: Combat, my_win: bool) -> void:
+	var p := me()
+	_apply_result(p, "win" if my_win else ("loss" if c.winner == 1 else "draw"), 0)
+	p.hp = start_hp()
+	p.gold += c.gold_earned
+	if "overload" in p.augments:
+		p.overload = p.overload + 1 if p.last_hand == c.hands[0].type else 0
+	if my_win:
+		if info.kind == "boss":
+			for i in 2:
+				_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+			p.gold += 5
+		elif info.kind == "creep" or round in [3, 6]:
+			_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+	elif c.winner == 1 and stage >= 2: # 1스테이지(몸풀기)는 져도 목숨이 그대로
+		lives -= 1
+	_track_history()
+	combat = null
+	combat_end_wait = -1.0
+	combat_finished.emit()
+	if lives <= 0:
+		phase = "intro"
+		p.alive = false
+		p.place = 1
+		var best_before := int(Records.stat("endless_best", 0))
+		endless_new_best = stage * 100 + round > best_before
+		Records.high("endless_best", float(stage * 100 + round))
+		Records.add("endless_runs")
+		Records.flush()
+		Audio.sfx("game_over")
+		Settings.vibrate(120)
+		set_screen("result")
+		return
+	p.gold += _income(p, stage)
+	_gain_xp(p, 2)
+	var nr := Defs.next_round(stage, round)
+	stage = nr.x
+	round = nr.y
+	info = round_at(stage, round)
+	boss = {}
+	enemy_board = []
+	Records.flush()
+	_begin_round()
+
+var endless_new_best := false
+
+## 기록(스테이지×100 + 라운드) → "12-3"
+static func endless_label(v: int) -> String:
+	return "%d-%d" % [v / 100, v % 100] if v > 0 else "-"
+
 ## 셔플·증강을 고르는 동안은 상점을 닫는다(고른 뒤 새 상점이 열리므로 지금 상점은 곧 버려짐)
 func shop_closed() -> bool:
-	return phase in ["draft", "augment"]
+	return phase in ["draft", "augment", "gift"]
 
 func buy(slot: int, p: Dictionary = {}) -> void:
 	if is_puzzle() or talking or shop_closed():
@@ -804,6 +988,10 @@ func reroll(p: Dictionary = {}) -> void:
 	if p.is_empty():
 		p = me()
 	var free: bool = "prob_warp" in p.augments and rng.next() < 0.25
+	var gifted := not free and int(p.get("free_rerolls", 0)) > 0 # 엔드리스 딜 선물: 공짜 새로고침
+	if gifted:
+		p.free_rerolls -= 1
+		free = true
 	if not free and p.gold < Defs.REROLL_COST:
 		Audio.sfx("error")
 		return
@@ -814,7 +1002,7 @@ func reroll(p: Dictionary = {}) -> void:
 	_return_shop(p.shop)
 	p.shop = _roll_shop(p)
 	_see_shop()
-	if free:
+	if free and not gifted:
 		show_banner(tr("AUG_prob_warp"), tr("MSG_FREE_REROLL"), "#8a7aff", "info", 1.0)
 	changed.emit()
 
@@ -827,7 +1015,7 @@ func buy_xp(p: Dictionary = {}) -> void:
 		return
 	if p.is_empty():
 		p = me()
-	if p.gold < Defs.XP_COST or p.level >= Defs.MAX_LEVEL:
+	if p.gold < Defs.XP_COST or p.level >= max_level(p):
 		Audio.sfx("error")
 		return
 	p.gold -= Defs.XP_COST
@@ -1044,6 +1232,10 @@ func start_combat() -> void:
 		enemy_board = creep_board(info.round)
 		opponent = "creep"
 		enemy_setup = {"placed": enemy_board, "augments": [], "creep": true}
+	elif info.kind == "endless":
+		enemy_board = endless_board(stage, round)
+		opponent = "endless"
+		enemy_setup = {"placed": enemy_board, "augments": [], "power": endless_power(stage)}
 	elif info.kind == "boss":
 		boss = boss_at(stage)
 		enemy_board = boss_board(boss)
@@ -1094,6 +1286,9 @@ func end_combat() -> void:
 	_track_combat_end(c, my_win)
 	if is_story():
 		_story_end_combat(c, my_win)
+		return
+	if is_endless():
+		_endless_end_combat(c, my_win)
 		return
 	_apply_result(p, "win" if my_win else ("loss" if c.winner == 1 else "draw"), 0 if my_win else c.survivors_damage(1))
 	p.gold += c.gold_earned
@@ -1147,7 +1342,7 @@ func end_combat() -> void:
 	var nr := Defs.next_round(stage, round)
 	stage = nr.x
 	round = nr.y
-	info = Defs.round_info(stage, round)
+	info = round_at(stage, round)
 	boss = {}
 	enemy_board = []
 	Records.flush()
@@ -1301,7 +1496,7 @@ func _finish_draft() -> void:
 	var nr := Defs.next_round(stage, round)
 	stage = nr.x
 	round = nr.y
-	info = Defs.round_info(stage, round)
+	info = round_at(stage, round)
 	_begin_round()
 
 func _to_planning() -> void:
@@ -1335,6 +1530,12 @@ func _begin_round() -> void:
 			Records.see("unit", d.def)
 		changed.emit()
 		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 2.0)
+		return
+	if info.get("gift", false): # 엔드리스 딜: 3스테이지마다 선물
+		gift_choices = _roll_gifts()
+		phase = "gift"
+		changed.emit()
+		Audio.sfx("round_start")
 		return
 	if info.augment:
 		var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
@@ -1464,7 +1665,10 @@ func advance(dt: float) -> void:
 						Audio.babble(f.def, "happy")
 				elif not me().board.is_empty():
 					Audio.babble(me().board[0].unit.def, "sad")
-				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), tr("MSG_TIEBREAK") if combat.judged else "", "#3fbf7f" if won else ("#6f7fa0" if combat.winner == 1 else "#9a86c8"), "win" if won else ("lose" if combat.winner == 1 else "draw"), 2.2)
+				var sub := tr("MSG_TIEBREAK") if combat.judged else ""
+				if is_endless() and combat.winner == 1 and stage >= 2:
+					sub = tr("MSG_LIFE_LEFT") % maxi(0, lives - 1)
+				show_banner(tr("MSG_WIN") if won else (tr("MSG_LOSE") if combat.winner == 1 else tr("MSG_DRAW")), sub, "#3fbf7f" if won else ("#6f7fa0" if combat.winner == 1 else "#9a86c8"), "win" if won else ("lose" if combat.winner == 1 else "draw"), 2.2)
 			combat_end_wait -= dt
 			if combat_end_wait <= 0.0:
 				end_combat()

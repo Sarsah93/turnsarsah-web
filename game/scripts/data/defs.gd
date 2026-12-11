@@ -435,7 +435,18 @@ const XP_TO_NEXT := [0, 2, 2, 6, 10, 20, 36, 56, 80, 0]
 const SHOP_ODDS := [
 	[], [1, 0, 0, 0, 0], [1, 0, 0, 0, 0], [0.75, 0.25, 0, 0, 0], [0.5, 0.33, 0.17, 0, 0], [0.38, 0.35, 0.22, 0.05, 0],
 	[0.25, 0.35, 0.28, 0.1, 0.02], [0.16, 0.26, 0.32, 0.2, 0.06], [0.12, 0.2, 0.3, 0.27, 0.11], [0.1, 0.15, 0.25, 0.3, 0.2],
+	# 10~12레벨은 엔드리스 딜에서만
+	[0.08, 0.12, 0.22, 0.3, 0.28], [0.05, 0.1, 0.2, 0.32, 0.33], [0.04, 0.08, 0.18, 0.32, 0.38],
 ]
+
+static func shop_odds(level: int) -> Array:
+	return SHOP_ODDS[clampi(level, 1, SHOP_ODDS.size() - 1)]
+
+## 다음 레벨까지 경험치 (9레벨 위는 엔드리스 딜에서만: 104, 128, 152 …)
+static func xp_need(level: int) -> int:
+	if level < 9:
+		return XP_TO_NEXT[level]
+	return 80 + 24 * (level - 8)
 const POOL_SIZE := [0, 14, 12, 10, 8, 6] # 2개 합성이라 풀을 줄여 3성이 너무 흔하지 않게
 const LEGEND_POOL := {4: 6, 5: 4} # 전설은 하나뿐인 존재라 같은 코스트보다 2장 적게 (5코 전설 3성 = 4장 독점)
 
@@ -460,7 +471,7 @@ const VARIANTS := {
 	"classic": {"hp": 100, "icon": "🃏"},
 	"long": {"hp": 200, "icon": "🕯"},
 	"crown": {"hp": 100, "icon": "👑", "crowns": 3, "sets": 5},
-	"endless": {"hp": 100, "icon": "♾", "solo": true, "wip": true},
+	"endless": {"hp": 100, "icon": "♾", "solo": true, "lives": 3, "cap": 12},
 }
 const ONLINE_VARIANTS := ["classic", "long", "crown"]
 

@@ -59,7 +59,7 @@ static func base_state(stage: int, round: int) -> void:
 	me.shop = ["hobgoblin", "sphinx", "wolf_rider", "lizardman", "needle_lizard"]
 	Game.stage = stage
 	Game.round = round
-	Game.info = Defs.round_info(stage, round)
+	Game.info = Game.round_at(stage, round)
 	Game.phase = "planning"
 	Game.timer = 22.0
 	Game.freeze = true
@@ -628,6 +628,29 @@ static func apply(id: String, main: Node) -> void:
 			if id == "84":
 				Game._crown_award(Game.me())
 				Game.set_screen("crown")
+			else:
+				Game.changed.emit()
+		"86", "87", "88": # 엔드리스 딜: 86 8-3 준비(떠돌이 패거리 미리보기, 목숨 2) / 87 선물 고르기 / 88 결과(최고 기록 경신)
+			Game.variant = "endless"
+			base_state(8 if id != "87" else 7, 3 if id != "87" else 1)
+			Records.stat("games") # 저장 파일을 먼저 읽게 한 뒤 덮어쓴다
+			Records.stats["endless_best"] = 1104
+			Records.stats["endless_runs"] = 6
+			Game.lives = 2
+			Game.me().level = 10
+			Game.me().free_rerolls = 3
+			main.hud.hide_banner()
+			if id == "87":
+				Game.phase = "gift"
+				Game.gift_choices = ["merge", "cap", "rerolls"]
+				Game.changed.emit()
+			elif id == "88":
+				Game.stage = 12
+				Game.round = 5
+				Game.lives = 0
+				Game.endless_new_best = true
+				Records.stats["endless_best"] = 1205
+				Game.set_screen("result")
 			else:
 				Game.changed.emit()
 		"33": # 온라인 전투에서 내가 1팀(위쪽): 판을 돌려 내 편이 아래에 보여야 함

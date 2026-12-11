@@ -632,3 +632,28 @@ CROWN_RULE,First to %d 👑 wins · up to %d sets,먼저 👑 %d개를 모으면
 CROWN_NEXT,Next set,다음 세트,次のセット,下一局,下一局
 CROWN_NEXT_SOON,The next set starts soon,곧 다음 세트가 시작돼요,まもなく次のセット,下一局即将开始,下一局即將開始
 CROWN_WAIT_SET,Waiting for the set to finish,세트가 끝나길 기다리는 중,セット終了を待っています,等待本局结束,等待本局結束
+LBL_PICK_GIFT,Pick a gift,선물 고르기,ギフトを選ぶ,选择礼物,選擇禮物
+LBL_GIFT_SUB,You made it to stage %d! Take one.,%d스테이지까지 왔어요! 하나 골라요.,ステージ%dまで来た！ひとつ選んでね。,来到第%d阶段了！选一个吧。,來到第%d階段了！選一個吧。
+GIFT_items,Item bundle,아이템 꾸러미,アイテムセット,道具包,道具包
+GIFT_items_DESC,Get 2 random items.,무작위 아이템 2개.,ランダムなアイテム2個。,随机获得2件道具。,隨機獲得2件道具。
+GIFT_augment,Bonus augment,보너스 증강,ボーナス強化,额外强化,額外強化
+GIFT_augment_DESC,Gain a random top-tier augment.,최상급 증강 하나를 무작위로.,最上級の強化をランダムで1つ。,随机获得1个顶级强化。,隨機獲得1個頂級強化。
+GIFT_merge,Star ticket,별 승급권,スター昇級券,升星券,升星券
+GIFT_merge_DESC,Your most valuable unit gains a ★.,가장 값진 유닛의 별이 하나 올라요.,いちばん価値の高いユニットが★ひとつ昇級。,最有价值的单位升一星。,最有價值的單位升一星。
+GIFT_rerolls,Free rerolls,공짜 새로고침,無料リロール,免费刷新,免費刷新
+GIFT_rerolls_DESC,%d free shop rerolls.,상점 새로고침 %d번 공짜.,ショップのリロール%d回無料。,商店免费刷新%d次。,商店免費刷新%d次。
+GIFT_cap,Bigger table,더 넓은 테이블,広いテーブル,更大的牌桌,更大的牌桌
+GIFT_cap_DESC,Max level becomes %d.,최대 레벨이 %d로 올라요.,最大レベルが%dに。,最高等级提升到%d。,最高等級提升到%d。
+GIFT_gold,Gold pouch,골드 주머니,ゴールド袋,金币袋,金幣袋
+GIFT_gold_DESC,Get 15 gold.,골드 15개.,ゴールド15。,获得15金币。,獲得15金幣。
+GIFT_life,Extra life,목숨 하나 더,ライフ+1,额外生命,額外生命
+GIFT_life_DESC,Get back one lost life.,잃은 목숨 하나를 되찾아요.,失ったライフをひとつ取り戻す。,找回一条失去的生命。,找回一條失去的生命。
+LBL_DRIFTERS,Drifting Band,떠돌이 패거리,さすらいの一団,流浪团伙,流浪團夥
+LBL_ENDLESS_NOW,This run,이번 기록,今回の記録,本次记录,本次紀錄
+LBL_ENDLESS_BEST,Best,최고 기록,最高記録,最佳记录,最佳紀錄
+LBL_ENDLESS_RUNS,Runs,도전 횟수,挑戦回数,挑战次数,挑戰次數
+LBL_ENDLESS_REACHED,You reached,도달한 스테이지,到達ステージ,到达阶段,到達階段
+MSG_ENDLESS_NEW_BEST,New best record!,최고 기록 경신!,最高記録更新！,刷新最佳记录！,刷新最佳紀錄！
+LBL_NEXT_GIFT,Next gift: stage %d,다음 선물: %d스테이지,次のギフト: ステージ%d,下个礼物：第%d阶段,下個禮物：第%d階段
+LBL_FREE_REROLLS,Free rerolls: %d,공짜 새로고침 %d번,無料リロール %d回,免费刷新 %d次,免費刷新 %d次
+MSG_LIFE_LEFT,💔 Lives left: %d,💔 남은 목숨 %d,💔 残りライフ %d,💔 剩余生命 %d,💔 剩餘生命 %d
