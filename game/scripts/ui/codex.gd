@@ -368,9 +368,6 @@ func _tale_world(right: VBoxContainer, c: bool, w: float) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 18 if c else 22))
-	var tag := Style.label(tr("TALE_world_TAG"), 15 if c else 18, Style.INK_SOFT)
-	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(tag)
 	right.add_child(head)
 	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
 	for sec in WORLD_SECS:
