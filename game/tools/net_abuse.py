@@ -31,6 +31,23 @@ def frame(payload, opcode=2, fake_len=None):
 
 _dead = set()
 
+def _has_close(d):
+    # 받은 바이트를 프레임 단위로 훑어 닫기 프레임(opcode 8)이 있는지 본다.
+    # 서버는 접속 직후 ID 프레임(0x82)을 보내므로, 그 뒤에 닫기 프레임이 붙어 오는 경우가 있다.
+    i = 0
+    while i + 2 <= len(d):
+        op = d[i] & 0x0F; n = d[i + 1] & 0x7F; i += 2
+        if n == 126:
+            if i + 2 > len(d): break
+            n = struct.unpack(">H", d[i:i + 2])[0]; i += 2
+        elif n == 127:
+            if i + 8 > len(d): break
+            n = struct.unpack(">Q", d[i:i + 8])[0]; i += 8
+        if op == 8:
+            return True
+        i += n
+    return False
+
 def alive(s):
     # 서버가 끊은 연결: 빈 수신(FIN), 오류(RST), 또는 WebSocket 닫기 프레임(0x88)을 받은 경우.
     # 닫기 프레임은 데이터라서 예전처럼 "뭔가 받았으면 열림"으로 세면 이미 끊은 연결도 열린 것으로 잘못 센다.
@@ -39,7 +56,7 @@ def alive(s):
     try:
         s.setblocking(False)
         d = s.recv(65536)
-        dead = d == b"" or d[0] == 0x88
+        dead = d == b"" or _has_close(d)
     except BlockingIOError:
         dead = False
     except OSError:
