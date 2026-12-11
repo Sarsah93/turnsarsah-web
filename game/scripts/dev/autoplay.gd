@@ -6,10 +6,14 @@ extends Node
 var _t := 0.0
 var _last_ct := -1.0
 var _same := 0
+var _round_key := ""
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
 	Game.speed = 4.0
+	var ts := OS.get_environment("AUTO_TS")
+	if ts != "":
+		Engine.time_scale = float(ts)
 
 func _process(dt: float) -> void:
 	_t += dt
@@ -38,11 +42,21 @@ func _process(dt: float) -> void:
 				Game.story_retry()
 			Game.speed = 4.0
 			return
-	elif Game.screen == "title" or Game.screen == "result":
+	elif Game.screen == "title" or Game.screen == "result" or Game.screen == "map":
 		print("[auto] new game (", Game.screen, ")")
-		Game.new_game()
+		var v := OS.get_environment("AUTO_VARIANT")
+		Game.new_game(-1, v if v != "" else "classic")
 		Game.speed = 4.0
 		return
+	elif Game.screen == "crown":
+		print("[auto] crown set ", Game.set_no, " winner ", Game.set_winner)
+		Game.next_set()
+		Game.speed = 4.0
+		return
+	var rk := "%d-%d" % [Game.stage, Game.round]
+	if rk != _round_key:
+		_round_key = rk
+		print("[mem] %s static=%.1fMB objs=%d nodes=%d orphans=%d res=%d vram=%.1fMB" % [rk, Performance.get_monitor(Performance.MEMORY_STATIC) / 1048576.0, Performance.get_monitor(Performance.OBJECT_COUNT), Performance.get_monitor(Performance.OBJECT_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_ORPHAN_NODE_COUNT), Performance.get_monitor(Performance.OBJECT_RESOURCE_COUNT), Performance.get_monitor(Performance.RENDER_VIDEO_MEM_USED) / 1048576.0])
 	var ct: float = Game.combat.time if Game.combat != null else -1.0
 	print("[auto] %d-%d %s timer=%.1f combat_t=%.2f paused=%s hitstop=%.2f ts=%.2f fps=%d" % [Game.stage, Game.round, Game.phase, Game.timer, ct, Game.paused, Game.hitstop, Engine.time_scale, Engine.get_frames_per_second()])
 	if Game.combat != null and ct == _last_ct and not Game.combat.over:
@@ -61,6 +75,8 @@ func _process(dt: float) -> void:
 						break
 		"augment":
 			Game.choose_augment(Game.augment_choices[0])
+		"gift":
+			Game.choose_gift(Game.gift_choices[0])
 		"planning":
 			var p: Dictionary = Game.me()
 			if Game.is_story():
