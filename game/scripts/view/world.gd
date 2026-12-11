@@ -148,7 +148,7 @@ func set_mode(m: String) -> void:
 		return
 	mode = m
 	sector = ""
-	Seasonal.forced = Game.story_season() if m in ["game", "result", "story_result"] else ""
+	Seasonal.forced = Game.story_season() if m in ["game", "result", "story_result", "crown"] else ""
 	_clear_ambience()
 	for c in scene_root.get_children():
 		c.queue_free()
@@ -174,7 +174,7 @@ func set_mode(m: String) -> void:
 			avatar.position = Vector3(-5.6, 0.15, 3.2)
 			_apply_weather_only()
 			_on_changed()
-		"result", "story_result":
+		"result", "story_result", "crown":
 			set_sector(Game.sector())
 			_build_result()
 
@@ -713,7 +713,7 @@ func _process(dt: float) -> void:
 		avatar.rotation.y = sin(t * 0.8) * 0.3 + (TAU * clampf(_avatar_jump / 0.55, 0.0, 1.0) if _avatar_jump >= 0.0 else 0.0)
 		for v in preview:
 			v.facing = sin(t * 0.6 + v.phase_off) * 0.25
-	elif mode == "result" or mode == "story_result":
+	elif mode in ["result", "story_result", "crown"]:
 		for v in preview:
 			v.facing = sin(t * 0.6 + v.phase_off) * 0.2
 
@@ -745,7 +745,7 @@ func _update_camera(dt: float) -> void:
 			# 섬들을 화면 위쪽으로: 아래 모드 카드가 섬을 가리지 않게
 			cam.position = Vector3(0, 19.0 * dist, 13.0 * dist + 1.9)
 			cam.look_at(Vector3(0, 0, 1.4))
-		"result", "story_result":
+		"result", "story_result", "crown":
 			cam.position = Vector3(0, 7.0 * dist, 12.8 * dist)
 			cam.look_at(Vector3(0, 0.8, 0))
 

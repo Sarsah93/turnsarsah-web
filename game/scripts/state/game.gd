@@ -12,6 +12,8 @@ signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 
 signal talk_requested(scenes: Array, done: Callable) # 스토리 대화 장면 보여 주기
 
 var variant := "classic"              # 그랜드 테이블 모드 (Defs.VARIANTS)
+var set_no := 1                      # 트리플 크라운: 지금 몇 번째 판(세트)인지
+var set_winner := -1                 # 트리플 크라운: 방금 끝난 세트의 1등 자리
 var mode := "arena"                  # arena | story | online (서버에 붙은 클라이언트) | server (서버의 방)
 var me_idx := 0                      # 내 자리 (온라인에서는 서버가 정해 줌)
 var my_team := 0                     # 지금 전투에서 내 팀 (온라인에서 1팀이면 판을 돌려서 보여 줌)
@@ -685,6 +687,18 @@ func new_game(p_seed: int = -1, p_variant := "") -> void:
 	talking = false
 	seed = p_seed if p_seed >= 0 else randi()
 	rng = Rng.new(seed)
+	set_no = 1
+	set_winner = -1
+	_deal_table()
+	unit_dmg = {}
+	unit_taken = {}
+	Records.fresh = []
+	speed = float(Settings.get_v("speed"))
+	set_screen("game")
+	_begin_round()
+
+## 새 판의 테이블: 금지 문양, 카드 더미, 8명, 1-1 라운드
+func _deal_table() -> void:
 	ban_suit = Defs.SUITS[rng.randi_below(4)]
 	pool = _init_pool()
 	players = []
@@ -704,10 +718,38 @@ func new_game(p_seed: int = -1, p_variant := "") -> void:
 	paused = false
 	hand_shown = ""
 	history = []
-	unit_dmg = {}
-	unit_taken = {}
-	Records.fresh = []
-	speed = float(Settings.get_v("speed"))
+
+# ───────────────────────── 트리플 크라운 ─────────────────────────
+static func crowns(p: Dictionary) -> int:
+	return int(p.get("crowns", 0))
+
+## 세트 1등에게 왕관 하나. 끝까지 갈지(3개 모았거나 마지막 세트였는지) 돌려준다
+func _crown_award(champ: Dictionary) -> bool:
+	champ.crowns = crowns(champ) + 1
+	set_winner = champ.idx
+	var v: Dictionary = Defs.VARIANTS.crown
+	return crowns(champ) >= int(v.crowns) or set_no >= int(v.sets)
+
+## 최종 순위: 왕관이 많은 순, 같으면 마지막 세트 등수 순
+func _crown_rank() -> void:
+	var ps: Array = players.duplicate()
+	ps.sort_custom(func(a, b): return crowns(a) > crowns(b) or (crowns(a) == crowns(b) and a.place < b.place))
+	for k in ps.size():
+		ps[k].place = k + 1
+
+## 다음 세트로 넘어가도 남는 것 (온라인 서버는 이름·스킨·사람 여부도)
+func _keep_between_sets(p: Dictionary) -> Dictionary:
+	return {"crowns": crowns(p)}
+
+## 다음 세트: 체력·덱·골드는 처음부터, 왕관만 그대로
+func next_set() -> void:
+	if variant != "crown" or is_online():
+		return
+	var keep: Array = players.map(func(q): return _keep_between_sets(q))
+	set_no += 1
+	_deal_table()
+	for i in players.size():
+		players[i].merge(keep[i], true)
 	set_screen("game")
 	_begin_round()
 
@@ -1083,6 +1125,15 @@ func end_combat() -> void:
 	combat = null
 	combat_end_wait = -1.0
 	combat_finished.emit()
+	if over and variant == "crown":
+		phase = "intro"
+		var final := _crown_award(players.filter(func(q): return q.place == 1)[0])
+		if not final:
+			Audio.sfx("game_win" if set_winner == me_idx else "game_over")
+			Records.flush()
+			set_screen("crown")
+			return
+		_crown_rank()
 	if over:
 		phase = "intro"
 		_record_game()
@@ -1430,6 +1481,7 @@ func start_story(id: String, resume := false) -> void:
 		return
 	mode = "story"
 	variant = "classic"
+	set_no = 1
 	seed = randi()
 	rng = Rng.new(seed)
 	pool = {}
@@ -1662,6 +1714,8 @@ func net_begin(idx: int) -> void:
 	Records.fresh = []
 	speed = ONLINE_SPEED
 	variant = String(Net.lobby.get("variant", "classic"))
+	set_no = 1
+	set_winner = -1
 	phase = "intro"
 
 ## 방 전체 상태 (라운드·단계가 바뀔 때, 전투가 끝날 때)
@@ -1675,6 +1729,8 @@ func net_state(s: Dictionary) -> void:
 	players = s.players
 	ban_suit = String(s.get("ban_suit", ban_suit))
 	variant = String(s.get("variant", variant))
+	set_no = int(s.get("set_no", 1))
+	set_winner = int(s.get("set_winner", -1))
 	stage = int(s.stage)
 	round = int(s.round)
 	info = s.info
@@ -1686,7 +1742,9 @@ func net_state(s: Dictionary) -> void:
 	timer = float(s.timer)
 	var now_round := "%d-%d" % [stage, round]
 	phase = s.phase
-	if screen != "game" and phase != "over" and me().alive:
+	# 트리플 크라운: 세트가 끝났거나 이번 세트에서 내가 떨어졌으면 왕관 화면에서 다음 세트를 기다린다
+	var crown_wait: bool = variant == "crown" and (phase == "set_over" or (not me().alive and phase != "over"))
+	if screen != "game" and phase != "over" and phase != "set_over" and me().alive:
 		set_screen("game")
 	if phase == "planning" and (prev_phase != "planning" or prev_round != now_round):
 		_see_shop()
@@ -1697,7 +1755,13 @@ func net_state(s: Dictionary) -> void:
 		for d in draft:
 			Records.see("unit", d.def)
 		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 2.0)
-	if (not me().alive or phase == "over") and screen == "game":
+	if crown_wait:
+		if screen == "game" or (screen == "crown" and phase != prev_phase):
+			if screen == "game" and phase == "set_over":
+				Audio.sfx("game_win" if set_winner == me_idx else "game_over")
+			set_screen("crown")
+		return
+	if (not me().alive or phase == "over") and screen in ["game", "crown"]:
 		_net_game_over()
 		return
 	changed.emit()

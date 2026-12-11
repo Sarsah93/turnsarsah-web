@@ -8,6 +8,7 @@ const AUGMENT_TIME := 25.0
 const DRAFT_TIME := 15.0
 const COMBAT_SLACK := 4.5         # 결과 문구(2.6초)를 보고 넘어갈 여유
 const COMBAT_CAP := 60.0
+const SET_GAP := 9.0              # 트리플 크라운: 세트 결과를 보여 주고 다음 세트까지
 
 var fights: Array = []            # 이번 전투들 [{a, b, ghost, seed, sa, sb, c(Combat), winner, pve}]
 var ready_set := {}               # 준비 끝(전투!) 누른 사람
@@ -28,6 +29,8 @@ func _ready() -> void:
 func setup(humans: Array, p_seed: int, p_variant := "classic") -> void:
 	mode = "server"
 	variant = p_variant if p_variant in Defs.ONLINE_VARIANTS else "classic"
+	set_no = 1
+	set_winner = -1
 	seed = p_seed
 	rng = Rng.new(seed)
 	ban_suit = Defs.SUITS[rng.randi_below(4)]
@@ -349,26 +352,22 @@ func _end_combats() -> void:
 				var t: int = 0 if side.idx == f.a else 1
 				side.overload = side.overload + 1 if side.last_hand == c.hands[t].type else 0
 	fights = []
-	# 탈락 처리 (혼자 하기와 같음)
-	var alive_n: int = players.filter(func(q): return q.alive and q.hp > 0).size()
-	var dying: Array = players.filter(func(q): return q.alive and q.hp <= 0)
-	dying.sort_custom(func(a, b): return a.hp < b.hp)
-	for k in dying.size():
-		var q: Dictionary = dying[k]
-		q.alive = false
-		q.place = alive_n + dying.size() - k
-		q.hp = 0
-		for b in q.board: _return_unit(b.unit)
-		for u in q.bench:
-			if u != null: _return_unit(u)
-	var living: Array = players.filter(func(q): return q.alive)
+	var living: Array = _eliminate() # 탈락 처리 (혼자 하기와 같음)
 	_track_history()
 	# 끝: 한 명 남음, 또는 사람이 모두 탈락(더 볼 사람이 없음 → 남은 봇끼리 순위만 정함)
 	if living.size() <= 1 or humans().is_empty():
+		if variant == "crown" and living.size() > 1:
+			living = _sim_bots_to_end() # 왕관 주인은 끝까지 가려야 한다
 		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
-		var base := 1
 		for k in living.size():
-			living[k].place = base + k
+			living[k].place = 1 + k
+		if variant == "crown":
+			if not _crown_award(players.filter(func(q): return q.place == 1)[0]):
+				phase = "set_over"
+				timer = SET_GAP
+				dirty_all = true
+				return
+			_crown_rank()
 		phase = "over"
 		over = true
 		dirty_all = true
@@ -389,6 +388,10 @@ func tick(dt: float) -> void:
 	if over:
 		return
 	match phase:
+		"set_over":
+			timer -= dt
+			if timer <= 0.0:
+				_next_set()
 		"planning":
 			timer -= dt
 			if timer <= 0.0:
@@ -421,6 +424,21 @@ func tick(dt: float) -> void:
 				if timer <= 0.0:
 					_draft_finish_picks()
 
+## 트리플 크라운 다음 세트: 자리·이름·스킨·사람 여부·왕관은 그대로
+func _keep_between_sets(p: Dictionary) -> Dictionary:
+	return {"crowns": crowns(p), "human": p.human, "name": p.get("name", ""), "skins": p.get("skins", {}), "ready": false}
+
+func _next_set() -> void:
+	var keep: Array = players.map(func(q): return _keep_between_sets(q))
+	set_no += 1
+	_deal_table()
+	for i in players.size():
+		players[i].merge(keep[i], true)
+	ready_set = {}
+	done_set = {}
+	_begin_round()
+	dirty_all = true
+
 func _in_fight(pi: int) -> bool:
 	return not fight_msg(pi).is_empty()
 
@@ -435,6 +453,6 @@ func snapshot(pi: int) -> Dictionary:
 			var c: Dictionary = q.duplicate()
 			c.shop = []
 			ps.append(c)
-	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit, "variant": variant,
+	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit, "variant": variant, "set_no": set_no, "set_winner": set_winner,
 		"history": history, "draft": draft, "draft_wait": draft_wait,
 		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi)}

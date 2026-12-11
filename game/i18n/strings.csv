@@ -624,3 +624,11 @@ VAR_crown,Triple Crown,트리플 크라운,トリプルクラウン,三冠王,�
 VAR_crown_DESC,Win a set for a 👑. First to 3 crowns wins.,한 판을 이기면 👑. 먼저 3개를 모으면 승리.,1セット勝つと👑。先に3つ集めたら勝利。,赢下一局得👑，先集齐3顶即获胜。,贏下一局得👑，先集齊3頂即獲勝。
 VAR_endless,Endless Deal,엔드리스 딜,エンドレスディール,无尽发牌,無盡發牌
 VAR_endless_DESC,"Solo. Endless stages, 3 lives. How far can you go?","혼자서. 끝없는 스테이지, 목숨 3개. 어디까지 갈까?",ソロ。終わりのないステージ、ライフ3つ。どこまで行ける？,单人。无尽关卡，3条命。你能走多远？,單人。無盡關卡，3條命。你能走多遠？
+CROWN_SET_N,Set %d / %d,%d세트 / %d,第%dセット / %d,第%d局 / %d,第%d局 / %d
+CROWN_YOU_WON,You take the crown!,왕관을 차지했어요!,王冠をゲット！,你赢得了王冠！,你贏得了王冠！
+CROWN_WINNER,%s takes the crown,%s의 왕관,%sが王冠をゲット,%s赢得了王冠,%s贏得了王冠
+CROWN_OUT_WAIT,You're out of this set,이번 세트에서 떨어졌어요,このセットは脱落,本局已出局,本局已出局
+CROWN_RULE,First to %d 👑 wins · up to %d sets,먼저 👑 %d개를 모으면 우승 · 최대 %d세트,先に👑%d個で優勝・最大%dセット,先集齐%d顶👑即获胜 · 最多%d局,先集齊%d頂👑即獲勝 · 最多%d局
+CROWN_NEXT,Next set,다음 세트,次のセット,下一局,下一局
+CROWN_NEXT_SOON,The next set starts soon,곧 다음 세트가 시작돼요,まもなく次のセット,下一局即将开始,下一局即將開始
+CROWN_WAIT_SET,Waiting for the set to finish,세트가 끝나길 기다리는 중,セット終了を待っています,等待本局结束,等待本局結束

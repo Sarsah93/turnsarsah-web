@@ -976,6 +976,8 @@ func _build_players() -> void:
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
 		nm.add_child(nl)
+		if Game.variant == "crown" and Game.crowns(p) > 0:
+			nm.add_child(Style.label("👑".repeat(Game.crowns(p)), 13 if compact else 16, Color.WHITE))
 		if Game.opponent is int and Game.opponent == p.idx:
 			nm.add_child(Style.chip("VS", Style.RED, 13))
 		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 13 if compact else 15, Style.INK if p.alive else Style.INK_SOFT)

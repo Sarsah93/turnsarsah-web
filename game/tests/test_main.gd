@@ -113,6 +113,27 @@ func _ready() -> void:
 	eq("classic hp", [Game.me().hp, Game.stage_damage(8)], [100, 150])
 	Game.start_variant("nope")
 	eq("bad variant -> classic", Game.variant, "classic")
+	# ── 트리플 크라운(혼자): 내가 떨어져도 봇끼리 세트를 끝까지, 왕관은 다음 세트로 ──
+	Game.start_variant("crown")
+	Game.me().hp = 0
+	var cl: Array = Game._eliminate()
+	cl = Game._sim_bots_to_end()
+	eq("bots finish the set", cl.size(), 1)
+	eq("crown award", [Game._crown_award(cl[0]), Game.crowns(cl[0]), Game.set_winner], [false, 1, cl[0].idx])
+	var champ_idx: int = cl[0].idx
+	Game.next_set()
+	eq("next set", [Game.set_no, Game.screen, Game.stage, Game.me().alive, Game.me().hp, Game.crowns(Game.players[champ_idx])], [2, "game", 1, true, 100, 1])
+	var k3: int = (champ_idx + 1) % 8
+	Game.players[k3].crowns = 2
+	eq("third crown ends", Game._crown_award(Game.players[k3]), true)
+	for q in Game.players:
+		q.place = 8 - q.idx
+	Game._crown_rank()
+	eq("crown rank", [Game.players[k3].place, Game.players[champ_idx].place], [1, 2])
+	Game.players[k3].crowns = 0
+	Game.set_no = 5
+	eq("fifth set ends", Game._crown_award(Game.players[5]), true)
+	Game.start_variant("classic")
 	Game.quit_to_menu()
 	print("poker ms: ", Time.get_ticks_msec() - t0)
 
@@ -326,6 +347,45 @@ func _ready() -> void:
 	sgl.setup([{"name": "A"}], 5, "long")
 	eq("server long hp", [sgl.variant, sgl.players[0].hp, sgl.players[5].hp, sgl.snapshot(0).variant], ["long", 200, 200, "long"])
 	sgl.free()
+	# 트리플 크라운 서버 판: 세트가 끝나면 set_over → 다음 세트, 누군가 👑 3개(또는 5세트)면 끝
+	var sgc = SG.new()
+	sgc.setup([{"name": "Alice"}, {"name": "Bob"}], 91, "crown")
+	var g3 := 0
+	var saw_gap := false
+	var max_set := 1
+	while not sgc.over and g3 < 200000:
+		g3 += 1
+		match sgc.phase:
+			"planning":
+				for q in sgc.humans():
+					sgc.set_ready(q.idx)
+			"combat":
+				for q in sgc.humans():
+					sgc.set_done(q.idx)
+				sgc.tick(1.5)
+			"augment":
+				for q in sgc.humans():
+					sgc.act(q.idx, "augment", [sgc.aug_choices[q.idx][0]])
+			"draft":
+				sgc.tick(16.0)
+			"set_over":
+				saw_gap = true
+				eq("set gap snapshot", [sgc.snapshot(0).phase, sgc.snapshot(0).set_winner >= 0], ["set_over", true])
+				sgc.tick(10.0)
+				if sgc.phase != "set_over":
+					eq("new set fresh hp", sgc.players.all(func(q): return q.alive and q.hp == 100), true)
+					eq("new set keeps names", [sgc.players[0].name, sgc.players[1].human], ["Alice", true])
+		max_set = maxi(max_set, sgc.set_no)
+		sgc.tick(0.5)
+	var top_crowns: int = sgc.players.map(func(q): return Game.crowns(q)).max()
+	eq("crown match over", sgc.over, true)
+	eq("crown sets happened", saw_gap and max_set >= 2, true)
+	eq("crown finish rule", top_crowns >= 3 or max_set == 5, true)
+	var cplaces: Array = sgc.players.map(func(q): return q.place)
+	cplaces.sort()
+	eq("crown places 1..8", cplaces, [1, 2, 3, 4, 5, 6, 7, 8])
+	eq("crown winner has most", Game.crowns(sgc.players.filter(func(q): return q.place == 1)[0]), top_crowns)
+	sgc.free()
 	var sgx = SG.new()
 	sgx.setup([{"name": "A"}], 5, "endless")
 	eq("server refuses solo variant", sgx.variant, "classic")

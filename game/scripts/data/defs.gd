@@ -459,10 +459,10 @@ const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150] # 마지막 칸(8스테�
 const VARIANTS := {
 	"classic": {"hp": 100, "icon": "🃏"},
 	"long": {"hp": 200, "icon": "🕯"},
-	"crown": {"hp": 100, "icon": "👑", "crowns": 3, "sets": 5, "wip": true},
+	"crown": {"hp": 100, "icon": "👑", "crowns": 3, "sets": 5},
 	"endless": {"hp": 100, "icon": "♾", "solo": true, "wip": true},
 }
-const ONLINE_VARIANTS := ["classic", "long"]
+const ONLINE_VARIANTS := ["classic", "long", "crown"]
 
 static func variant_hp(v: String) -> int:
 	return int(VARIANTS.get(v, VARIANTS.classic).hp)

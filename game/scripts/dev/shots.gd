@@ -617,6 +617,19 @@ static func apply(id: String, main: Node) -> void:
 				q.hp = 200 - q.idx * 17
 			Game.changed.emit()
 			main.hud.hide_banner()
+		"84", "85": # 트리플 크라운: 84 세트 끝 화면(내가 이번 세트 1등) / 85 판 중 순위표의 왕관
+			Game.variant = "crown"
+			base_state(3, 2)
+			Game.set_no = 2
+			for q in Game.players:
+				q.crowns = [1, 0, 1, 0, 0, 0, 0, 0][q.idx]
+				q.place = q.idx + 1
+			main.hud.hide_banner()
+			if id == "84":
+				Game._crown_award(Game.me())
+				Game.set_screen("crown")
+			else:
+				Game.changed.emit()
 		"33": # 온라인 전투에서 내가 1팀(위쪽): 판을 돌려 내 편이 아래에 보여야 함
 			base_state(3, 2)
 			Game.mode = "online"

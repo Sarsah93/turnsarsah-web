@@ -37,6 +37,7 @@ func show_screen(s: String) -> void:
 		"story_result": _story_result()
 		"wardrobe": _wardrobe()
 		"online": _online()
+		"crown": _crown()
 
 # 타이틀: 부채꼴 카드 로고(가운데 한 장이 빈 자리 = 틈새날) + 가운데 아래 글자 메뉴
 func _title() -> void:
@@ -278,6 +279,94 @@ func _variant_pick() -> void:
 	pan.reset_size()
 	pan.position = (_area() - pan.size) / 2
 
+## 트리플 크라운: 세트가 끝남(또는 이번 세트에서 탈락해 기다리는 중) → 왕관 현황 + 다음 세트
+func _crown() -> void:
+	var vs := _area()
+	var c := _compact()
+	var need: int = Defs.VARIANTS.crown.crowns
+	var max_sets: int = Defs.VARIANTS.crown.sets
+	var waiting: bool = Game.is_online() and Game.phase != "set_over"
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4 if c else 10)
+	var head := Style.label("👑 " + tr("CROWN_SET_N") % [Game.set_no, max_sets], 22 if c else 32, Color.WHITE, 10)
+	head.add_theme_color_override("font_outline_color", Style.INK)
+	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(head)
+	var msg: String
+	if waiting:
+		msg = tr("CROWN_OUT_WAIT")
+	elif Game.set_winner == Game.me_idx:
+		msg = tr("CROWN_YOU_WON")
+	elif Game.set_winner >= 0:
+		msg = tr("CROWN_WINNER") % Game.pname(Game.players[Game.set_winner])
+	var t := Style.label(msg, 26 if c else 40, Style.GOLD if Game.set_winner == Game.me_idx and not waiting else Color.WHITE, 12)
+	t.add_theme_color_override("font_outline_color", Style.INK)
+	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(t)
+	add_child(v)
+	v.reset_size()
+	v.position = Vector2((vs.x - v.size.x) / 2, 6 if c else 24)
+	v = VBoxContainer.new() # 아래: 왕관 현황 + 버튼 (가운데 단상의 유닛이 보이게)
+	v.add_theme_constant_override("separation", 4 if c else 10)
+	# 왕관 현황표: 많은 순, 같으면 이번 세트 등수 순
+	var pan := Style.panel(Style.PAPER, 20)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	grid.add_theme_constant_override("h_separation", 14 if c else 28)
+	grid.add_theme_constant_override("v_separation", 2 if c else 8)
+	var ps: Array = Game.players.duplicate()
+	ps.sort_custom(func(a, b): return Game.crowns(a) > Game.crowns(b) or (Game.crowns(a) == Game.crowns(b) and (a.place if a.place > 0 else 9) < (b.place if b.place > 0 else 9)))
+	for p in ps:
+		var r := HBoxContainer.new()
+		r.add_theme_constant_override("separation", 6)
+		r.add_child(Style.chip(p.icon, Color.html(p.color), 13 if c else 18))
+		var nl := Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK)
+		nl.custom_minimum_size.x = 88 if c else 150
+		nl.clip_text = true
+		r.add_child(nl)
+		var cr := HBoxContainer.new()
+		cr.add_theme_constant_override("separation", 0)
+		for i in need:
+			var got: bool = i < Game.crowns(p)
+			var cl := Style.label("👑", 15 if c else 22, Style.INK)
+			if not got:
+				cl.modulate = Color(1, 1, 1, 0.18)
+			elif p.idx == Game.set_winner and i == Game.crowns(p) - 1 and not waiting:
+				cl.pivot_offset = Vector2(10, 12)
+				var tw := cl.create_tween().set_loops()
+				tw.tween_property(cl, "scale", Vector2(1.2, 1.2), 0.45).set_trans(Tween.TRANS_SINE)
+				tw.tween_property(cl, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_SINE)
+			cr.add_child(cl)
+		r.add_child(cr)
+		grid.add_child(r)
+	pan.add_child(grid)
+	var pc := CenterContainer.new()
+	pc.add_child(pan)
+	v.add_child(pc)
+	var rule := Style.label(tr("CROWN_RULE") % [need, max_sets], 13 if c else 17, Color.WHITE, 6)
+	rule.add_theme_color_override("font_outline_color", Style.INK)
+	rule.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	v.add_child(rule)
+	var row := HBoxContainer.new()
+	row.add_theme_constant_override("separation", 16)
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	if Game.is_online():
+		row.add_child(Style.chip("⏳ " + tr("CROWN_NEXT_SOON" if not waiting else "CROWN_WAIT_SET"), Color.WHITE, 15 if c else 20, Style.INK))
+		row.add_child(Style.button(tr("NET_LEAVE"), Style.PAPER, 16 if c else 22, func():
+			Net.leave_room()
+			Game.net_leave()))
+	else:
+		var nx := Style.button("▶ " + tr("CROWN_NEXT"), Style.PINK, 22 if c else 30, func(): Game.next_set())
+		nx.custom_minimum_size = Vector2(200, 50) if c else Vector2(280, 76)
+		row.add_child(nx)
+		var home := Style.button("🏠 " + tr("BTN_TITLE"), Style.PAPER, 22 if c else 30, func(): Game.set_screen("title"))
+		home.custom_minimum_size = Vector2(160, 50) if c else Vector2(220, 76)
+		row.add_child(home)
+	v.add_child(row)
+	add_child(v)
+	v.reset_size()
+	v.position = Vector2((vs.x - v.size.x) / 2, vs.y - v.size.y - (8 if c else 26))
+
 var _graph_open := false
 var _graph_mode := "place"
 var _graph_focus := 0
@@ -328,6 +417,8 @@ func _result() -> void:
 		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 12 if c else 16, Style.INK))
 		r.add_child(Style.chip(p.icon, Color.html(p.color), 12 if c else 18))
 		r.add_child(Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK))
+		if Game.variant == "crown" and Game.crowns(p) > 0:
+			r.add_child(Style.label(" 👑×%d" % Game.crowns(p), 13 if c else 18, Style.GOLD.darkened(0.25)))
 		bv.add_child(r)
 	if Game.history.size() >= 2:
 		var gl := Style.label("📈 " + tr("LBL_PLACE_GRAPH"), 13 if c else 16, Style.INK_SOFT)
