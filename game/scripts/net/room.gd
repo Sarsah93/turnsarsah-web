@@ -159,6 +159,8 @@ func _send_lobby() -> void:
 	for m in members:
 		ps.append({"name": m.name, "host": m.peer == host})
 	for m in members:
+		if not net.can_send(m.peer):
+			continue
 		net.s_lobby.rpc_id(m.peer, {"code": code, "private": private, "host": m.peer == host, "players": ps, "variant": variant,
 			"countdown": countdown if not private else -1.0})
 

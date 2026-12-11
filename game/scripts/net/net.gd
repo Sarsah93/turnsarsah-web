@@ -315,6 +315,16 @@ func _kick(id: int, why: String) -> void:
 func _sender() -> int:
 	return multiplayer.get_remote_sender_id()
 
+## 아직 열려 있는 연결인지 (여러 명이 한꺼번에 끊길 때, 닫히는 중인 소켓에 보내면 엔진이 오류를 찍는다)
+func can_send(id: int) -> bool:
+	var ws := multiplayer.multiplayer_peer as WebSocketMultiplayerPeer
+	if ws == null:
+		return true
+	if not id in multiplayer.get_peers():
+		return false
+	var p := ws.get_peer(id)
+	return p != null and p.get_ready_state() == WebSocketPeer.STATE_OPEN
+
 ## 한 사람이 1초에 보낼 수 있는 요청 수 제한 (실수·장난 방지)
 func _allow(id: int) -> bool:
 	var now := Time.get_ticks_msec()
