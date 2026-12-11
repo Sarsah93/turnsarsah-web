@@ -325,60 +325,197 @@ func _tales(body: HBoxContainer) -> void:
 			Audio.sfx("card_flick")
 			_build())
 		left.add_child(b)
-	# 오른쪽: 땅 소개 + 유닛 이야기
+	# 오른쪽: 땅 소개 + 유닛 이야기 (이야기 도감 아티팩트 모양: 색 띠 머리 + 짧은 글 + 접어 둔 자세한 글)
 	var right := _scroll(body)
-	var w := 0.0
 	if _land == "world":
-		_tale_world(right, c, w)
+		_tale_world(right, c)
 		return
+	_tale_land(right, c)
+
+## 넓은 화면은 2단(한 줄이 너무 길어지지 않게), 좁은 화면은 1단
+func _tale_cols() -> int:
+	return 2 if size.x >= 1100 and not _c() else 1
+
+## 세로 칸 n개 (카드를 번갈아 넣어 벽돌처럼 쌓는다. 한 카드를 펼쳐도 옆 칸은 그대로)
+func _columns(parent: Control, n: int) -> Array:
+	var h := HBoxContainer.new()
+	h.add_theme_constant_override("separation", 10 if _c() else 14)
+	h.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var cols := []
+	for i in n:
+		var v := VBoxContainer.new()
+		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		v.add_theme_constant_override("separation", 8 if _c() else 12)
+		h.add_child(v)
+		cols.append(v)
+	parent.add_child(h)
+	return cols
+
+## 읽기 좋은 본문: 줄 간격을 조금 띄운다
+func _para(text: String, px: int, col := Style.INK) -> Label:
+	var l := _wrap(text, px, col)
+	l.add_theme_constant_override("line_spacing", 3 if _c() else 5)
+	return l
+
+func _tcard(bg: Color, border: Color, bw := 2) -> PanelContainer:
+	var p := PanelContainer.new()
+	var sb := Style.box(bg, border, 16, bw, 0)
+	sb.content_margin_left = 12 if _c() else 16
+	sb.content_margin_right = sb.content_margin_left
+	sb.content_margin_top = 10 if _c() else 14
+	sb.content_margin_bottom = 10 if _c() else 14
+	p.add_theme_stylebox_override("panel", sb)
+	return p
+
+## 더 읽기: 처음엔 접어 두고, 누르면 그 자리에서 펼친다(다시 그리지 않아 스크롤이 튀지 않음)
+func _fold(v: VBoxContainer, details: Control, col: Color) -> void:
+	details.visible = false
+	var b := Button.new()
+	b.flat = true
+	b.focus_mode = Control.FOCUS_NONE
+	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	b.text = "▾ " + tr("TALE_MORE")
+	b.add_theme_font_size_override("font_size", 13 if _c() else 15)
+	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
+		b.add_theme_color_override(k, col)
+	b.pressed.connect(func():
+		details.visible = not details.visible
+		b.text = ("▴ " + tr("TALE_LESS")) if details.visible else ("▾ " + tr("TALE_MORE"))
+		Audio.sfx("card_flick"))
+	v.add_child(b)
+	v.add_child(details)
+
+const LAND_LEAD := {"meadow": "goblin_lord", "desert": "sphinx", "forest": "orc_lord", "cave": "hydra", "swamp": "lizard_king",
+	"lava": "forge_master", "legend": "irry", "joker": "wild_bot"}
+
+func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var col: Color = Color.html(str(Defs.trait_def(_land).get("color", "#a35cff")))
-	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	head.add_child(Style.chip(LAND_ICON[_land] + " " + tr("SECTOR_" + _land), col, 18 if c else 22))
-	var tag := Style.label(tr("TALE_%s_TAG" % _land), 15 if c else 18, Style.INK_SOFT)
-	tag.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(tag)
-	right.add_child(head)
+	var ink: Color = Style.INK if col.get_luminance() > 0.62 else Color.WHITE
 	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
-	var land_card := _card(col.lerp(Color.WHITE, 0.88), col.lerp(Color.WHITE, 0.4))
-	var lv := VBoxContainer.new()
-	lv.add_theme_constant_override("separation", 2 if c else 4)
-	for sec in TALE_SECS:
+	# 땅 카드: 색 띠(군주 얼굴 + 이름 + 한 줄) / 땅 소개 / 사는 이들·풍습·명소·비밀
+	var card := PanelContainer.new()
+	var csb := Style.box(Color.WHITE, col, 18, 3, 0)
+	for m in ["content_margin_left", "content_margin_right", "content_margin_top", "content_margin_bottom"]:
+		csb.set(m, 0)
+	card.add_theme_stylebox_override("panel", csb)
+	var cv := VBoxContainer.new()
+	cv.add_theme_constant_override("separation", 0)
+	card.add_child(cv)
+	var band := PanelContainer.new()
+	var bsb := Style.box(col, col, 16, 0, 0)
+	bsb.corner_radius_bottom_left = 0
+	bsb.corner_radius_bottom_right = 0
+	bsb.content_margin_left = 14 if c else 18
+	bsb.content_margin_top = 8 if c else 12
+	bsb.content_margin_bottom = 8 if c else 12
+	band.add_theme_stylebox_override("panel", bsb)
+	var bh := HBoxContainer.new()
+	bh.add_theme_constant_override("separation", 12)
+	var lead: String = LAND_LEAD.get(_land, "")
+	if lead != "" and Defs.unit(lead).size() > 0:
+		var face := PanelContainer.new()
+		face.add_theme_stylebox_override("panel", Style.box(Color("#fff6ee"), Color.WHITE, 99, 3, 0))
+		var th := Hud.thumb(lead, 44 if c else 60)
+		if not Records.seen("unit", lead):
+			th.modulate = LOCKED
+		face.add_child(th)
+		bh.add_child(face)
+	var nv := VBoxContainer.new()
+	nv.alignment = BoxContainer.ALIGNMENT_CENTER
+	nv.add_theme_constant_override("separation", 0)
+	nv.add_child(Style.label(LAND_ICON[_land] + " " + tr("SECTOR_" + _land), 22 if c else 28, ink))
+	nv.add_child(Style.label(tr("TALE_%s_TAG" % _land), 13 if c else 16, Color(ink, 0.85)))
+	bh.add_child(nv)
+	band.add_child(bh)
+	cv.add_child(band)
+	var mg := MarginContainer.new()
+	for side in ["left", "right"]:
+		mg.add_theme_constant_override("margin_" + side, 14 if c else 18)
+	mg.add_theme_constant_override("margin_top", 10 if c else 14)
+	mg.add_theme_constant_override("margin_bottom", 12 if c else 16)
+	var body := VBoxContainer.new()
+	body.add_theme_constant_override("separation", 10 if c else 14)
+	mg.add_child(body)
+	cv.add_child(mg)
+	var geo := "TALE_%s_GEO" % _land
+	if tr(geo) != geo:
+		body.add_child(_para(tr(geo), 15 if c else 18))
+	var secs: Array = []
+	for sec in ["FOLK", "WAYS", "PLACES"]:
 		var key := "TALE_%s_%s" % [_land, sec]
-		if tr(key) == key:
-			continue
-		lv.add_child(Style.label(tr("TALE_SEC_" + sec), 13 if c else 15, col.darkened(0.35)))
-		lv.add_child(_wrap(tr(key), 14 if c else 16, Style.INK, w))
-	land_card.add_child(lv)
-	right.add_child(land_card)
+		if tr(key) != key:
+			secs.append([tr("TALE_SEC_" + sec), tr(key), false])
 	var ch := tale_chapter(_land)
 	if ch > 0:
 		var open := Story.cleared("c%ds4" % ch)
-		var sc := _card(Color("#2e2140") if open else Color("#eee8f0"), Color("#a35cff") if open else Color(0, 0, 0, 0))
+		secs.append([("🔓 " if open else "🔒 ") + tr("TALE_SEC_SECRET"), tr("TALE_%s_SECRET" % _land) if open else tr("TALE_LOCK_SECRET") % ch, not open])
+	var cols := _columns(body, _tale_cols())
+	for i in secs.size():
+		var s: Array = secs[i]
 		var sv := VBoxContainer.new()
-		sv.add_child(Style.label(("🔓 " if open else "🔒 ") + tr("TALE_SEC_SECRET"), 13 if c else 15, Color("#d9c2ff") if open else Style.INK_SOFT))
-		sv.add_child(_wrap(tr("TALE_%s_SECRET" % _land) if open else tr("TALE_LOCK_SECRET") % ch, 14 if c else 16, Color("#f4ecff") if open else Style.INK_SOFT, w))
-		sc.add_child(sv)
-		right.add_child(sc)
-	for d in _land_defs(_land):
-		right.add_child(_tale_unit(d, c, w))
+		sv.add_theme_constant_override("separation", 2)
+		var lab := Style.label(s[0], 14 if c else 16, col.darkened(0.45))
+		sv.add_child(lab)
+		sv.add_child(_para(s[1], 14 if c else 16, Style.INK_SOFT if s[2] else Style.INK))
+		cols[i % cols.size()].add_child(sv)
+	right.add_child(card)
+	# 유닛 카드: 벽돌 2단
+	var ucols := _columns(right, _tale_cols())
+	var defs := _land_defs(_land)
+	for i in defs.size():
+		ucols[i % ucols.size()].add_child(_tale_unit(defs[i], c))
 
 ## 세계의 기초: 낯선 낱말(맥동·핍·틈새날…)을 처음부터 풀어 주는 페이지. 늘 열려 있다
-func _tale_world(right: VBoxContainer, c: bool, w: float) -> void:
+func _tale_world(right: VBoxContainer, c: bool) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
 	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 18 if c else 22))
 	right.add_child(head)
 	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
+	var dark := WORLD_COL.darkened(0.35)
+	var cols := _columns(right, _tale_cols())
+	var i := 0
 	for sec in WORLD_SECS:
-		var card := _card(WORLD_COL.lerp(Color.WHITE, 0.9), WORLD_COL.lerp(Color.WHITE, 0.5))
+		if sec == "WORDS":
+			continue
+		var card := _tcard(WORLD_COL.lerp(Color.WHITE, 0.92), WORLD_COL.lerp(Color.WHITE, 0.55))
 		var cv := VBoxContainer.new()
-		cv.add_theme_constant_override("separation", 3 if c else 5)
-		cv.add_child(Style.label(tr("TALE_SEC_W_" + sec), 15 if c else 18, WORLD_COL.darkened(0.35)))
-		for para in tr("TALE_world_" + sec).split("\n"):
-			cv.add_child(_wrap(para, 14 if c else 16, Style.INK, w))
+		cv.add_theme_constant_override("separation", 4 if c else 6)
+		cv.add_child(Style.label(tr("TALE_SEC_W_" + sec), 17 if c else 21, dark))
+		var paras: PackedStringArray = tr("TALE_world_" + sec).split("\n")
+		cv.add_child(_para(paras[0], 14 if c else 16))
+		if paras.size() > 1:
+			var more := VBoxContainer.new()
+			more.add_theme_constant_override("separation", 4 if c else 6)
+			for p in paras.slice(1):
+				more.add_child(_para(p, 14 if c else 16))
+			_fold(cv, more, dark)
 		card.add_child(cv)
-		right.add_child(card)
+		cols[i % cols.size()].add_child(card)
+		i += 1
+	# 낱말 모음: 낱말 / 뜻을 두 단으로
+	var wc := _tcard(Color.WHITE, WORLD_COL.lerp(Color.WHITE, 0.4), 3)
+	var wv := VBoxContainer.new()
+	wv.add_theme_constant_override("separation", 8 if c else 10)
+	wv.add_child(Style.label("📖 " + tr("TALE_SEC_W_WORDS"), 17 if c else 21, dark))
+	var gcols := _columns(wv, _tale_cols())
+	var lines: PackedStringArray = tr("TALE_world_WORDS").split("\n")
+	for j in lines.size():
+		var ln: String = lines[j]
+		var cut := ln.find(":")
+		var cut2 := ln.find("：")
+		if cut < 0 or (cut2 >= 0 and cut2 < cut):
+			cut = cut2
+		var e := VBoxContainer.new()
+		e.add_theme_constant_override("separation", 0)
+		if cut > 0:
+			e.add_child(Style.label(ln.substr(0, cut).strip_edges(), 15 if c else 17, dark))
+			e.add_child(_para(ln.substr(cut + 1).strip_edges(), 13 if c else 15))
+		else:
+			e.add_child(_para(ln, 13 if c else 15))
+		gcols[j % gcols.size()].add_child(e)
+	wc.add_child(wv)
+	right.add_child(wc)
 
 ## ★3 문구. 원정 마지막 스테이지(에필로그)를 깬 뒤 바뀌는 문구가 있으면 그쪽(_AFTER)을 보여 준다
 func _star3_text(id: String) -> String:
@@ -387,39 +524,61 @@ func _star3_text(id: String) -> String:
 		return tr(after)
 	return tr("TALE_%s_STAR3" % id)
 
-func _tale_unit(d: Dictionary, c: bool, w: float) -> PanelContainer:
+## 유닛 이야기 카드: 얼굴 · 이름 · 카드 / 한 줄 소개 / 소개 글 / [더 읽기] 생태 + ★3
+func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	var st := tale_unit_open(d.id)
-	var p := _card(Color.WHITE if st > 0 else Color("#f1ecf4"), Color.html(Defs.COST_COLOR[d.cost]) if st > 0 else Color("#d8cfe0"))
+	var cost_col: Color = Color.html(Defs.COST_COLOR[d.cost])
+	var p := _tcard(Color.WHITE if st > 0 else Color("#f1ecf4"), cost_col if st > 0 else Color("#d8cfe0"))
 	var v := VBoxContainer.new()
-	v.add_theme_constant_override("separation", 2 if c else 4)
+	v.add_theme_constant_override("separation", 4 if c else 6)
 	var head := HBoxContainer.new()
-	head.add_theme_constant_override("separation", 8)
-	var th := Hud.thumb(d.id, 40 if c else 52)
+	head.add_theme_constant_override("separation", 10)
+	var face := PanelContainer.new()
+	var sky: Color = Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky) if st > 0 else Color("#e4dcea")
+	var fsb := Style.box(sky, cost_col if st > 0 else Color("#c9bfd4"), 14, 3, 0)
+	for m in ["content_margin_left", "content_margin_right", "content_margin_top", "content_margin_bottom"]:
+		fsb.set(m, 2)
+	face.add_theme_stylebox_override("panel", fsb)
+	var th := Hud.thumb(d.id, 48 if c else 64)
 	if st == 0:
 		th.modulate = LOCKED
-	head.add_child(th)
-	var nm := Style.label(Defs.unit_name(d.id) if st > 0 else "???", 17 if c else 21, Style.INK)
-	nm.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	head.add_child(nm)
+	face.add_child(th)
+	face.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
+	head.add_child(face)
+	var hv := VBoxContainer.new()
+	hv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hv.add_theme_constant_override("separation", 2)
+	var nh := HBoxContainer.new()
+	nh.add_theme_constant_override("separation", 6)
+	nh.add_child(Style.label(Defs.unit_name(d.id) if st > 0 else "???", 18 if c else 22, Style.INK))
 	if st > 0:
 		var mc := Hud.mini_card(d.rank, d.suit, true, d.suit == "W")
 		mc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		head.add_child(mc)
+		nh.add_child(mc)
+	hv.add_child(nh)
+	if st > 0:
+		hv.add_child(Style.label("%s %s · 🪙 %d" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role), d.cost], 12 if c else 14, Style.INK_SOFT))
+	head.add_child(hv)
 	v.add_child(head)
 	if st == 0:
-		v.add_child(_wrap(tr("TALE_LOCK_UNIT"), 13 if c else 15, Style.INK_SOFT, w))
+		v.add_child(_para(tr("TALE_LOCK_UNIT"), 13 if c else 15, Style.INK_SOFT))
 		p.add_child(v)
 		return p
-	v.add_child(_wrap(tr("TALE_%s_BASE" % d.id), 14 if c else 16, Style.INK, w))
-	v.add_child(Style.label("🌱 " + tr("TALE_SEC_ECO"), 13 if c else 15, Color("#3f9a6a")))
+	v.add_child(_para(tr("LORE_" + d.id), 14 if c else 17, Color("#5a3d8a")))
+	for para in tr("TALE_%s_BASE" % d.id).split("\n"):
+		v.add_child(_para(para, 13 if c else 15))
+	var more := VBoxContainer.new()
+	more.add_theme_constant_override("separation", 4 if c else 6)
+	more.add_child(Style.label("🌱 " + tr("TALE_SEC_ECO"), 13 if c else 15, Color("#3f9a6a")))
 	for para in tr("TALE_%s_ECO" % d.id).split("\n"):
-		v.add_child(_wrap(para, 13 if c else 15, Style.INK, w))
+		more.add_child(_para(para, 13 if c else 15))
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
 	var s3v := VBoxContainer.new()
 	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 12 if c else 14, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
-	s3v.add_child(_wrap(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 14 if c else 16, Style.INK if st == 2 else Style.INK_SOFT, w))
+	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 13 if c else 15, Style.INK if st == 2 else Style.INK_SOFT))
 	s3.add_child(s3v)
-	v.add_child(s3)
+	more.add_child(s3)
+	_fold(v, more, Color("#7a4fd0"))
 	p.add_child(v)
 	return p
 
