@@ -25,8 +25,9 @@ func _ready() -> void:
 	set_process(false) # 서버 방이 tick() 으로 직접 돌린다
 
 ## humans: [{name, skins}] → 앞자리부터 사람, 나머지는 봇
-func setup(humans: Array, p_seed: int) -> void:
+func setup(humans: Array, p_seed: int, p_variant := "classic") -> void:
 	mode = "server"
+	variant = p_variant if p_variant in Defs.ONLINE_VARIANTS else "classic"
 	seed = p_seed
 	rng = Rng.new(seed)
 	ban_suit = Defs.SUITS[rng.randi_below(4)]
@@ -434,6 +435,6 @@ func snapshot(pi: int) -> Dictionary:
 			var c: Dictionary = q.duplicate()
 			c.shop = []
 			ps.append(c)
-	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit,
+	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit, "variant": variant,
 		"history": history, "draft": draft, "draft_wait": draft_wait,
 		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi)}

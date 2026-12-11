@@ -7,6 +7,7 @@ const SEND_GAP := 0.1            # 상태 보내기 최소 간격(초)
 var net: Node
 var code := ""
 var private := false
+var variant := "classic"         # 그랜드 테이블 모드 (classic | long | crown)
 var host := 0
 var members: Array = []          # [{peer, name, skins}] 들어온 순서 = 자리 순서
 var state := "lobby"             # lobby | game | done
@@ -62,8 +63,8 @@ func start() -> void:
 	for i in members.size():
 		seat[members[i].peer] = i
 		humans.append({"name": members[i].name, "skins": members[i].skins})
-	g.setup(humans, randi())
-	print("[room %s] start with %d humans" % [code, humans.size()])
+	g.setup(humans, randi(), variant)
+	print("[room %s] start %s with %d humans" % [code, variant, humans.size()])
 	for m in members:
 		net.s_start.rpc_id(m.peer, seat[m.peer])
 	_flush(true)
@@ -152,7 +153,7 @@ func _send_lobby() -> void:
 	for m in members:
 		ps.append({"name": m.name, "host": m.peer == host})
 	for m in members:
-		net.s_lobby.rpc_id(m.peer, {"code": code, "private": private, "host": m.peer == host, "players": ps,
+		net.s_lobby.rpc_id(m.peer, {"code": code, "private": private, "host": m.peer == host, "players": ps, "variant": variant,
 			"countdown": countdown if not private else -1.0})
 
 func _close() -> void:

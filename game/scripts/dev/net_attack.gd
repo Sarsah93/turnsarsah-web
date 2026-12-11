@@ -41,7 +41,7 @@ func _process(dt: float) -> void:
 			if _t > 1.0:
 				print("[attack] errors after guessing: ", _log.slice(-3))
 				# 4) 나쁜 인자 + 다른 사람에게 가짜 상태 보내기 시도
-				Net.c_create.rpc_id(1)
+				Net.c_create.rpc_id(1, "classic")
 				Net.c_act.rpc_id(1, "move", [[1, [2, [3]]], {"kind": "board", "hex": Vector2i(99, 99)}])
 				Net.c_act.rpc_id(1, "give_gold", [999])
 				Net.s_state.rpc_id(1, {"phase": "over"})

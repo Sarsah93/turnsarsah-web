@@ -188,7 +188,7 @@ func _map() -> void:
 				Net.connect_client()
 				Game.set_screen("online"))
 		elif m[4]:
-			b.pressed.connect(func(): Game.new_game())
+			b.pressed.connect(_variant_pick)
 		else:
 			b.disabled = true
 		var cv := VBoxContainer.new()
@@ -215,6 +215,68 @@ func _map() -> void:
 	row.reset_size()
 	var vs := _area()
 	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (16 if c else 34))
+
+## 그랜드 테이블 모드 고르기: 기본 / 롱 테이블 / 트리플 크라운 / 엔드리스 딜
+func _variant_pick() -> void:
+	Audio.sfx("ui_open")
+	var c := _compact()
+	var veil := ColorRect.new()
+	veil.color = Color(0.12, 0.08, 0.2, 0.55)
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	add_child(veil)
+	var pan := Style.panel(Style.PAPER, 24)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 8 if c else 12)
+	pan.add_child(v)
+	var head := HBoxContainer.new()
+	head.add_child(Style.label("🃏 " + tr("MODE_ARENA"), 24 if c else 30, Style.INK))
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	head.add_child(sp)
+	head.add_child(Style.button("✕", Style.PAPER, 18, func():
+		Audio.sfx("ui_close")
+		veil.queue_free()))
+	v.add_child(head)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	grid.add_theme_constant_override("h_separation", 10 if c else 14)
+	grid.add_theme_constant_override("v_separation", 10 if c else 14)
+	var cols := {"classic": Style.PINK, "long": Color("#e0a03a"), "crown": Color("#d4a017"), "endless": Color("#7a5cff")}
+	for key in Defs.VARIANTS:
+		var vk: String = key
+		if Defs.VARIANTS[vk].get("wip", false):
+			continue
+		var col: Color = cols[vk]
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(330, 104) if c else Vector2(400, 132)
+		b.add_theme_stylebox_override("normal", Style.box(Color.WHITE, col, 20, 4, 4))
+		b.add_theme_stylebox_override("hover", Style.box(Color("#fffbe8"), col, 20, 4, 4))
+		b.add_theme_stylebox_override("pressed", Style.box(Color("#fff3c4"), col, 20, 4, 2))
+		b.pressed.connect(func():
+			veil.queue_free()
+			Game.start_variant(vk))
+		var cv := VBoxContainer.new()
+		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
+		cv.offset_left = 16
+		cv.offset_top = 8 if c else 12
+		cv.offset_right = -16
+		cv.add_theme_constant_override("separation", 2)
+		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var h := HBoxContainer.new()
+		h.add_child(Style.label(Defs.VARIANTS[vk].icon, 24 if c else 30, Style.INK))
+		h.add_child(Style.label(tr("VAR_" + vk), 20 if c else 24, Style.INK))
+		cv.add_child(h)
+		var d := Style.label(tr("VAR_%s_DESC" % vk), 13 if c else 15, Style.INK_SOFT)
+		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		cv.add_child(d)
+		b.add_child(cv)
+		grid.add_child(b)
+	v.add_child(grid)
+	veil.add_child(pan)
+	pan.reset_size()
+	pan.position = (_area() - pan.size) / 2
 
 var _graph_open := false
 var _graph_mode := "place"
@@ -1148,6 +1210,19 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 			Settings.set_v("nickname", cl))
 	nr.add_child(ne)
 	v.add_child(nr)
+	var vr := HBoxContainer.new() # 어떤 모드로 할지 (빠른 대전은 같은 모드끼리만 묶인다)
+	vr.add_theme_constant_override("separation", 6 if c else 10)
+	vr.alignment = BoxContainer.ALIGNMENT_CENTER
+	for key in Defs.ONLINE_VARIANTS:
+		var vk: String = key
+		var sel: bool = Net.variant == vk
+		var vb := Style.button(Defs.VARIANTS[vk].icon + " " + tr("VAR_" + vk), Style.GOLD if sel else Color.WHITE, 15 if c else 19, func():
+			Net.variant = vk
+			show_screen("online"))
+		if not sel:
+			vb.modulate.a = 0.75
+		vr.add_child(vb)
+	v.add_child(vr)
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12 if c else 20)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -1212,6 +1287,10 @@ func _online_lobby(v: VBoxContainer, c: bool) -> void:
 	var sub := Style.label(tr("NET_SHARE_CODE") if priv else tr("NET_QUICK_WAIT"), 13 if c else 17, Style.INK_SOFT)
 	sub.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(sub)
+	var vk: String = lb.get("variant", "classic")
+	var vc := CenterContainer.new()
+	vc.add_child(Style.chip(Defs.VARIANTS.get(vk, Defs.VARIANTS.classic).icon + " " + tr("VAR_" + vk) + " · " + tr("VAR_%s_DESC" % vk), Color("#fff3c4"), 13 if c else 16, Style.INK))
+	v.add_child(vc)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	grid.add_theme_constant_override("h_separation", 8 if c else 12)

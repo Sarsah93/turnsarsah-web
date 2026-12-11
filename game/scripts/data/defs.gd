@@ -452,7 +452,20 @@ const XP_COST := 4
 const BENCH_SIZE := 9
 const BOARD_COLS := 7
 const BOARD_ROWS := 4
-const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150]
+const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150] # 마지막 칸(8스테이지~)은 판을 끝내는 큰 피해: 시작 체력 × 1.5 로 바꿔 쓴다
+
+# ───────────────────────── 그랜드 테이블 모드 ─────────────────────────
+# classic 기본 / long 롱 테이블(체력 200) / crown 트리플 크라운(👑 3개 먼저) / endless 엔드리스 딜(혼자, 끝없는 스테이지)
+const VARIANTS := {
+	"classic": {"hp": 100, "icon": "🃏"},
+	"long": {"hp": 200, "icon": "🕯"},
+	"crown": {"hp": 100, "icon": "👑", "crowns": 3, "sets": 5, "wip": true},
+	"endless": {"hp": 100, "icon": "♾", "solo": true, "wip": true},
+}
+const ONLINE_VARIANTS := ["classic", "long"]
+
+static func variant_hp(v: String) -> int:
+	return int(VARIANTS.get(v, VARIANTS.classic).hp)
 
 # ───────────────────────── 라운드 ─────────────────────────
 static func round_info(stage: int, round: int) -> Dictionary:

@@ -606,6 +606,17 @@ static func apply(id: String, main: Node) -> void:
 					if Net.status == "online" and Net.lobby.is_empty() and not Game.is_online():
 						if id == "31": Net.create_room()
 						else: Net.quick_match())
+		"82": # 그랜드 테이블 모드 고르기
+			Game.set_screen("map")
+			await main.get_tree().process_frame
+			main.screens._variant_pick()
+		"83": # 롱 테이블 판: 라운드 칩 앞에 모드 아이콘, 체력 막대는 200 기준
+			Game.variant = "long"
+			base_state(3, 2)
+			for q in Game.players:
+				q.hp = 200 - q.idx * 17
+			Game.changed.emit()
+			main.hud.hide_banner()
 		"33": # 온라인 전투에서 내가 1팀(위쪽): 판을 돌려 내 편이 아래에 보여야 함
 			base_state(3, 2)
 			Game.mode = "online"

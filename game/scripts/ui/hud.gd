@@ -362,7 +362,10 @@ func _process(dt: float) -> void:
 func _build_tracker() -> void:
 	clear(tracker_box)
 	var story := Game.is_story()
-	var chip := Style.chip(("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else ("%d-%d" % [Game.stage, Game.round]), Style.PINK, 24)
+	var vtag: String = "" if story or Game.variant == "classic" else Defs.VARIANTS.get(Game.variant, {}).get("icon", "") + " "
+	var chip := Style.chip(("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else (vtag + "%d-%d" % [Game.stage, Game.round]), Style.PINK, 24)
+	if vtag != "":
+		chip.tooltip_text = tr("VAR_" + Game.variant) + "\n" + tr("VAR_%s_DESC" % Game.variant)
 	tracker_box.add_child(chip)
 	# 첫 보스의 금지 문양은 판마다 바뀌므로 판 시작부터 미리 알려 준다(보스를 넘기면 사라짐)
 	if not story and Game.stage <= 2 and Defs.boss_for_stage(2).get("rule", "") == "BAN_SUIT":
@@ -979,7 +982,7 @@ func _build_players() -> void:
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		nm.add_child(n)
 		info.add_child(nm)
-		var b := bar(p.hp / 100.0 if p.alive else 0.0, Style.PINK if Game.is_me(p) else Color("#7ad1a8"), 120 if compact else 140, 8 if compact else 10)
+		var b := bar(p.hp / float(Game.start_hp()) if p.alive else 0.0, Style.PINK if Game.is_me(p) else Color("#7ad1a8"), 120 if compact else 140, 8 if compact else 10)
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		info.add_child(b)
 		row.add_child(info)

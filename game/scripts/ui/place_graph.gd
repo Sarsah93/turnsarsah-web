@@ -19,7 +19,7 @@ func _init(h: Array = [], ps: Array = [], is_mini := false) -> void:
 func _val(e: Dictionary, i: int) -> float:
 	if mode == "place":
 		return (float(e.place[i]) - 1.0) / 7.0
-	return 1.0 - clampf(float(e.hp[i]) / 100.0, 0.0, 1.0)
+	return 1.0 - clampf(float(e.hp[i]) / float(Game.start_hp()), 0.0, 1.0)
 
 func _draw() -> void:
 	var f := Style.font()
@@ -32,9 +32,10 @@ func _draw() -> void:
 	# 가로 눈금
 	var ticks := [1, 4, 8] if mini else [1, 2, 3, 4, 5, 6, 7, 8]
 	if mode == "hp":
-		ticks = [100, 50, 0] if mini else [100, 75, 50, 25, 0]
+		var hm := Game.start_hp()
+		ticks = [hm, hm / 2, 0] if mini else [hm, hm * 3 / 4, hm / 2, hm / 4, 0]
 	for t in ticks:
-		var k: float = (float(t) - 1.0) / 7.0 if mode == "place" else 1.0 - float(t) / 100.0
+		var k: float = (float(t) - 1.0) / 7.0 if mode == "place" else 1.0 - float(t) / float(Game.start_hp())
 		var y := plot.position.y + plot.size.y * k
 		var col := Color(Style.INK, 0.10)
 		if mode == "place" and t == 4:

@@ -11,6 +11,7 @@ signal combat_finished
 signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 합쳐짐
 signal talk_requested(scenes: Array, done: Callable) # 스토리 대화 장면 보여 주기
 
+var variant := "classic"              # 그랜드 테이블 모드 (Defs.VARIANTS)
 var mode := "arena"                  # arena | story | online (서버에 붙은 클라이언트) | server (서버의 방)
 var me_idx := 0                      # 내 자리 (온라인에서는 서버가 정해 줌)
 var my_team := 0                     # 지금 전투에서 내 팀 (온라인에서 1팀이면 판을 돌려서 보여 줌)
@@ -607,7 +608,7 @@ func _make_player(idx: int) -> Dictionary:
 	bench.resize(Defs.BENCH_SIZE)
 	return {
 		"idx": idx, "name_key": prof.key, "icon": prof.icon, "color": prof.color, "human": idx == 0,
-		"hp": 100, "gold": START_GOLD, "level": 1, "xp": 0, "bench": bench, "board": [], "items": [], "augments": [],
+		"hp": start_hp(), "gold": START_GOLD, "level": 1, "xp": 0, "bench": bench, "board": [], "items": [], "augments": [],
 		"streak": 0, "alive": true, "place": 0, "shop": [], "locked": false,
 		"favor_suit": Defs.SUITS[rng.randi_below(4)], "favor_sector": Defs.SECTORS[rng.randi_below(5)],
 		"last_hand": "", "overload": 0, "last_result": "",
@@ -666,8 +667,20 @@ func set_screen(s: String) -> void:
 	changed.emit()
 
 # ───────────────────────── 액션 ─────────────────────────
-func new_game(p_seed: int = -1) -> void:
+func start_hp() -> int:
+	return Defs.variant_hp(variant)
+
+## 패배 피해(스테이지 기본값). 8스테이지부터는 판을 끝내는 큰 피해 = 시작 체력 × 1.5
+func stage_damage(st: int) -> int:
+	var last := Defs.STAGE_DAMAGE.size() - 1
+	if st >= last:
+		return roundi(start_hp() * 1.5)
+	return Defs.STAGE_DAMAGE[st]
+
+func new_game(p_seed: int = -1, p_variant := "") -> void:
 	mode = "arena"
+	if p_variant != "":
+		variant = p_variant
 	story = {}
 	talking = false
 	seed = p_seed if p_seed >= 0 else randi()
@@ -697,6 +710,12 @@ func new_game(p_seed: int = -1) -> void:
 	speed = float(Settings.get_v("speed"))
 	set_screen("game")
 	_begin_round()
+
+## 그랜드 테이블의 모드 고르기 화면에서
+func start_variant(v: String) -> void:
+	if not Defs.VARIANTS.has(v):
+		v = "classic"
+	new_game(-1, v)
 
 ## 셔플·증강을 고르는 동안은 상점을 닫는다(고른 뒤 새 상점이 열리므로 지금 상점은 곧 버려짐)
 func shop_closed() -> bool:
@@ -1022,7 +1041,7 @@ func _apply_result(p: Dictionary, r: String, survivors: int) -> void:
 		p.streak = p.streak + 1 if p.streak > 0 else 1
 	else:
 		p.streak = p.streak - 1 if p.streak < 0 else -1
-		p.hp -= Defs.STAGE_DAMAGE[mini(stage, Defs.STAGE_DAMAGE.size() - 1)] + survivors
+		p.hp -= stage_damage(stage) + survivors
 
 func end_combat() -> void:
 	var c := combat
@@ -1051,48 +1070,11 @@ func end_combat() -> void:
 	var fought := {0: true}
 	if opponent is int:
 		fought[opponent] = true
-	var rest: Array = rng.shuffle(players.filter(func(q): return q.alive and not fought.has(q.idx)))
-	if info.kind == "pvp":
-		var i := 0
-		while i < rest.size():
-			var a: Dictionary = rest[i]
-			var b: Dictionary
-			var paired := i + 1 < rest.size()
-			if paired:
-				b = rest[i + 1]
-			else:
-				b = players.filter(func(q): return q.alive and q.idx != a.idx)[0]
-			var r := Combat.create(team_of(a), team_of(b), rng.randi_below(1000000000)).run_to_end()
-			_apply_result(a, "win" if r.winner == 0 else ("loss" if r.winner == 1 else "draw"), 0 if r.winner == 0 else r.survivors_damage(1))
-			if paired:
-				_apply_result(b, "win" if r.winner == 1 else ("loss" if r.winner == 0 else "draw"), 0 if r.winner == 1 else r.survivors_damage(0))
-			i += 2
-	else:
-		for a in rest:
-			var enemy: Dictionary
-			if info.kind == "boss" and not boss.is_empty():
-				enemy = {"placed": boss_board(boss), "augments": [], "boss": boss}
-			else:
-				enemy = {"placed": creep_board(info.round), "augments": [], "creep": true}
-			var r := Combat.create(team_of(a, boss if info.kind == "boss" else {}), enemy, rng.randi_below(1000000000)).run_to_end()
-			if r.winner != 0:
-				a.hp -= Defs.STAGE_DAMAGE[stage] + r.survivors_damage(1)
-			else:
-				give_item(a, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
-	# 탈락 처리
-	var alive_n: int = players.filter(func(q): return q.alive and q.hp > 0).size()
-	var dying: Array = players.filter(func(q): return q.alive and q.hp <= 0)
-	dying.sort_custom(func(a, b): return a.hp < b.hp)
-	for k in dying.size():
-		var q: Dictionary = dying[k]
-		q.alive = false
-		q.place = alive_n + dying.size() - k
-		q.hp = 0
-		for b in q.board: _return_unit(b.unit)
-		for u in q.bench:
-			if u != null: _return_unit(u)
-	var living: Array = players.filter(func(q): return q.alive)
+	_bot_fights(rng.shuffle(players.filter(func(q): return q.alive and not fought.has(q.idx))))
+	var living := _eliminate()
 	var over: bool = not p.alive or living.size() <= 1
+	if over and variant == "crown" and living.size() > 1:
+		living = _sim_bots_to_end() # 트리플 크라운: 내가 떨어져도 이번 판의 1등은 가려야 한다
 	if over:
 		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
 		for k in living.size():
@@ -1119,6 +1101,90 @@ func end_combat() -> void:
 	enemy_board = []
 	Records.flush()
 	_begin_round()
+
+## 화면 밖 전투들(봇끼리 / 봇 대 크립·보스)을 한꺼번에 돌린다
+func _bot_fights(rest: Array) -> void:
+	if info.kind == "pvp":
+		var i := 0
+		while i < rest.size():
+			var a: Dictionary = rest[i]
+			var b: Dictionary
+			var paired := i + 1 < rest.size()
+			if paired:
+				b = rest[i + 1]
+			else:
+				b = players.filter(func(q): return q.alive and q.idx != a.idx)[0]
+			var r := Combat.create(team_of(a), team_of(b), rng.randi_below(1000000000)).run_to_end()
+			_apply_result(a, "win" if r.winner == 0 else ("loss" if r.winner == 1 else "draw"), 0 if r.winner == 0 else r.survivors_damage(1))
+			if paired:
+				_apply_result(b, "win" if r.winner == 1 else ("loss" if r.winner == 0 else "draw"), 0 if r.winner == 1 else r.survivors_damage(0))
+			i += 2
+	else:
+		var bs: Dictionary = boss if info.kind == "boss" else {}
+		if info.kind == "boss" and bs.is_empty():
+			bs = boss_at(stage)
+		for a in rest:
+			var enemy: Dictionary
+			if info.kind == "boss":
+				enemy = {"placed": boss_board(bs), "augments": [], "boss": bs}
+			else:
+				enemy = {"placed": creep_board(info.round), "augments": [], "creep": true}
+			var r := Combat.create(team_of(a, bs), enemy, rng.randi_below(1000000000)).run_to_end()
+			if r.winner != 0:
+				a.hp -= stage_damage(stage) + r.survivors_damage(1)
+			else:
+				give_item(a, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+
+## 체력이 바닥난 사람 탈락 처리 → 아직 살아 있는 사람들
+func _eliminate() -> Array:
+	var alive_n: int = players.filter(func(q): return q.alive and q.hp > 0).size()
+	var dying: Array = players.filter(func(q): return q.alive and q.hp <= 0)
+	dying.sort_custom(func(a, b): return a.hp < b.hp)
+	for k in dying.size():
+		var q: Dictionary = dying[k]
+		q.alive = false
+		q.place = alive_n + dying.size() - k
+		q.hp = 0
+		for b in q.board: _return_unit(b.unit)
+		for u in q.bench:
+			if u != null: _return_unit(u)
+	return players.filter(func(q): return q.alive)
+
+## 내가 탈락한 뒤 남은 봇들의 판을 화면 없이 끝까지 돌린다 (트리플 크라운에서 이번 판 1등을 가리려고)
+func _sim_bots_to_end() -> Array:
+	var living: Array = players.filter(func(q): return q.alive)
+	var guard := 0
+	while living.size() > 1 and guard < 120:
+		guard += 1
+		if info.kind != "draft": # 방금 싸운 라운드의 수입
+			for q in living:
+				q.gold += _income(q, stage)
+				_gain_xp(q, 2)
+		var nr := Defs.next_round(stage, round)
+		stage = nr.x
+		round = nr.y
+		info = Defs.round_info(stage, round)
+		boss = {}
+		for q in living:
+			_settle_merges(q)
+		if info.kind == "draft":
+			var cands: Array = Defs.units.filter(func(d): return d.cost <= mini(5, stage + 1))
+			for q in living:
+				_add_unit(q, cands[rng.randi_below(cands.size())].id)
+				give_item(q, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
+			continue
+		for q in living:
+			if info.augment:
+				var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
+				q.augments.append(a)
+				if a == "chip_invest": q.gold += 12
+			_return_shop(q.shop)
+			q.shop = _roll_shop(q)
+			_bot_turn(q)
+		_bot_fights(rng.shuffle(living.duplicate()))
+		living = _eliminate()
+		_track_history()
+	return living
 
 func choose_augment(id: String) -> void:
 	if is_online():
@@ -1363,6 +1429,7 @@ func start_story(id: String, resume := false) -> void:
 	if spec.is_empty():
 		return
 	mode = "story"
+	variant = "classic"
 	seed = randi()
 	rng = Rng.new(seed)
 	pool = {}
@@ -1594,6 +1661,7 @@ func net_begin(idx: int) -> void:
 	unit_taken = {}
 	Records.fresh = []
 	speed = ONLINE_SPEED
+	variant = String(Net.lobby.get("variant", "classic"))
 	phase = "intro"
 
 ## 방 전체 상태 (라운드·단계가 바뀔 때, 전투가 끝날 때)
@@ -1606,6 +1674,7 @@ func net_state(s: Dictionary) -> void:
 		_net_finish_combat()
 	players = s.players
 	ban_suit = String(s.get("ban_suit", ban_suit))
+	variant = String(s.get("variant", variant))
 	stage = int(s.stage)
 	round = int(s.round)
 	info = s.info

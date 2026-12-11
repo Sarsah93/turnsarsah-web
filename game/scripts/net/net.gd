@@ -7,7 +7,7 @@ extends Node
 signal status_changed            # 연결·대기실이 바뀜 → 온라인 화면 다시 그리기
 signal emote_received(pidx: int, e: String)
 
-const PROTO := 1                 # 주고받는 약속 버전 (서버와 다르면 접속 거절)
+const PROTO := 2                 # 주고받는 약속 버전 (서버와 다르면 접속 거절)
 const DEFAULT_PORT := 8910
 const DEFAULT_URL := ""          # 배포 서버 주소가 정해지면 여기에 (예: wss://gapday.example.com)
 const LOCAL_URL := "ws://127.0.0.1:8910"
@@ -161,11 +161,16 @@ func _set_status(s: String, err := "") -> void:
 	error_key = err
 	status_changed.emit()
 
+var variant := "classic"         # 빠른 대전 / 방 만들기에 쓸 그랜드 테이블 모드
+
 func quick_match() -> void:
-	if is_client(): c_quick.rpc_id(1)
+	if is_client(): c_quick.rpc_id(1, variant)
 
 func create_room() -> void:
-	if is_client(): c_create.rpc_id(1)
+	if is_client(): c_create.rpc_id(1, variant)
+
+static func _variant_ok(v: String) -> String:
+	return v if v in Defs.ONLINE_VARIANTS else "classic"
 
 func join_room(code: String) -> void:
 	if is_client(): c_join.rpc_id(1, code.strip_edges().to_upper())
@@ -340,30 +345,33 @@ func c_hello(proto: int, name: String, skins: Dictionary) -> void:
 	s_welcome.rpc_id(id, {"proto": PROTO, "rooms": rooms.size()})
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_quick() -> void:
+func c_quick(v: String) -> void:
 	var id := _sender()
 	if role != "server" or not _ok(id):
 		return
+	v = _variant_ok(v)
 	_leave(id)
 	for code in rooms:
 		var r = rooms[code]
-		if not r.private and r.state == "lobby" and r.members.size() < 8:
+		if not r.private and r.state == "lobby" and r.members.size() < 8 and r.variant == v:
 			r.add(id, peer_info[id])
 			peer_room[id] = code
 			return
 	var r = _new_room(false, id)
 	if r != null:
+		r.variant = v
 		r.add(id, peer_info[id])
 		peer_room[id] = r.code
 
 @rpc("any_peer", "call_remote", "reliable")
-func c_create() -> void:
+func c_create(v: String) -> void:
 	var id := _sender()
 	if role != "server" or not _ok(id):
 		return
 	_leave(id)
 	var r = _new_room(true, id)
 	if r != null:
+		r.variant = _variant_ok(v)
 		r.add(id, peer_info[id])
 		peer_room[id] = r.code
 

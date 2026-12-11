@@ -616,3 +616,11 @@ UNIT_forge_master_SKILL,Minting Hammer,조폐 망치,造幣ハンマー,铸币�
 UNIT_forge_master_SKILL_DESC,"Deal 500% ATK and stun for 1.5s. If this knocks out the target, mint 1 chip.",공격력의 500% 피해와 1.5초 기절. 이 스킬로 쓰러뜨리면 칩 1개를 찍어 내 획득.,攻撃力の500%のダメージと1.5秒スタン。このスキルで倒すと、チップを1枚打ち出して獲得。,造成500%攻击力的伤害并眩晕1.5秒。若以此技能击倒目标，铸造并获得1枚筹码。,造成500%攻擊力的傷害並暈眩1.5秒。若以此技能擊倒目標，鑄造並獲得1枚籌碼。
 BOSS_RULE_HOT_ANVIL,Hot Anvil: every 8 seconds one of your pets catches fire.,달아오른 모루: 8초마다 아군 하나가 화상을 입습니다.,焼けた金床：8秒ごとに味方1体が火傷を負う。,炽热铁砧：每8秒，我方一名单位受到灼烧。,熾熱鐵砧：每8秒，我方一名單位受到灼燒。
 FX_HOT_ANVIL,Hot!,앗 뜨거!,あちっ!,好烫!,好燙!
+VAR_classic,Classic,클래식,クラシック,经典,經典
+VAR_classic_DESC,"8 players, 100 HP. Last one standing wins.","8명, 체력 100. 끝까지 살아남으면 승리.",8人・HP100。最後まで生き残れば勝利。,8人，生命100。坚持到最后即获胜。,8人，生命100。堅持到最後即獲勝。
+VAR_long,Long Table,롱 테이블,ロングテーブル,长桌,長桌
+VAR_long_DESC,200 HP. A long game with room to build.,체력 200. 천천히 덱을 키우는 긴 판.,HP200。じっくりデッキを育てる長い勝負。,生命200。慢慢养成阵容的长局。,生命200。慢慢養成陣容的長局。
+VAR_crown,Triple Crown,트리플 크라운,トリプルクラウン,三冠王,三冠王
+VAR_crown_DESC,Win a set for a 👑. First to 3 crowns wins.,한 판을 이기면 👑. 먼저 3개를 모으면 승리.,1セット勝つと👑。先に3つ集めたら勝利。,赢下一局得👑，先集齐3顶即获胜。,贏下一局得👑，先集齊3頂即獲勝。
+VAR_endless,Endless Deal,엔드리스 딜,エンドレスディール,无尽发牌,無盡發牌
+VAR_endless_DESC,"Solo. Endless stages, 3 lives. How far can you go?","혼자서. 끝없는 스테이지, 목숨 3개. 어디까지 갈까?",ソロ。終わりのないステージ、ライフ3つ。どこまで行ける？,单人。无尽关卡，3条命。你能走多远？,單人。無盡關卡，3條命。你能走多遠？
