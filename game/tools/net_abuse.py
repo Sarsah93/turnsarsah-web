@@ -71,11 +71,11 @@ def t_conn_flood(n=600):
 
 def t_idle_ws(n=450):
     print(f"2) {n} WebSocket connections that never say hello (server limit 400)")
-    socks = []
+    socks = []; t = time.time()
     for i in range(n):
         try: socks.append(ws_connect())
         except Exception as e: print("   ws fail at", i, e); break
-    print(f"   upgraded {len(socks)}")
+    print(f"   upgraded {len(socks)} in {time.time()-t:.1f} s (if this is over 10 s, the first ones already hit the no-hello timeout)")
     time.sleep(2)
     print(f"   after 2 s: {sum(alive(s) for s in socks)} open (expect <= 400: over-limit kicked)")
     check_server("while full")
@@ -134,7 +134,10 @@ def t_churn(n=1500):
     print(f"   {ok}/{n} in {time.time()-t:.1f} s")
     check_server("after churn")
 
-for f in [t_conn_flood, t_idle_ws, t_big_frame, t_garbage, t_slowloris, t_churn]:
+TESTS = [t_conn_flood, t_idle_ws, t_big_frame, t_garbage, t_slowloris, t_churn]
+if len(sys.argv) > 1: # 하나만: python3 tools/net_abuse.py 2
+    TESTS = [TESTS[int(a) - 1] for a in sys.argv[1:]]
+for f in TESTS:
     try: f()
     except Exception as e: print("   test error:", e)
     time.sleep(2)
