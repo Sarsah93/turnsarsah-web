@@ -340,7 +340,7 @@ static func apply(id: String, main: Node) -> void:
 			await main.get_tree().process_frame
 			main.codex._sel = "sphinx"
 			main.codex.open({"15": "unit", "16": "stats", "17": "trait", "18": "item", "19": "boss"}[id])
-		"63", "64", "65": # 도감 이야기 탭: 63 초원(일부 ★3 해금) / 64 동굴(땅의 비밀 해금) / 65 세계의 기초
+		"63", "64", "65", "78": # 도감 이야기 탭: 63 초원(일부 ★3 해금) / 64 동굴(땅의 비밀 해금) / 65 세계의 기초 / 78 카드 한 벌
 			fake_records()
 			Records.see("star3", "goblin")
 			Records.see("star3", "slime")
@@ -351,7 +351,7 @@ static func apply(id: String, main: Node) -> void:
 				Story.stars["c4s4"] = 2
 			Game.set_screen("title")
 			await main.get_tree().process_frame
-			main.codex._land = {"63": "meadow", "64": "cave", "65": "world"}[id]
+			main.codex._land = {"63": "meadow", "64": "cave", "65": "world", "78": "deck"}[id]
 			main.codex.open("tale")
 		"66", "69": # 시즌 2: 도감 이야기 '전설' 페이지(이레 ★3 해금) / 도감 유닛 탭에서 이레 보기
 			Defs.set_season2(true)

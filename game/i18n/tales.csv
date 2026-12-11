@@ -11,6 +11,14 @@ CODEX_TAB_TALES,Tales,이야기,ものがたり,故事,故事
 TALE_HINT,"If you run into a word you don't know, read World Basics at the top first. Meeting a Suitling unlocks its tale, reaching ★3 opens its secret page, and getting through an Expedition chapter reveals the land's secret.","모르는 낱말이 나오면 맨 위 세계의 기초를 먼저 읽어 보세요. 슈틀링을 만나면 그 이야기가, ★3을 이루면 비밀 페이지가, 원정의 장을 넘기면 땅의 비밀이 열립니다.",わからないことばが出てきたら、いちばん上の世界のきほんを先に読んでみてください。スートリングに出会うとそのものがたりが、★3を達成するとひみつのページが、遠征の章を進めると土地のひみつが開きます。,遇到不认识的词，先读读最上面的世界基础吧。遇见花色灵会解锁它的故事，达成★3会解锁秘密页，翻过远征的章节会解锁土地的秘密。,遇到不懂的詞，先讀讀最上面的世界基礎吧。遇見花色靈會解鎖牠的故事，達成★3會解鎖祕密頁，翻過遠征的章節則會揭開土地的祕密。
 TALE_MORE,Read more,더 읽기,続きを読む,展开阅读,展開閱讀
 TALE_LESS,Show less,접기,とじる,收起,收起
+TALE_DECK_NAME,A Full Deck,카드 한 벌,カードひと組,一副牌,一副牌
+TALE_DECK_HINT,Every Suitling has a card of its own. Tap a card to read its land's tale. Dim cards haven't been revealed yet.,슈틀링마다 자기 카드가 한 장씩 있어요. 카드를 누르면 그 땅의 이야기로 가요. 흐린 칸은 아직 공개되지 않은 카드예요.,スートリングには一体に一枚、自分のカードがあります。カードをタップすると、その土地の物語へ。うすいマスはまだ公開されていないカードです。,每只花色灵都有一张属于自己的牌。点一下牌，就能去读那片土地的故事。暗淡的格子是还没公开的牌。,每隻花色靈都有一張屬於自己的牌。點一下牌，就能去讀那片土地的故事。暗淡的格子是還沒公開的牌。
+TALE_DECK_JOKERS,The two Jokers of Gapday,틈새날의 조커 두 장,ギャップデイのジョーカー二枚,空隙日的两张小丑,空隙日的兩張小丑
+TALE_SEASON_S,Winter,겨울,冬,冬,冬
+TALE_SEASON_H,Spring,봄,春,春,春
+TALE_SEASON_D,Summer,여름,夏,夏,夏
+TALE_SEASON_C,Autumn,가을,秋,秋,秋
+TALE_UNREVEALED,Not yet revealed,미공개,未公開,未公开,未公開
 TALE_LOCK_UNIT,You haven't met this Suitling yet.,아직 만나지 못한 슈틀링입니다.,まだ出会っていないスートリングです。,还没有遇见这个花色灵。,還沒有遇見這隻花色靈。
 TALE_LOCK_STAR3,Reach ★3 with this Suitling to unlock.,이 슈틀링으로 ★3을 달성하면 열립니다.,このスートリングで★3を達成すると開きます。,用这个花色灵达成★3即可解锁。,用這隻花色靈達成★3即可解鎖。
 TALE_LOCK_SECRET,Clear all of Expedition Chapter %d to unlock.,원정 %d장을 끝까지 깨면 열립니다.,遠征の第%d章を最後までクリアすると開きます。,完整通关远征第%d章即可解锁。,完整通關遠征第%d章即可解鎖。

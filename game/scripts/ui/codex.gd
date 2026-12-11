@@ -292,7 +292,7 @@ func _land_defs(land: String) -> Array:
 
 func _tales(body: HBoxContainer) -> void:
 	var c := _c()
-	var lands: Array = ["world"]
+	var lands: Array = ["world", "deck"]
 	lands.append_array(Defs.lands())
 	if Defs.season2:
 		lands.append("legend")
@@ -301,18 +301,23 @@ func _tales(body: HBoxContainer) -> void:
 	var left := _scroll(body, 170 if c else 230)
 	for land in lands:
 		var on: bool = land == _land
-		var col: Color = WORLD_COL if land == "world" else Color.html(str(Defs.trait_def(land).get("color", "#a35cff")))
+		var col: Color = WORLD_COL if land == "world" else (DECK_FELT if land == "deck" else Color.html(str(Defs.trait_def(land).get("color", "#a35cff"))))
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if land == "world":
 			b.text = "📘 %s\n%s" % [tr("TALE_world_NAME"), tr("TALE_SEC_W_WORDS")]
+		elif land == "deck":
+			var slots := _deck_slots()
+			var shown := slots.filter(func(x): return not x.hidden)
+			var n_seen := shown.filter(func(x): return Records.seen("unit", x.id)).size()
+			b.text = "🃏 %s\n%d/%d" % [tr("TALE_DECK_NAME"), n_seen, shown.size()]
 		else:
 			var defs := _land_defs(land)
 			var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
 			var n_star := defs.filter(func(d): return tale_unit_open(d.id) == 2).size()
 			b.text = "%s %s\n%d/%d  ★%d" % [LAND_ICON[land], tr("SECTOR_" + land), n_seen, defs.size(), n_star]
-		b.add_theme_font_size_override("font_size", 14 if c else 17)
+		b.add_theme_font_size_override("font_size", 16 if c else 19)
 		b.add_theme_color_override("font_color", Style.INK)
 		b.add_theme_color_override("font_hover_color", Style.INK)
 		b.add_theme_color_override("font_pressed_color", Style.INK)
@@ -329,6 +334,9 @@ func _tales(body: HBoxContainer) -> void:
 	var right := _scroll(body)
 	if _land == "world":
 		_tale_world(right, c)
+		return
+	if _land == "deck":
+		_tale_deck(right, c)
 		return
 	_tale_land(right, c)
 
@@ -360,7 +368,7 @@ func _para(text: String, px: int, col := Style.INK) -> Label:
 func _tcard(bg: Color, border: Color, bw := 2) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := Style.box(bg, border, 16, bw, 0)
-	sb.content_margin_left = 12 if _c() else 16
+	sb.content_margin_left = 14 if _c() else 18
 	sb.content_margin_right = sb.content_margin_left
 	sb.content_margin_top = 10 if _c() else 14
 	sb.content_margin_bottom = 10 if _c() else 14
@@ -375,7 +383,7 @@ func _fold(v: VBoxContainer, details: Control, col: Color) -> void:
 	b.focus_mode = Control.FOCUS_NONE
 	b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 	b.text = "▾ " + tr("TALE_MORE")
-	b.add_theme_font_size_override("font_size", 13 if _c() else 15)
+	b.add_theme_font_size_override("font_size", 15 if _c() else 17)
 	for k in ["font_color", "font_hover_color", "font_pressed_color", "font_hover_pressed_color"]:
 		b.add_theme_color_override(k, col)
 	b.pressed.connect(func():
@@ -385,13 +393,25 @@ func _fold(v: VBoxContainer, details: Control, col: Color) -> void:
 	v.add_child(b)
 	v.add_child(details)
 
+## 첫 문장 / 나머지로 나눈다 (땅 페이지 칸은 첫 문장만 보이고 나머지는 접어 둔다)
+static var _sent_end: RegEx
+func _lead_split(text: String) -> Array:
+	if _sent_end == null:
+		_sent_end = RegEx.create_from_string("[.!?][\"'”’」』)]*(?=\\s|$)|[。！？][」』）”]*")
+	var first := text.split("\n")[0]
+	var m := _sent_end.search(first)
+	if m == null:
+		return [first, text.substr(first.length()).strip_edges()]
+	var cut := m.get_end()
+	return [text.substr(0, cut).strip_edges(), text.substr(cut).strip_edges()]
+
 const LAND_LEAD := {"meadow": "goblin_lord", "desert": "sphinx", "forest": "orc_lord", "cave": "hydra", "swamp": "lizard_king",
 	"lava": "forge_master", "legend": "irry", "joker": "wild_bot"}
 
 func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var col: Color = Color.html(str(Defs.trait_def(_land).get("color", "#a35cff")))
 	var ink: Color = Style.INK if col.get_luminance() > 0.62 else Color.WHITE
-	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
+	right.add_child(_wrap(tr("TALE_HINT"), 14 if c else 16, Style.INK_SOFT))
 	# 땅 카드: 색 띠(군주 얼굴 + 이름 + 한 줄) / 땅 소개 / 사는 이들·풍습·명소·비밀
 	var card := PanelContainer.new()
 	var csb := Style.box(Color.WHITE, col, 18, 3, 0)
@@ -405,7 +425,7 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var bsb := Style.box(col, col, 16, 0, 0)
 	bsb.corner_radius_bottom_left = 0
 	bsb.corner_radius_bottom_right = 0
-	bsb.content_margin_left = 14 if c else 18
+	bsb.content_margin_left = 16 if c else 20
 	bsb.content_margin_top = 8 if c else 12
 	bsb.content_margin_bottom = 8 if c else 12
 	band.add_theme_stylebox_override("panel", bsb)
@@ -415,7 +435,7 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	if lead != "" and Defs.unit(lead).size() > 0:
 		var face := PanelContainer.new()
 		face.add_theme_stylebox_override("panel", Style.box(Color("#fff6ee"), Color.WHITE, 99, 3, 0))
-		var th := Hud.thumb(lead, 44 if c else 60)
+		var th := Hud.thumb(lead, 46 if c else 62)
 		if not Records.seen("unit", lead):
 			th.modulate = LOCKED
 		face.add_child(th)
@@ -423,23 +443,23 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var nv := VBoxContainer.new()
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	nv.add_theme_constant_override("separation", 0)
-	nv.add_child(Style.label(LAND_ICON[_land] + " " + tr("SECTOR_" + _land), 22 if c else 28, ink))
-	nv.add_child(Style.label(tr("TALE_%s_TAG" % _land), 13 if c else 16, Color(ink, 0.85)))
+	nv.add_child(Style.label(LAND_ICON[_land] + " " + tr("SECTOR_" + _land), 24 if c else 30, ink))
+	nv.add_child(Style.label(tr("TALE_%s_TAG" % _land), 15 if c else 18, Color(ink, 0.85)))
 	bh.add_child(nv)
 	band.add_child(bh)
 	cv.add_child(band)
 	var mg := MarginContainer.new()
 	for side in ["left", "right"]:
-		mg.add_theme_constant_override("margin_" + side, 14 if c else 18)
+		mg.add_theme_constant_override("margin_" + side, 16 if c else 20)
 	mg.add_theme_constant_override("margin_top", 10 if c else 14)
-	mg.add_theme_constant_override("margin_bottom", 12 if c else 16)
+	mg.add_theme_constant_override("margin_bottom", 14 if c else 18)
 	var body := VBoxContainer.new()
 	body.add_theme_constant_override("separation", 10 if c else 14)
 	mg.add_child(body)
 	cv.add_child(mg)
 	var geo := "TALE_%s_GEO" % _land
 	if tr(geo) != geo:
-		body.add_child(_para(tr(geo), 15 if c else 18))
+		body.add_child(_para(tr(geo), 17 if c else 20))
 	var secs: Array = []
 	for sec in ["FOLK", "WAYS", "PLACES"]:
 		var key := "TALE_%s_%s" % [_land, sec]
@@ -454,9 +474,17 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 		var s: Array = secs[i]
 		var sv := VBoxContainer.new()
 		sv.add_theme_constant_override("separation", 2)
-		var lab := Style.label(s[0], 14 if c else 16, col.darkened(0.45))
+		var lab := Style.label(s[0], 16 if c else 18, col.darkened(0.45))
 		sv.add_child(lab)
-		sv.add_child(_para(s[1], 14 if c else 16, Style.INK_SOFT if s[2] else Style.INK))
+		var tint: Color = Style.INK_SOFT if s[2] else Style.INK
+		var parts := _lead_split(s[1])
+		sv.add_child(_para(parts[0], 16 if c else 18, tint))
+		if parts[1] != "":
+			var more := VBoxContainer.new()
+			more.add_theme_constant_override("separation", 4 if c else 6)
+			for para in parts[1].split("\n"):
+				more.add_child(_para(para, 16 if c else 18, tint))
+			_fold(sv, more, col.darkened(0.45))
 		cols[i % cols.size()].add_child(sv)
 	right.add_child(card)
 	# 유닛 카드: 벽돌 2단
@@ -465,13 +493,248 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	for i in defs.size():
 		ucols[i % ucols.size()].add_child(_tale_unit(defs[i], c))
 
+## 카드 한 벌: 52장(무늬 4줄 × A~K) + 틈새날의 조커 두 장. 아직 공개 안 한 시즌(용암 지대·전설·이레)은 흐린 빈칸
+const DECK_FELT := Color("#1f4a36")
+const DECK_RANKS := [14, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]
+const DECK_SEASON := {"S": "TALE_SEASON_S", "H": "TALE_SEASON_H", "D": "TALE_SEASON_D", "C": "TALE_SEASON_C"}
+
+static func deck_hidden(sector: String, id: String) -> bool:
+	if sector == "lava":
+		return not Defs.SEASON3_OPEN or not Defs.unit_map.has(id)
+	if sector == "legend" or id == Defs.IRRY_ID:
+		return not Defs.SEASON2_OPEN or not Defs.unit_map.has(id)
+	return false
+
+## 칸 목록: {id, sector, suit, rank, hidden}. 공개 안 된 시즌 유닛도 자리는 잡는다(게임에 없을 때는 원본 표에서)
+func _deck_slots() -> Array:
+	var out: Array = []
+	var have := {}
+	for d in Defs.all_units:
+		if d.suit == "W":
+			continue
+		have[d.id] = true
+		out.append({"id": d.id, "sector": d.sector, "suit": d.suit, "rank": d.rank})
+	for r in Defs.RAW_LAVA + Defs.RAW_LEGENDS:
+		if not have.has(r[0]):
+			out.append({"id": r[0], "sector": r[1], "suit": r[2], "rank": r[3]})
+	out.append({"id": Defs.IRRY_ID, "sector": "legend", "suit": "W", "rank": 0})
+	out.append({"id": Defs.WILD_ID, "sector": "joker", "suit": "W", "rank": 0})
+	for x in out:
+		x.hidden = deck_hidden(x.sector, x.id)
+	return out
+
+func _deck_col(sector: String) -> Color:
+	if sector == "lava":
+		return Color.html(Defs.PALETTE[Defs.colorblind].trait.lava)
+	return Color.html(str(Defs.trait_def(sector).get("color", "#a35cff")))
+
+func _deck_card(x: Dictionary, w: float, c: bool) -> Control:
+	var h := roundf(w * 1.32)
+	var seen: bool = not x.hidden and Records.seen("unit", x.id)
+	var col := _deck_col(x.sector)
+	var b := Button.new()
+	b.focus_mode = Control.FOCUS_NONE
+	b.custom_minimum_size = Vector2(w, h)
+	var bw := 3 if w >= 56 else 2
+	var bg := Color("#fff8ec") if seen else Color("#ece4f0")
+	var bc := col if seen else col.lerp(Color("#c9bfd4"), 0.55)
+	if x.hidden:
+		bg = Color(1, 1, 1, 0.10)
+		bc = Color(1, 1, 1, 0.22)
+	b.add_theme_stylebox_override("normal", Style.box(bg, bc, 8 if w >= 56 else 6, bw, 0))
+	b.add_theme_stylebox_override("hover", Style.box(bg.lightened(0.12), bc, 8 if w >= 56 else 6, bw, 0))
+	b.add_theme_stylebox_override("pressed", Style.box(bg.darkened(0.05), bc, 8 if w >= 56 else 6, bw, 0))
+	var pad := float(bw) + 1.0
+	var fs := clampi(int(w * 0.2), 10, 17)
+	var mark: String = (Defs.SUIT_GLYPH.get(x.suit, "") + Defs.rank_label(x.rank)) if x.suit != "W" else "JK"
+	if x.hidden:
+		var q := Style.label("?", int(h * 0.36), Color(1, 1, 1, 0.35))
+		q.set_anchors_preset(Control.PRESET_FULL_RECT)
+		q.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		q.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(q)
+		b.tooltip_text = tr("TALE_UNREVEALED")
+		var ml := Style.label(mark, fs, Color(1, 1, 1, 0.35))
+		ml.position = Vector2(pad + 2, pad)
+		ml.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		b.add_child(ml)
+		b.set_meta("mark", ml)
+		b.set_meta("big", q)
+		return b
+	var t := Hud.thumb(x.id, int(w))
+	t.set_anchors_preset(Control.PRESET_FULL_RECT)
+	t.offset_left = pad
+	t.offset_right = -pad
+	t.offset_top = pad + fs * 0.9
+	t.offset_bottom = -pad
+	if not seen:
+		t.modulate = LOCKED
+	b.add_child(t)
+	var sc: Color = Color.html(Defs.SUIT_COLOR.get(x.suit, "#a35cff")) if x.suit != "W" else col.darkened(0.2)
+	var ml2 := Style.label(mark, fs, sc if seen else Style.INK_SOFT)
+	ml2.position = Vector2(pad + 2, pad)
+	ml2.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	b.add_child(ml2)
+	b.set_meta("mark", ml2)
+	b.set_meta("thumb", t)
+	if seen:
+		b.tooltip_text = Defs.unit_name(x.id)
+	var land: String = "joker" if x.id == Defs.IRRY_ID else x.sector
+	b.pressed.connect(func():
+		Audio.sfx("card_flick")
+		if seen:
+			Audio.babble(x.id, "happy")
+		if land == "joker" or land in Defs.lands() or (land == "legend" and Defs.season2):
+			_land = land
+			_build())
+	return b
+
+func _tale_deck(right: VBoxContainer, c: bool) -> void:
+	var head := HBoxContainer.new()
+	head.add_child(Style.chip("🃏 " + tr("TALE_DECK_NAME"), DECK_FELT, 20 if c else 24))
+	right.add_child(head)
+	right.add_child(_wrap(tr("TALE_DECK_HINT"), 14 if c else 16, Style.INK_SOFT))
+	var slots := _deck_slots()
+	var by := {}
+	for x in slots:
+		by["%s%d" % [x.suit, x.rank]] = x
+	# 폭: 오른쪽 칸에 13장 + 줄 머리가 꼭 맞게
+	var m := 10.0 if c else 24.0
+	var avail := size.x - m * 2 - 24.0 - (170.0 if c else 230.0) - (10.0 if c else 16.0) - 40.0
+	var rh := 40.0 if c else 58.0
+	var gap := 3.0 if c else 6.0
+	var w := clampf(floorf((avail - rh - gap * 13.0) / 13.0), 34.0, 96.0)
+	_deck_nodes = []
+	var felt := PanelContainer.new()
+	var fsb := Style.box(DECK_FELT, DECK_FELT.darkened(0.3), 18, 3, 0)
+	fsb.content_margin_left = 8 if c else 14
+	fsb.content_margin_right = fsb.content_margin_left
+	fsb.content_margin_top = 8 if c else 14
+	fsb.content_margin_bottom = 8 if c else 14
+	felt.add_theme_stylebox_override("panel", fsb)
+	var fv := VBoxContainer.new()
+	fv.add_theme_constant_override("separation", 10 if c else 14)
+	felt.add_child(fv)
+	var grid := GridContainer.new()
+	grid.columns = 14
+	grid.add_theme_constant_override("h_separation", int(gap))
+	grid.add_theme_constant_override("v_separation", int(gap))
+	var corner := Control.new()
+	corner.custom_minimum_size = Vector2(rh, 0)
+	grid.add_child(corner)
+	var soft := Color("#cfe3d6")
+	for r in DECK_RANKS:
+		var l := Style.label(Defs.rank_label(r), 13 if c else 16, soft)
+		l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		l.custom_minimum_size.x = w
+		_deck_nodes.append(l)
+		grid.add_child(l)
+	for suit in Defs.SUITS:
+		var sv := VBoxContainer.new()
+		sv.alignment = BoxContainer.ALIGNMENT_CENTER
+		sv.add_theme_constant_override("separation", 0)
+		sv.custom_minimum_size.x = rh
+		var sl := Style.label(Defs.SUIT_GLYPH[suit], 22 if c else 30, Color.html(Defs.SUIT_COLOR[suit]).lerp(Color.WHITE, 0.6))
+		sl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sv.add_child(sl)
+		var nl := Style.label(tr(DECK_SEASON[suit]), 11 if c else 14, soft)
+		nl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sv.add_child(nl)
+		grid.add_child(sv)
+		for r in DECK_RANKS:
+			var key := "%s%d" % [suit, r]
+			var cell: Control
+			if by.has(key):
+				cell = _deck_card(by[key], w, c)
+			else:
+				cell = Control.new()
+				cell.custom_minimum_size = Vector2(w, roundf(w * 1.32))
+			_deck_nodes.append(cell)
+			grid.add_child(cell)
+	fv.add_child(grid)
+	# 조커 두 장
+	var jh := HBoxContainer.new()
+	jh.add_theme_constant_override("separation", int(gap) * 2)
+	var jl := _wrap(tr("TALE_DECK_JOKERS"), 14 if c else 17, Color.WHITE)
+	jl.size_flags_horizontal = Control.SIZE_FILL
+	jl.custom_minimum_size.x = rh + w * 2
+	jl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	jh.add_child(jl)
+	_deck_jl = jl
+	for x in slots:
+		if x.suit == "W":
+			var jc := _deck_card(x, w, c)
+			_deck_nodes.append(jc)
+			jh.add_child(jc)
+	fv.add_child(jh)
+	# 범례: 무리 색 · 장 수 (공개 안 된 무리는 '미공개')
+	var lg := HFlowContainer.new()
+	lg.add_theme_constant_override("h_separation", 14 if c else 20)
+	lg.add_theme_constant_override("v_separation", 4)
+	var groups: Array = Defs.SECTORS + ["lava", "legend", "joker"]
+	for g in groups:
+		var n := slots.filter(func(x): return x.sector == g).size()
+		if n == 0:
+			continue
+		var hid := slots.filter(func(x): return x.sector == g and x.hidden).size() == n
+		var it := HBoxContainer.new()
+		it.add_theme_constant_override("separation", 5)
+		var sw := Panel.new()
+		sw.custom_minimum_size = Vector2(12, 12) if c else Vector2(15, 15)
+		sw.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		sw.add_theme_stylebox_override("panel", Style.box(_deck_col(g), Color.WHITE, 4, 1, 0))
+		if hid:
+			sw.modulate.a = 0.45
+		it.add_child(sw)
+		var txt := "%s %d" % [tr("SECTOR_" + g), n]
+		if hid:
+			txt += " · " + tr("TALE_UNREVEALED")
+		it.add_child(Style.label(txt, 12 if c else 15, soft if not hid else Color(soft, 0.6)))
+		lg.add_child(it)
+	fv.add_child(lg)
+	right.add_child(felt)
+	# 실제 폭(UI 배율이 바뀌는 폰 포함)이 정해지면 13장이 꼭 맞게 다시 잰다
+	var sc := right.get_parent() as Control
+	var fit := func():
+		if not is_instance_valid(felt):
+			return
+		var inner := sc.size.x - fsb.content_margin_left * 2.0 - 6.0 - 14.0
+		_deck_size(clampf(floorf((inner - rh - gap * 13.0) / 13.0), 34.0, 110.0), rh)
+	sc.resized.connect(fit)
+	fit.call_deferred()
+
+var _deck_nodes: Array = []
+var _deck_jl: Control
+
+func _deck_size(w: float, rh: float) -> void:
+	var h := roundf(w * 1.32)
+	var fs := clampi(int(w * 0.2), 10, 18)
+	for n in _deck_nodes:
+		if not is_instance_valid(n):
+			continue
+		if n is Label:
+			n.custom_minimum_size.x = w
+			continue
+		n.custom_minimum_size = Vector2(w, h)
+		if n.has_meta("mark"):
+			var ml: Label = n.get_meta("mark")
+			ml.add_theme_font_size_override("font_size", fs)
+		if n.has_meta("thumb"):
+			var t: Control = n.get_meta("thumb")
+			t.offset_top = 4.0 + fs * 0.9
+		if n.has_meta("big"):
+			(n.get_meta("big") as Label).add_theme_font_size_override("font_size", int(h * 0.36))
+	if is_instance_valid(_deck_jl):
+		_deck_jl.custom_minimum_size.x = rh + w * 2
+
 ## 세계의 기초: 낯선 낱말(맥동·핍·틈새날…)을 처음부터 풀어 주는 페이지. 늘 열려 있다
 func _tale_world(right: VBoxContainer, c: bool) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
-	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 18 if c else 22))
+	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 20 if c else 24))
 	right.add_child(head)
-	right.add_child(_wrap(tr("TALE_HINT"), 12 if c else 14, Style.INK_SOFT))
+	right.add_child(_wrap(tr("TALE_HINT"), 14 if c else 16, Style.INK_SOFT))
 	var dark := WORLD_COL.darkened(0.35)
 	var cols := _columns(right, _tale_cols())
 	var i := 0
@@ -481,14 +744,14 @@ func _tale_world(right: VBoxContainer, c: bool) -> void:
 		var card := _tcard(WORLD_COL.lerp(Color.WHITE, 0.92), WORLD_COL.lerp(Color.WHITE, 0.55))
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 4 if c else 6)
-		cv.add_child(Style.label(tr("TALE_SEC_W_" + sec), 17 if c else 21, dark))
+		cv.add_child(Style.label(tr("TALE_SEC_W_" + sec), 19 if c else 23, dark))
 		var paras: PackedStringArray = tr("TALE_world_" + sec).split("\n")
-		cv.add_child(_para(paras[0], 14 if c else 16))
+		cv.add_child(_para(paras[0], 16 if c else 18))
 		if paras.size() > 1:
 			var more := VBoxContainer.new()
 			more.add_theme_constant_override("separation", 4 if c else 6)
 			for p in paras.slice(1):
-				more.add_child(_para(p, 14 if c else 16))
+				more.add_child(_para(p, 16 if c else 18))
 			_fold(cv, more, dark)
 		card.add_child(cv)
 		cols[i % cols.size()].add_child(card)
@@ -497,7 +760,7 @@ func _tale_world(right: VBoxContainer, c: bool) -> void:
 	var wc := _tcard(Color.WHITE, WORLD_COL.lerp(Color.WHITE, 0.4), 3)
 	var wv := VBoxContainer.new()
 	wv.add_theme_constant_override("separation", 8 if c else 10)
-	wv.add_child(Style.label("📖 " + tr("TALE_SEC_W_WORDS"), 17 if c else 21, dark))
+	wv.add_child(Style.label("📖 " + tr("TALE_SEC_W_WORDS"), 19 if c else 23, dark))
 	var gcols := _columns(wv, _tale_cols())
 	var lines: PackedStringArray = tr("TALE_world_WORDS").split("\n")
 	for j in lines.size():
@@ -509,10 +772,10 @@ func _tale_world(right: VBoxContainer, c: bool) -> void:
 		var e := VBoxContainer.new()
 		e.add_theme_constant_override("separation", 0)
 		if cut > 0:
-			e.add_child(Style.label(ln.substr(0, cut).strip_edges(), 15 if c else 17, dark))
-			e.add_child(_para(ln.substr(cut + 1).strip_edges(), 13 if c else 15))
+			e.add_child(Style.label(ln.substr(0, cut).strip_edges(), 17 if c else 19, dark))
+			e.add_child(_para(ln.substr(cut + 1).strip_edges(), 15 if c else 17))
 		else:
-			e.add_child(_para(ln, 13 if c else 15))
+			e.add_child(_para(ln, 15 if c else 17))
 		gcols[j % gcols.size()].add_child(e)
 	wc.add_child(wv)
 	right.add_child(wc)
@@ -539,7 +802,7 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	for m in ["content_margin_left", "content_margin_right", "content_margin_top", "content_margin_bottom"]:
 		fsb.set(m, 2)
 	face.add_theme_stylebox_override("panel", fsb)
-	var th := Hud.thumb(d.id, 48 if c else 64)
+	var th := Hud.thumb(d.id, 50 if c else 66)
 	if st == 0:
 		th.modulate = LOCKED
 	face.add_child(th)
@@ -550,32 +813,32 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	hv.add_theme_constant_override("separation", 2)
 	var nh := HBoxContainer.new()
 	nh.add_theme_constant_override("separation", 6)
-	nh.add_child(Style.label(Defs.unit_name(d.id) if st > 0 else "???", 18 if c else 22, Style.INK))
+	nh.add_child(Style.label(Defs.unit_name(d.id) if st > 0 else "???", 20 if c else 24, Style.INK))
 	if st > 0:
 		var mc := Hud.mini_card(d.rank, d.suit, true, d.suit == "W")
 		mc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		nh.add_child(mc)
 	hv.add_child(nh)
 	if st > 0:
-		hv.add_child(Style.label("%s %s · 🪙 %d" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role), d.cost], 12 if c else 14, Style.INK_SOFT))
+		hv.add_child(Style.label("%s %s · 🪙 %d" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role), d.cost], 14 if c else 16, Style.INK_SOFT))
 	head.add_child(hv)
 	v.add_child(head)
 	if st == 0:
-		v.add_child(_para(tr("TALE_LOCK_UNIT"), 13 if c else 15, Style.INK_SOFT))
+		v.add_child(_para(tr("TALE_LOCK_UNIT"), 15 if c else 17, Style.INK_SOFT))
 		p.add_child(v)
 		return p
-	v.add_child(_para(tr("LORE_" + d.id), 14 if c else 17, Color("#5a3d8a")))
+	v.add_child(_para(tr("LORE_" + d.id), 16 if c else 19, Color("#5a3d8a")))
 	for para in tr("TALE_%s_BASE" % d.id).split("\n"):
-		v.add_child(_para(para, 13 if c else 15))
+		v.add_child(_para(para, 15 if c else 17))
 	var more := VBoxContainer.new()
 	more.add_theme_constant_override("separation", 4 if c else 6)
-	more.add_child(Style.label("🌱 " + tr("TALE_SEC_ECO"), 13 if c else 15, Color("#3f9a6a")))
+	more.add_child(Style.label("🌱 " + tr("TALE_SEC_ECO"), 15 if c else 17, Color("#3f9a6a")))
 	for para in tr("TALE_%s_ECO" % d.id).split("\n"):
-		more.add_child(_para(para, 13 if c else 15))
+		more.add_child(_para(para, 15 if c else 17))
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
 	var s3v := VBoxContainer.new()
-	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 12 if c else 14, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
-	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 13 if c else 15, Style.INK if st == 2 else Style.INK_SOFT))
+	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 14 if c else 16, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
+	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 15 if c else 17, Style.INK if st == 2 else Style.INK_SOFT))
 	s3.add_child(s3v)
 	more.add_child(s3)
 	_fold(v, more, Color("#7a4fd0"))
