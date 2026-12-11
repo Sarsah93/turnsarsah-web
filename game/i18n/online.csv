@@ -36,3 +36,5 @@ PAUSE_ONLINE,Menu (the match keeps going),메뉴 (대전은 계속 진행돼요)
 MSG_QUIT_ONLINE,Leave this match? A bot will take over your seat and you can't come back.,이번 대전에서 나갈까요? 내 자리는 봇이 이어받고 다시 들어올 수 없어요.,この対戦から抜けますか？あなたの席はボットが引き継ぎ、戻ることはできません。,要离开本场对战吗？你的座位将由机器人接手，且无法返回。,要離開本場對戰嗎？你的座位將由機器人接手，且無法返回。
 NET_ERR_INSECURE,This server address isn't secure. Use a wss:// address.,안전하지 않은 서버 주소예요. wss:// 주소를 써 주세요.,安全でないサーバーアドレスです。wss:// のアドレスを使ってください。,服务器地址不安全，请使用 wss:// 地址。,伺服器位址不安全，請使用 wss:// 位址。
 NET_ERR_SLOW,Too many wrong codes. Try again in a minute.,틀린 코드를 너무 많이 넣었어요. 1분 뒤에 다시 해 주세요.,間違ったコードが多すぎます。1分後にもう一度お試しください。,错误的房间码太多了，请一分钟后再试。,錯誤的房間碼太多了，請一分鐘後再試。
+LBL_SPEED_LOCKED,fixed online,온라인 고정,オンライン固定,联机固定,連線固定
+OPT_SPEED_ONLINE,Online matches always run at x2 and cannot be paused.,"온라인 대전은 모두 x2로 고정되고, 멈출 수 없어요.",オンライン対戦は全員x2固定で、一時停止できません。,联机对战统一为x2，且无法暂停。,連線對戰統一為x2，且無法暫停。

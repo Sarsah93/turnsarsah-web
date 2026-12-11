@@ -364,6 +364,12 @@ func _build_tracker() -> void:
 	var story := Game.is_story()
 	var chip := Style.chip(("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else ("%d-%d" % [Game.stage, Game.round]), Style.PINK, 24)
 	tracker_box.add_child(chip)
+	# 첫 보스의 금지 문양은 판마다 바뀌므로 판 시작부터 미리 알려 준다(보스를 넘기면 사라짐)
+	if not story and Game.stage <= 2 and Defs.boss_for_stage(2).get("rule", "") == "BAN_SUIT":
+		var bc := Style.chip(tr("LBL_BOSS_BAN") % Defs.SUIT_GLYPH[Game.ban_suit], Style.RED, 15)
+		bc.tooltip_text = Game.boss_rule_text(Game.boss_at(2))
+		bc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		tracker_box.add_child(bc)
 	var pips := HBoxContainer.new()
 	pips.add_theme_constant_override("separation", 4)
 	var n_rounds: int = Game.story.spec.rounds.size() if story else Defs.rounds_in_stage(Game.stage)
@@ -453,10 +459,13 @@ func _build_combat_bar() -> void:
 		opp = tr("LBL_WILD_PETS")
 	combat_bar.add_child(Style.chip(tr("MSG_VS") % opp, Style.INK, 18))
 	if not Game.boss.is_empty():
-		combat_bar.add_child(Style.chip("📜 " + tr("BOSS_RULE_" + Game.boss.rule), Style.RED, 16))
-	for sp in [1.0, 2.0, 4.0]:
-		var b := Style.button("x%d" % int(sp), Style.GOLD if Game.speed == sp else Style.PAPER, 16, Game.set_speed.bind(sp))
-		combat_bar.add_child(b)
+		combat_bar.add_child(Style.chip("📜 " + Game.boss_rule_text(Game.boss), Style.RED, 16))
+	if Game.is_online(): # 온라인은 모두 x2 고정
+		combat_bar.add_child(Style.chip("⏩ x%d · %s" % [int(Game.ONLINE_SPEED), tr("LBL_SPEED_LOCKED")], Style.INK_SOFT, 15))
+	else:
+		for sp in [1.0, 2.0, 4.0]:
+			var b := Style.button("x%d" % int(sp), Style.GOLD if Game.speed == sp else Style.PAPER, 16, Game.set_speed.bind(sp))
+			combat_bar.add_child(b)
 	combat_bar.reset_size()
 	combat_bar.position.x = (size.x - combat_bar.get_combined_minimum_size().x) / 2
 
@@ -1141,7 +1150,7 @@ func _build_story_panel() -> void:
 	var defs: Array = []
 	for b in me.board:
 		defs.append(b.unit.def)
-	var opt := {"ban_suit": "H" if Game.boss.get("rule", "") == "BAN_SUIT" else ""}
+	var opt := {"ban_suit": String(Game.boss.get("ban", "H")) if Game.boss.get("rule", "") == "BAN_SUIT" else ""}
 	var snap := {"hand": Poker.evaluate(_cards_of(me.board), opt).type if me.board.size() > 0 else "HIGH_CARD", "traits": Synergy.compute_traits(me.board), "units": defs}
 	var rows := [[tr("GOAL_CLEAR"), null]]
 	for g in spec.goals:

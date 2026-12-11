@@ -68,7 +68,13 @@ MSG_VS,You vs %s,나 VS %s,あなた VS %s,你 VS %s,你 VS %s
 MSG_FIRST,Champion of the Table!,그랜드 테이블 우승!,テーブルの覇者！,牌桌冠军！,牌桌冠軍！
 MSG_RESULT_SUB,The next era will be dealt by your hand.,다음 13년의 패는 당신의 손으로 정해집니다.,次の時代はあなたの手で配られる。,下一个时代由你的手牌决定。,下一個時代由你的手牌決定。
 MSG_RESULT_SUB_LOSE,The table remembers every hand.,테이블은 모든 패를 기억합니다.,テーブルはすべての手を覚えている。,牌桌记得每一手牌。,牌桌記得每一手牌。
-BOSS_RULE_BAN_SUIT,♥ Banned: Heart pets don't count toward your hand.,♥ 금지: 하트 유닛은 족보 판정에서 제외됩니다.,♥禁止：ハートのペットは役に数えない。,♥禁止：红心宠物不计入牌型。,♥禁止：紅心寵物不計入牌型。
+BOSS_RULE_BAN_SUIT,%s Banned: %s pets don't count toward your hand.,%s 금지: %s 유닛은 족보 판정에서 제외됩니다.,%s禁止：%sのペットは役に数えない。,%s禁止：%s宠物不计入牌型。,%s禁止：%s寵物不計入牌型。
+BOSS_RULE_BAN_SUIT_ANY,"Banned suit: one suit, drawn at random each game, doesn't count toward your hand. (In the story it is always ♥.)",문양 금지: 판마다 무작위로 정해지는 한 문양의 유닛이 족보 판정에서 제외됩니다. (스토리에서는 늘 ♥),絵柄禁止：ゲームごとにランダムで決まる絵柄ひとつのペットが役に数えられない。（ストーリーではいつも♥）,花色禁止：每局随机抽出一种花色，该花色的宠物不计入牌型。（剧情中固定为♥）,花色禁止：每局隨機抽出一種花色，該花色的寵物不計入牌型。（劇情中固定為♥）
+LBL_BOSS_BAN,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕
+SUIT_NAME_S,Spade,스페이드,スペード,黑桃,黑桃
+SUIT_NAME_H,Heart,하트,ハート,红心,紅心
+SUIT_NAME_D,Diamond,다이아,ダイヤ,方块,方塊
+SUIT_NAME_C,Club,클로버,クラブ,梅花,梅花
 BOSS_RULE_BLIND_HAND,Veil: hand bonuses are halved this fight.,암막: 이번 전투는 족보 보너스가 절반만 적용됩니다.,ヴェール：この戦闘の役ボーナスは半分。,帷幕：本场牌型加成减半。,帷幕：本場牌型加成減半。
 BOSS_RULE_BERSERK,Berserk: below 50% HP the boss attacks twice as fast.,버서커: 보스 체력이 50% 이하가 되면 공격속도 2배.,バーサーク：HP50%以下で攻撃速度2倍。,狂暴：首领生命低于50%时攻速翻倍。,狂暴：首領生命低於50%時攻速翻倍。
 BOSS_RULE_ECHO,Echo: enemy attacks have a 40% chance to hit again.,메아리: 모든 적 공격이 40% 확률로 한 번 더 적중합니다.,エコー：敵の攻撃が40%で再ヒット。,回响：敌方攻击有40%几率再次命中。,回響：敵方攻擊有40%機率再次命中。

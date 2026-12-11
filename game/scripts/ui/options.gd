@@ -262,7 +262,7 @@ func _settings(v: VBoxContainer) -> void:
 	_choice(body, "BTN_LANGUAGE", "lang", langs, TranslationServer.get_locale(), func(val):
 		Settings.set_v("lang", val)
 		locale_requested.emit(val))
-	_choice(body, "OPT_SPEED", "speed", [[1.0, "x1"], [2.0, "x2"], [4.0, "x4"]])
+	_choice(body, "OPT_SPEED", "speed", [[1.0, "x1"], [2.0, "x2"], [4.0, "x4"]], null, Callable(), "OPT_SPEED_ONLINE")
 	_toggle(body, "OPT_DMG_METER", "dmg_meter")
 	_toggle(body, "OPT_VIBRATION", "vibration")
 	_choice(body, "OPT_FX", "fx_reduced", [[false, tr("OPT_FX_FULL")], [true, tr("OPT_FX_REDUCED")]])

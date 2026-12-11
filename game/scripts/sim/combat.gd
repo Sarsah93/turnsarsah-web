@@ -130,7 +130,7 @@ static func hand_options(setup: Dictionary) -> Dictionary:
 	var b: Dictionary = setup.get("opposing_boss", {})
 	return {
 		"merge_suits": "dyschromatopsia" in setup.get("augments", []),
-		"ban_suit": "H" if b.get("rule", "") == "BAN_SUIT" else "",
+		"ban_suit": String(b.get("ban", "H")) if b.get("rule", "") == "BAN_SUIT" else "",
 	}
 
 static func create(a: Dictionary, b: Dictionary, seed: int) -> Combat:

@@ -31,6 +31,22 @@ var pool: Dictionary = {}
 var combat: Combat = null
 var opponent: Variant = null         # int | "creep" | "boss"
 var boss: Dictionary = {}
+var ban_suit := "H" # 첫 보스(고블린 로드) '문양 금지' 규칙의 문양. 판마다 무작위, 스토리는 설정대로 늘 ♥
+
+## 이번 판 보스 정보 (금지 문양처럼 판마다 정해지는 값을 붙여서)
+func boss_at(st: int) -> Dictionary:
+	var b: Dictionary = Defs.boss_for_stage(st).duplicate()
+	if b.get("rule", "") == "BAN_SUIT":
+		b.ban = ban_suit
+	return b
+
+## 보스 규칙 문구. 문양 금지는 그 판의 문양을 넣는다 (b.ban 이 없으면 스토리 = ♥)
+static func boss_rule_text(b: Dictionary) -> String:
+	var rule: String = b.get("rule", "")
+	if rule == "BAN_SUIT":
+		var s: String = b.get("ban", "H")
+		return TranslationServer.translate("BOSS_RULE_BAN_SUIT") % [Defs.SUIT_GLYPH[s], TranslationServer.translate("SUIT_NAME_" + s)]
+	return TranslationServer.translate("BOSS_RULE_" + rule)
 var enemy_board: Array = []
 var augment_choices: Array = []
 var draft: Array = []                # [{def, item, taken_by}]
@@ -38,6 +54,7 @@ var selected := ""
 var joker_pick := ""                # 조커 합성 대체: 바꿀 대상을 고르는 중인 조커 uid
 var draft_sel := -1                 # 셔플 게이트: 눌러서 살펴보는 중인 칸(확정 전)
 var speed := 1.0
+const ONLINE_SPEED := 2.0 # 온라인: 모두 같은 판을 공유하므로 전투 속도는 x2 고정(멈춤도 없음)
 var seed := 1
 var rng := Rng.new(1)
 var freeze := false                  # 목업 촬영용: 시간 정지
@@ -655,6 +672,7 @@ func new_game(p_seed: int = -1) -> void:
 	talking = false
 	seed = p_seed if p_seed >= 0 else randi()
 	rng = Rng.new(seed)
+	ban_suit = Defs.SUITS[rng.randi_below(4)]
 	pool = _init_pool()
 	players = []
 	for i in 8:
@@ -917,6 +935,8 @@ func cancel_joker_pick() -> void:
 	changed.emit()
 
 func set_speed(v: float) -> void:
+	if is_online():
+		return
 	speed = v
 	changed.emit()
 
@@ -964,7 +984,7 @@ func start_combat() -> void:
 		opponent = "creep"
 		enemy_setup = {"placed": enemy_board, "augments": [], "creep": true}
 	elif info.kind == "boss":
-		boss = Defs.boss_for_stage(stage)
+		boss = boss_at(stage)
 		enemy_board = boss_board(boss)
 		opponent = "boss"
 		enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss}
@@ -991,7 +1011,7 @@ func start_combat() -> void:
 	combat_started.emit()
 	changed.emit()
 	if not boss.is_empty():
-		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
+		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), boss_rule_text(boss), "#ff5f6d", "boss", 2.6)
 	elif p.board.size() > 0:
 		var ht: String = combat.hands[0].type
 		show_banner(tr("HAND_" + ht), hand_banner_sub(combat.hands[0]), Defs.HAND_BONUS[ht].color, "hand", 2.2)
@@ -1447,7 +1467,7 @@ func _story_round_begin(resumed := false) -> void:
 	Audio.sfx("round_start")
 	var n: int = spec.rounds.size()
 	if not boss.is_empty():
-		show_banner(tr("ROUND_BOSS"), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "round", 1.8)
+		show_banner(tr("ROUND_BOSS"), boss_rule_text(boss), "#ff5f6d", "round", 1.8)
 	elif n > 1:
 		show_banner(tr("STORY_ROUND") % [round, n], tr("STG_" + story.id), Defs.SECTOR_INFO[sector()].color, "round", 1.6)
 	else:
@@ -1573,7 +1593,7 @@ func net_begin(idx: int) -> void:
 	unit_dmg = {}
 	unit_taken = {}
 	Records.fresh = []
-	speed = float(Settings.get_v("speed"))
+	speed = ONLINE_SPEED
 	phase = "intro"
 
 ## 방 전체 상태 (라운드·단계가 바뀔 때, 전투가 끝날 때)
@@ -1585,6 +1605,7 @@ func net_state(s: Dictionary) -> void:
 	if combat != null and s.phase != "combat":
 		_net_finish_combat()
 	players = s.players
+	ban_suit = String(s.get("ban_suit", ban_suit))
 	stage = int(s.stage)
 	round = int(s.round)
 	info = s.info
@@ -1663,7 +1684,7 @@ func net_combat(m: Dictionary) -> void:
 	combat_started.emit()
 	changed.emit()
 	if not boss.is_empty():
-		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), tr("BOSS_RULE_" + boss.rule), "#ff5f6d", "boss", 2.6)
+		show_banner(tr("MSG_BOSS") % Defs.unit_name(boss.unit), boss_rule_text(boss), "#ff5f6d", "boss", 2.6)
 	elif me().board.size() > 0:
 		var ht: String = combat.hands[my_team].type
 		show_banner(tr("HAND_" + ht), hand_banner_sub(combat.hands[my_team]), Defs.HAND_BONUS[ht].color, "hand", 2.2)

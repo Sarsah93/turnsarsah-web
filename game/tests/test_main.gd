@@ -94,6 +94,18 @@ func _ready() -> void:
 	eq("fresh merge no bonus", Game.sell_value(left[0]), 2 * gc)
 	eq("merge suits flush", hand(["2H", "7D", "9H", "JD", "KH"], {"merge_suits": true}), "FLUSH")
 	eq("ban hearts", hand(["5H", "5S", "9D"], {"ban_suit": "H"}), "HIGH_CARD")
+	# ── 첫 보스 금지 문양: 판마다 무작위, 보스 정보와 전투 판정에 같은 문양이 들어간다 ──
+	var bans := {}
+	for sd in [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]:
+		Game.new_game(sd)
+		bans[Game.ban_suit] = true
+		var bb: Dictionary = Game.boss_at(2)
+		eq("boss carries ban %d" % sd, bb.get("ban", ""), Game.ban_suit)
+		eq("combat uses ban %d" % sd, Combat.hand_options({"opposing_boss": bb}).ban_suit, Game.ban_suit)
+	eq("ban suit varies by game", bans.size() >= 3, true)
+	eq("story boss keeps hearts", Combat.hand_options({"opposing_boss": {"rule": "BAN_SUIT"}}).ban_suit, "H")
+	eq("ban diamonds", hand(["5D", "5S", "9H"], {"ban_suit": "D"}), "HIGH_CARD")
+	Game.quit_to_menu()
 	print("poker ms: ", Time.get_ticks_msec() - t0)
 
 	# ── 전투 결정성 ──

@@ -1138,7 +1138,7 @@ func _bosses(body: HBoxContainer) -> void:
 		tv.add_child(_wrap(tr("LORE_LAND_" + b.sector), 13 if c else 15, Style.INK))
 		if seen:
 			tv.add_child(_wrap("“" + tr("LORE_" + b.unit) + "”", 13 if c else 15, Color("#8a5a00")))
-			tv.add_child(_wrap("⚠ " + tr("BOSS_RULE_" + b.rule), 13 if c else 15, Color("#c0405a")))
+			tv.add_child(_wrap("⚠ " + (tr("BOSS_RULE_BAN_SUIT_ANY") if b.rule == "BAN_SUIT" else tr("BOSS_RULE_" + b.rule)), 13 if c else 15, Color("#c0405a")))
 		p.add_child(h)
 		h.add_child(tv)
 		v.add_child(p)

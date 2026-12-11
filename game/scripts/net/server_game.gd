@@ -29,6 +29,7 @@ func setup(humans: Array, p_seed: int) -> void:
 	mode = "server"
 	seed = p_seed
 	rng = Rng.new(seed)
+	ban_suit = Defs.SUITS[rng.randi_below(4)]
 	pool = _init_pool()
 	players = []
 	for i in 8:
@@ -276,7 +277,7 @@ func _start_combats() -> void:
 			i += 2
 	else:
 		if info.kind == "boss":
-			boss = Defs.boss_for_stage(stage)
+			boss = boss_at(stage)
 		for a in alive:
 			var enemy: Dictionary
 			if not boss.is_empty():
@@ -289,7 +290,8 @@ func _start_combats() -> void:
 		if players[f.a].human or (f.b is int and not f.ghost and players[f.b].human):
 			longest = maxf(longest, f.c.time)
 	combat_t = 0.0
-	combat_deadline = minf(COMBAT_CAP, longest + COMBAT_SLACK)
+	# 사람들은 x2(ONLINE_SPEED)로 보므로 기다릴 시간도 그만큼 줄인다
+	combat_deadline = minf(COMBAT_CAP, longest / ONLINE_SPEED + COMBAT_SLACK)
 	done_set = {}
 	phase = "combat"
 	dirty_all = true
@@ -432,6 +434,6 @@ func snapshot(pi: int) -> Dictionary:
 			var c: Dictionary = q.duplicate()
 			c.shop = []
 			ps.append(c)
-	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps,
+	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit,
 		"history": history, "draft": draft, "draft_wait": draft_wait,
 		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi)}
