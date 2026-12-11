@@ -11,6 +11,7 @@ const LOCKED := Color(0.23, 0.18, 0.32)
 var _tab := "unit"
 var _sel := ""
 var _land := "world" # 이야기 탭에서 고른 페이지: world(세계의 기초) / 땅 / joker
+var _focus := "" # 카드 한 벌에서 누른 유닛: 땅 페이지를 열면 그 유닛 카드로 스크롤
 
 func _ready() -> void:
 	visible = false # 크기 맞추기(RESIZED)보다 먼저 숨겨야 빈 선택으로 그리지 않음
@@ -491,7 +492,11 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var ucols := _columns(right, _tale_cols())
 	var defs := _land_defs(_land)
 	for i in defs.size():
-		ucols[i % ucols.size()].add_child(_tale_unit(defs[i], c))
+		var uc := _tale_unit(defs[i], c)
+		ucols[i % ucols.size()].add_child(uc)
+		if defs[i].id == _focus:
+			_scroll_to.call_deferred(right.get_parent(), uc)
+	_focus = ""
 
 ## 카드 한 벌: 52장(무늬 4줄 × A~K) + 틈새날의 조커 두 장. 아직 공개 안 한 시즌(용암 지대·전설·이레)은 흐린 빈칸
 const DECK_FELT := Color("#1f4a36")
@@ -587,6 +592,7 @@ func _deck_card(x: Dictionary, w: float, c: bool) -> Control:
 			Audio.babble(x.id, "happy")
 		if land == "joker" or land in Defs.lands() or (land == "legend" and Defs.season2):
 			_land = land
+			_focus = x.id
 			_build())
 	return b
 
@@ -727,6 +733,21 @@ func _deck_size(w: float, rh: float) -> void:
 			(n.get_meta("big") as Label).add_theme_font_size_override("font_size", int(h * 0.36))
 	if is_instance_valid(_deck_jl):
 		_deck_jl.custom_minimum_size.x = rh + w * 2
+
+## 그 카드가 화면 위쪽에 오게 스크롤하고, 테두리를 잠깐 반짝인다 (배치가 끝난 뒤에 재야 위치가 맞다)
+func _scroll_to(sc: ScrollContainer, card: Control) -> void:
+	await get_tree().process_frame
+	await get_tree().process_frame
+	if not is_instance_valid(card) or not is_instance_valid(sc):
+		return
+	var target: float = card.global_position.y - (sc.get_child(0) as Control).global_position.y - 12.0
+	var tw := create_tween()
+	tw.tween_property(sc, "scroll_vertical", int(maxf(target, 0.0)), 0.35).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	card.pivot_offset = card.size / 2.0
+	tw.tween_property(card, "scale", Vector2(1.03, 1.03), 0.12)
+	tw.parallel().tween_property(card, "modulate", Color(1.12, 1.08, 0.9), 0.12)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.25)
+	tw.parallel().tween_property(card, "modulate", Color.WHITE, 0.25)
 
 ## 세계의 기초: 낯선 낱말(맥동·핍·틈새날…)을 처음부터 풀어 주는 페이지. 늘 열려 있다
 func _tale_world(right: VBoxContainer, c: bool) -> void:
