@@ -17,6 +17,7 @@ func _ready() -> void:
 	visible = false # 크기 맞추기(RESIZED)보다 먼저 숨겨야 빈 선택으로 그리지 않음
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	DragScroll.drag_started.connect(_gloss_close)
 
 func is_open() -> bool:
 	return visible
@@ -360,11 +361,157 @@ func _columns(parent: Control, n: int) -> Array:
 	parent.add_child(h)
 	return cols
 
-## 읽기 좋은 본문: 줄 간격을 조금 띄운다
-func _para(text: String, px: int, col := Style.INK) -> Label:
-	var l := _wrap(text, px, col)
-	l.add_theme_constant_override("line_spacing", 3 if _c() else 5)
-	return l
+## 읽기 좋은 본문: 줄 간격을 조금 띄운다. 낱말 모음에 있는 말(맥동·핍·셉타…)은 밑줄을 쳐서 누르면 뜻 풍선이 뜬다
+func _para(text: String, px: int, col := Style.INK, links := true) -> Control:
+	var bb := _gloss_bb(text) if links else ""
+	if bb == "":
+		bb = _bb_esc(text)
+	var rt := RichTextLabel.new()
+	rt.bbcode_enabled = true
+	rt.fit_content = true
+	rt.scroll_active = false
+	rt.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	rt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	rt.add_theme_font_size_override("normal_font_size", px)
+	rt.add_theme_color_override("default_color", col)
+	# 줄 간격: 글꼴마다 기본 줄 높이가 달라서(한글 Jua가 가장 빽빽) 언어별로 조금씩 더 띄운다
+	var lang := TranslationServer.get_locale()
+	var extra := 8 if lang.begins_with("ko") else (4 if lang.begins_with("en") else 1)
+	rt.add_theme_constant_override("line_separation", (3 if _c() else 5) + extra)
+	rt.mouse_filter = Control.MOUSE_FILTER_PASS
+	rt.text = bb
+	rt.meta_clicked.connect(func(meta): _gloss_pop(int(str(meta))))
+	return rt
+
+# ── 낱말 풍선 ──
+const GLOSS_COL := Color("#3f6fc0")
+const GLOSS_SKIP := ["결"] # 한 글자라 다른 낱말(결정·결국) 속에서도 잡히는 것
+var _gloss_lang := ""
+var _gloss: Array = []     # [[낱말, 뜻], ...]
+var _gloss_re: RegEx
+var _pop: Control
+
+## 지금 언어의 낱말 모음 (세계의 기초 > 낱말 모음 글을 '낱말: 뜻' 줄로 나눈 것)
+func _gloss_load() -> void:
+	var lang := TranslationServer.get_locale()
+	if lang == _gloss_lang:
+		return
+	_gloss_lang = lang
+	_gloss = []
+	_gloss_re = null
+	for ln in tr("TALE_world_WORDS").split("\n"):
+		var cut := _gloss_cut(ln)
+		if cut > 0:
+			_gloss.append([ln.substr(0, cut).strip_edges(), ln.substr(cut + 1).strip_edges()])
+	var alts: Array = []
+	for g in _gloss:
+		var t: String = g[0]
+		if t in GLOSS_SKIP or t.length() < 1:
+			continue
+		alts.append(t)
+	alts.sort_custom(func(a, b): return a.length() > b.length()) # 긴 말 먼저: 핍석이 핍보다 먼저 잡히게
+	if alts.is_empty():
+		return
+	var esc := alts.map(func(t): return _re_escape(t))
+	var latin := lang.begins_with("en")
+	var pat := ("(?i)\\b(?:%s)(?=(?:s|es)?\\b)" if latin else "(?:%s)") % "|".join(esc)
+	_gloss_re = RegEx.create_from_string(pat)
+
+static func _gloss_cut(ln: String) -> int:
+	var cut := ln.find(":")
+	var cut2 := ln.find("：")
+	if cut < 0 or (cut2 >= 0 and cut2 < cut):
+		cut = cut2
+	return cut
+
+static func _re_escape(t: String) -> String:
+	var out := ""
+	for ch in t:
+		out += ("\\" + ch) if ch in ".^$*+?()[]{}|\\-" else ch
+	return out
+
+## 본문 → BBCode. 한 덩어리 안에서 같은 낱말은 처음 한 번만 밑줄. 낱말이 하나도 없으면 ""
+func _gloss_bb(text: String) -> String:
+	_gloss_load()
+	if _gloss_re == null:
+		return ""
+	var out := ""
+	var pos := 0
+	var used := {}
+	var any := false
+	for m in _gloss_re.search_all(text):
+		var word := m.get_string()
+		var idx := _gloss_index(word)
+		if idx < 0 or used.has(idx):
+			continue
+		used[idx] = true
+		out += _bb_esc(text.substr(pos, m.get_start() - pos))
+		out += "[url=%d][color=#%s]%s[/color][/url]" % [idx, GLOSS_COL.to_html(false), _bb_esc(word)]
+		pos = m.get_end()
+		any = true
+	if not any:
+		return ""
+	return out + _bb_esc(text.substr(pos))
+
+func _gloss_index(word: String) -> int:
+	for i in _gloss.size():
+		if (_gloss[i][0] as String).to_lower() == word.to_lower():
+			return i
+	return -1
+
+static func _bb_esc(t: String) -> String:
+	return t.replace("[", "[lb]")
+
+## 누른 자리 가까이에 뜻 풍선. 바깥을 누르거나 끌어 넘기면 닫힌다
+func _gloss_pop(idx: int) -> void:
+	if DragScroll.was_drag() or idx < 0 or idx >= _gloss.size():
+		return
+	_gloss_close()
+	Audio.sfx("card_flick")
+	var c := _c()
+	var veil := Control.new()
+	veil.set_anchors_preset(Control.PRESET_FULL_RECT)
+	veil.mouse_filter = Control.MOUSE_FILTER_STOP
+	veil.gui_input.connect(func(e: InputEvent):
+		if e is InputEventMouseButton and e.pressed:
+			_gloss_close())
+	add_child(veil)
+	var p := PanelContainer.new()
+	var sb := Style.box(Color.WHITE, GLOSS_COL, 14, 3, 6)
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 12
+	p.add_theme_stylebox_override("panel", sb)
+	var v := VBoxContainer.new()
+	v.add_theme_constant_override("separation", 4)
+	v.add_child(Style.label("📖 " + str(_gloss[idx][0]), 17 if c else 21, GLOSS_COL.darkened(0.25)))
+	var w := 300.0 if c else 380.0
+	var d := _wrap(str(_gloss[idx][1]), 15 if c else 18, Style.INK, w)
+	d.add_theme_constant_override("line_spacing", 3)
+	v.add_child(d)
+	p.add_child(v)
+	veil.add_child(p)
+	p.reset_size()
+	var mp := get_local_mouse_position()
+	var ps := p.get_combined_minimum_size()
+	var x := clampf(mp.x - ps.x * 0.3, 8.0, size.x - ps.x - 8.0)
+	var y := mp.y + 18.0
+	if y + ps.y > size.y - 8.0:
+		y = mp.y - ps.y - 14.0
+	p.position = Vector2(x, maxf(8.0, y))
+	p.pivot_offset = Vector2(ps.x * 0.3, 0)
+	p.scale = Vector2(0.9, 0.9)
+	p.modulate.a = 0.0
+	var tw := p.create_tween().set_parallel()
+	tw.tween_property(p, "scale", Vector2.ONE, 0.12).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(p, "modulate:a", 1.0, 0.1)
+	_pop = veil
+
+func _gloss_close() -> void:
+	if is_instance_valid(_pop):
+		_pop.queue_free()
+	_pop = null
 
 func _tcard(bg: Color, border: Color, bw := 2) -> PanelContainer:
 	var p := PanelContainer.new()
@@ -479,12 +626,12 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 		sv.add_child(lab)
 		var tint: Color = Style.INK_SOFT if s[2] else Style.INK
 		var parts := _lead_split(s[1])
-		sv.add_child(_para(parts[0], 16 if c else 18, tint))
+		sv.add_child(_para(parts[0], 16 if c else 18, tint, not s[2]))
 		if parts[1] != "":
 			var more := VBoxContainer.new()
 			more.add_theme_constant_override("separation", 4 if c else 6)
 			for para in parts[1].split("\n"):
-				more.add_child(_para(para, 16 if c else 18, tint))
+				more.add_child(_para(para, 16 if c else 18, tint, not s[2]))
 			_fold(sv, more, col.darkened(0.45))
 		cols[i % cols.size()].add_child(sv)
 	right.add_child(card)
@@ -794,9 +941,9 @@ func _tale_world(right: VBoxContainer, c: bool) -> void:
 		e.add_theme_constant_override("separation", 0)
 		if cut > 0:
 			e.add_child(Style.label(ln.substr(0, cut).strip_edges(), 17 if c else 19, dark))
-			e.add_child(_para(ln.substr(cut + 1).strip_edges(), 15 if c else 17))
+			e.add_child(_para(ln.substr(cut + 1).strip_edges(), 15 if c else 17, Style.INK, false))
 		else:
-			e.add_child(_para(ln, 15 if c else 17))
+			e.add_child(_para(ln, 15 if c else 17, Style.INK, false))
 		gcols[j % gcols.size()].add_child(e)
 	wc.add_child(wv)
 	right.add_child(wc)
@@ -845,7 +992,7 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	head.add_child(hv)
 	v.add_child(head)
 	if st == 0:
-		v.add_child(_para(tr("TALE_LOCK_UNIT"), 15 if c else 17, Style.INK_SOFT))
+		v.add_child(_para(tr("TALE_LOCK_UNIT"), 15 if c else 17, Style.INK_SOFT, false))
 		p.add_child(v)
 		return p
 	v.add_child(_para(tr("LORE_" + d.id), 16 if c else 19, Color("#5a3d8a")))
@@ -859,7 +1006,7 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
 	var s3v := VBoxContainer.new()
 	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 14 if c else 16, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
-	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 15 if c else 17, Style.INK if st == 2 else Style.INK_SOFT))
+	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 15 if c else 17, Style.INK if st == 2 else Style.INK_SOFT, st == 2))
 	s3.add_child(s3v)
 	more.add_child(s3)
 	_fold(v, more, Color("#7a4fd0"))

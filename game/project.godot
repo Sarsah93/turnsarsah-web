@@ -20,6 +20,7 @@ Audio="*res://scripts/state/audio.gd"
 Defs="*res://scripts/data/defs.gd"
 Game="*res://scripts/state/game.gd"
 Net="*res://scripts/net/net.gd"
+DragScroll="*res://scripts/ui/drag_scroll.gd"
 
 [display]
 

@@ -340,7 +340,7 @@ static func apply(id: String, main: Node) -> void:
 			await main.get_tree().process_frame
 			main.codex._sel = "sphinx"
 			main.codex.open({"15": "unit", "16": "stats", "17": "trait", "18": "item", "19": "boss"}[id])
-		"63", "64", "65", "78", "79": # 도감 이야기 탭: 63 초원(일부 ★3 해금) / 64 동굴(땅의 비밀 해금) / 65 세계의 기초 / 78 카드 한 벌 / 79 카드 한 벌에서 초원 군주를 눌렀을 때
+		"63", "64", "65", "78", "79", "80", "81": # 도감 이야기 탭: 80 세계의 기초 + 낱말 풍선(맥동) / 63 초원(일부 ★3 해금) / 64 동굴(땅의 비밀 해금) / 65 세계의 기초 / 78 카드 한 벌 / 79 카드 한 벌에서 초원 군주를 눌렀을 때
 			fake_records()
 			Records.see("star3", "goblin")
 			Records.see("star3", "slime")
@@ -351,10 +351,49 @@ static func apply(id: String, main: Node) -> void:
 				Story.stars["c4s4"] = 2
 			Game.set_screen("title")
 			await main.get_tree().process_frame
-			main.codex._land = {"63": "meadow", "64": "cave", "65": "world", "78": "deck", "79": "meadow"}[id]
+			main.codex._land = {"63": "meadow", "64": "cave", "65": "world", "78": "deck", "79": "meadow", "80": "world", "81": "world"}[id]
 			if id == "79":
 				main.codex._focus = "goblin_lord"
 			main.codex.open("tale")
+			if id == "80":
+				await main.get_tree().process_frame
+				Input.warp_mouse(Vector2(520, 300))
+				await main.get_tree().process_frame
+				main.codex._gloss_pop(4)
+			if id == "81": # 끌어 넘기기 확인: '더 읽기' 버튼 위에서 눌러 위로 끌고 뗀다 → 스크롤만 되고 버튼은 안 눌려야 한다
+				for i in 4:
+					await main.get_tree().process_frame
+				var sc: ScrollContainer = main.codex.find_children("*", "ScrollContainer", true, false)[1]
+				var btn: Button = null
+				for b in main.codex.find_children("*", "Button", true, false):
+					if b.flat and b.is_visible_in_tree():
+						btn = b
+						break
+				var at: Vector2 = btn.get_global_rect().get_center()
+				var before := btn.text
+				var ev := InputEventMouseButton.new()
+				ev.button_index = MOUSE_BUTTON_LEFT
+				ev.pressed = true
+				ev.position = at
+				ev.global_position = at
+				main.get_viewport().push_input(ev)
+				for k in 12:
+					await main.get_tree().process_frame
+					var mm := InputEventMouseMotion.new()
+					at += Vector2(0, -20)
+					mm.position = at
+					mm.global_position = at
+					mm.relative = Vector2(0, -20)
+					mm.button_mask = MOUSE_BUTTON_MASK_LEFT
+					main.get_viewport().push_input(mm)
+				var up := InputEventMouseButton.new()
+				up.button_index = MOUSE_BUTTON_LEFT
+				up.pressed = false
+				up.position = at
+				up.global_position = at
+				main.get_viewport().push_input(up)
+				await main.get_tree().process_frame
+				print("DRAGCHECK scroll=", sc.scroll_vertical, " button_same=", btn.text == before, " was_drag=", DragScroll.was_drag())
 		"66", "69": # 시즌 2: 도감 이야기 '전설' 페이지(이레 ★3 해금) / 도감 유닛 탭에서 이레 보기
 			Defs.set_season2(true)
 			fake_records()
