@@ -608,3 +608,5 @@ UNIT_crucible_SKILL_DESC,Pour molten gold: 345 magic damage within 2 hexes of th
 UNIT_forge_master,Forgemaster Sala,화로장 살라,炉長サラ,炉长萨拉,爐長薩拉
 UNIT_forge_master_SKILL,Minting Hammer,조폐 망치,造幣ハンマー,铸币锤,鑄幣鎚
 UNIT_forge_master_SKILL_DESC,"Deal 500% ATK and stun for 1.5s. If this knocks out the target, mint 1 chip.",공격력의 500% 피해와 1.5초 기절. 이 스킬로 쓰러뜨리면 칩 1개를 찍어 내 획득.,攻撃力の500%のダメージと1.5秒スタン。このスキルで倒すと、チップを1枚打ち出して獲得。,造成500%攻击力的伤害并眩晕1.5秒。若以此技能击倒目标，铸造并获得1枚筹码。,造成500%攻擊力的傷害並暈眩1.5秒。若以此技能擊倒目標，鑄造並獲得1枚籌碼。
+BOSS_RULE_HOT_ANVIL,Hot Anvil: every 8 seconds one of your pets catches fire.,달아오른 모루: 8초마다 아군 하나가 화상을 입습니다.,焼けた金床：8秒ごとに味方1体が火傷を負う。,炽热铁砧：每8秒，我方一名单位受到灼烧。,熾熱鐵砧：每8秒，我方一名單位受到灼燒。
+FX_HOT_ANVIL,Hot!,앗 뜨거!,あちっ!,好烫!,好燙!
