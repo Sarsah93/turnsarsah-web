@@ -67,7 +67,11 @@ func _title() -> void:
 	add_child(shade)
 	var menu := VBoxContainer.new()
 	menu.add_theme_constant_override("separation", 2)
-	for item in [["BTN_START", Game.set_screen.bind("map"), 40 if c else 46], ["BTN_CODEX", func(): codex_requested.emit(), 30 if c else 36], ["BTN_SETTINGS", func(): settings_requested.emit(), 30 if c else 36]]:
+	var items := [["BTN_START", Game.set_screen.bind("map"), 40 if c else 46], ["BTN_CODEX", func(): codex_requested.emit(), 30 if c else 36], ["BTN_SETTINGS", func(): settings_requested.emit(), 30 if c else 36]]
+	var run := Game.saved_run()
+	if not run.is_empty(): # 새로고침·종료로 끊긴 혼자 하기 판
+		items.push_front(["%s · %s %d-%d" % [tr("BTN_CONTINUE"), tr("VAR_" + str(run.variant)), int(run.stage), int(run.round)], Game.continue_run, 34 if c else 40])
+	for item in items:
 		menu.add_child(_menu_text(tr(item[0]), item[2], item[1]))
 	if c:
 		menu.add_theme_constant_override("separation", -4)

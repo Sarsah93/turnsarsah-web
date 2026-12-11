@@ -197,6 +197,49 @@ func _ready() -> void:
 	eq("deterministic time", c1.time, c2.time)
 	eq("combat ends", c1.over, true)
 
+	# ── 판 저장/이어하기: 몇 라운드 진행 → 저장 → 망가뜨리기 → 복원 ──
+	Game.new_game(2468)
+	var run_guard := 0
+	while Game.screen == "game" and (Game.stage < 2 or Game.phase != "planning") and run_guard < 40:
+		run_guard += 1
+		match Game.phase:
+			"draft":
+				for i in Game.draft.size():
+					if Game.draft[i].taken_by == null:
+						Game.pick_draft(i)
+						break
+				Game.advance(2.0)
+			"augment":
+				Game.choose_augment(Game.augment_choices[0])
+			"planning":
+				if Game.me().shop[0] != null and Game.me().gold >= 4:
+					Game.buy(0)
+				Game.start_combat()
+				Game.combat.run_to_end()
+				Game.end_combat()
+	eq("run save: reached 2-x planning", [Game.stage >= 2, Game.phase], [true, "planning"])
+	var saved: Dictionary = str_to_var(var_to_str(Game.run_state())) # 설정 파일에 쓰이는 형식 그대로 왕복
+	eq("run save: valid", Game.run_ok(saved), true)
+	var want := [Game.stage, Game.round, Game.me().gold, Game.me().hp, Game.me().board.size(), Game.players.size(), Game.rng._a]
+	var want_next := Game.rng.randi_below(1000000)
+	Game.new_game(1)
+	Game.restore_run(saved)
+	eq("run save: restored state", [Game.stage, Game.round, Game.me().gold, Game.me().hp, Game.me().board.size(), Game.players.size(), Game.rng._a], want)
+	eq("run save: rng continues", Game.rng.randi_below(1000000), want_next)
+	eq("run save: uid counter not behind", Rng._uid_counter >= int(saved.uid), true)
+	eq("run save: screen/phase", [Game.screen, Game.phase, Game.mode], ["game", "planning", "arena"])
+	Game.start_combat()
+	Game.combat.run_to_end()
+	Game.end_combat()
+	eq("run save: restored run keeps playing", Game.screen == "game" or Game.screen == "result", true)
+	var bad_run := saved.duplicate(true)
+	bad_run.phase = "combat"
+	eq("run save: combat phase rejected", Game.run_ok(bad_run), false)
+	bad_run = saved.duplicate(true)
+	bad_run.pool["no_such_unit"] = 3
+	eq("run save: unknown unit rejected", Game.run_ok(bad_run), false)
+	eq("run save: wrong version rejected", Game.run_ok({"v": 99}), false)
+
 	# ── 풀게임 ──
 	var t2 := Time.get_ticks_msec()
 	Game.new_game(12345)

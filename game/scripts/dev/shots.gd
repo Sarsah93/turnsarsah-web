@@ -606,6 +606,13 @@ static func apply(id: String, main: Node) -> void:
 					if Net.status == "online" and Net.lobby.is_empty() and not Game.is_online():
 						if id == "31": Net.create_room()
 						else: Net.quick_match())
+		"90", "91": # 판 자동 저장: 90 타이틀의 [이어하기] / 91 이어하기를 눌러 3-2 준비로 돌아온 모습
+			base_state(3, 2)
+			Game._autosave()
+			Game.set_screen("title")
+			if id == "91":
+				await main.get_tree().create_timer(0.3).timeout
+				Game.continue_run()
 		"82": # 그랜드 테이블 모드 고르기
 			Game.set_screen("map")
 			await main.get_tree().process_frame

@@ -687,6 +687,97 @@ func stage_damage(st: int) -> int:
 		return roundi(start_hp() * 1.5)
 	return Defs.STAGE_DAMAGE[st]
 
+# ───────────────────────── 혼자 하기 자동 저장 ─────────────────────────
+# 휴대폰 브라우저가 탭을 강제로 새로고침하면(메모리 부족) 판이 통째로 사라졌다.
+# 단계가 바뀔 때마다(준비·증강·셔플 게이트·선물, 전투 직전) 판 전체를 저장하고, 타이틀에서 이어한다.
+# 전투 중에 끊기면 그 전투 직전 준비 단계로 돌아온다. 판이 끝나면 지운다.
+const RUN_SAVE_VERSION := 1
+const RUN_KEYS := ["variant", "set_no", "set_winner", "seed", "stage", "round", "info", "players", "pool", "ban_suit",
+	"lives", "gift_choices", "endless_new_best", "history", "unit_dmg", "unit_taken", "augment_choices", "draft", "phase"]
+static var run_save_enabled := true
+
+## 지금 판을 저장용 사전으로 (phase 를 주면 그 단계로 저장: 전투 직전 저장은 "planning")
+func run_state(p_phase := "") -> Dictionary:
+	var d := {"v": RUN_SAVE_VERSION, "rng": rng._a, "uid": Rng._uid_counter, "s2": Defs.season2, "s3": Defs.season3}
+	for k in RUN_KEYS:
+		var val = get(k)
+		d[k] = val.duplicate(true) if val is Dictionary or val is Array else val
+	if p_phase != "":
+		d.phase = p_phase
+	return d
+
+## 저장해 둔 판을 이어할 수 있는지 (버전·시즌이 맞고, 들어 있는 유닛을 지금 게임이 모두 아는지)
+static func run_ok(d: Dictionary) -> bool:
+	if d.is_empty() or int(d.get("v", 0)) != RUN_SAVE_VERSION:
+		return false
+	for k in RUN_KEYS:
+		if not d.has(k):
+			return false
+	if not d.phase in ["planning", "augment", "draft", "gift"]:
+		return false
+	for id in (d.pool as Dictionary):
+		if not Defs.unit_map.has(id):
+			return false
+	return true
+
+## 저장해 둔 판으로 돌아간다
+func restore_run(d: Dictionary) -> void:
+	mode = "arena"
+	story = {}
+	talking = false
+	me_idx = 0
+	for k in RUN_KEYS:
+		var val = d[k]
+		set(k, val.duplicate(true) if val is Dictionary or val is Array else val)
+	rng = Rng.new(0)
+	rng._a = int(d.rng)
+	Rng._uid_counter = maxi(Rng._uid_counter, int(d.uid)) # 새 유닛 번호가 저장된 유닛과 겹치지 않게
+	combat = null
+	opponent = null
+	boss = {}
+	enemy_board = []
+	selected = ""
+	joker_pick = ""
+	draft_sel = -1
+	combat_end_wait = -1.0
+	draft_wait = -1.0
+	paused = false
+	hand_shown = ""
+	Records.fresh = []
+	speed = float(Settings.get_v("speed"))
+	if phase == "planning":
+		timer = 30.0 if stage == 1 else 40.0
+	set_screen("game")
+	changed.emit()
+
+func _autosave(p_phase := "") -> void:
+	if mode != "arena" or not run_save_enabled or DisplayServer.get_name() == "headless":
+		return
+	SaveFile.cfg().set_value("arena", "run", run_state(p_phase))
+	SaveFile.save()
+
+static func saved_run() -> Dictionary:
+	if not run_save_enabled or DisplayServer.get_name() == "headless":
+		return {}
+	var d = SaveFile.val(SaveFile.cfg(), "arena", "run", {})
+	return d if d is Dictionary and run_ok(d) else {}
+
+static func clear_saved_run() -> void:
+	if DisplayServer.get_name() == "headless":
+		return
+	var c := SaveFile.cfg()
+	if c.has_section_key("arena", "run"):
+		c.erase_section_key("arena", "run")
+		SaveFile.save()
+
+## 타이틀의 [이어하기]
+func continue_run() -> void:
+	var d := saved_run()
+	if d.is_empty():
+		clear_saved_run()
+		return
+	restore_run(d)
+
 func new_game(p_seed: int = -1, p_variant := "") -> void:
 	mode = "arena"
 	if p_variant != "":
@@ -922,6 +1013,7 @@ func _endless_end_combat(c: Combat, my_win: bool) -> void:
 		Records.high("endless_best", float(stage * 100 + round))
 		Records.add("endless_runs")
 		Records.flush()
+		clear_saved_run()
 		Audio.sfx("game_over")
 		Settings.vibrate(120)
 		set_screen("result")
@@ -1199,6 +1291,7 @@ func start_combat() -> void:
 			Net.send_ready()
 			changed.emit()
 		return
+	_autosave("planning") # 전투 중에 끊기면 이 준비 단계로 돌아온다(내가 놓은 배치 그대로)
 	for p in players:
 		if not p.human and p.alive:
 			_bot_turn(p)
@@ -1332,6 +1425,7 @@ func end_combat() -> void:
 	if over:
 		phase = "intro"
 		_record_game()
+		clear_saved_run()
 		Audio.sfx("game_win" if p.place == 1 else "game_over")
 		Settings.vibrate(120)
 		set_screen("result")
@@ -1514,6 +1608,7 @@ func _to_planning() -> void:
 	_see_shop()
 	phase = "planning"
 	timer = 30.0 if stage == 1 else 40.0
+	_autosave()
 	changed.emit()
 	Audio.sfx("round_start")
 	var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
@@ -1533,12 +1628,14 @@ func _begin_round() -> void:
 		phase = "draft"
 		for d in draft:
 			Records.see("unit", d.def)
+		_autosave()
 		changed.emit()
 		show_banner(tr("ROUND_DRAFT"), tr("ROUND_DRAFT_SUB"), "#ffb21e", "gate", 2.0)
 		return
 	if info.get("gift", false): # 엔드리스 딜: 3스테이지마다 선물
 		gift_choices = _roll_gifts()
 		phase = "gift"
+		_autosave()
 		changed.emit()
 		Audio.sfx("round_start")
 		return
@@ -1551,6 +1648,7 @@ func _begin_round() -> void:
 		for x in (a + b).slice(0, 3):
 			augment_choices.append(x.id)
 		phase = "augment"
+		_autosave()
 		changed.emit()
 		return
 	_to_planning()
