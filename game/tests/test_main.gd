@@ -556,7 +556,7 @@ func _ready() -> void:
 
 ## 그림 이모지 예산 (docs/DESIGN_RULES.md 1장): 카드 문양·별·몇몇 글자 기호 말고는 직접 그린 아이콘을 쓴다.
 ## 줄일 때마다 EMOJI_BUDGET 도 같이 낮춘다. 목표 0.
-const EMOJI_BUDGET := 14
+const EMOJI_BUDGET := 0
 const EMOJI_OK := "♠♥♦♣♤♡♢♧★☆✓✔✕✖✦♪"
 
 static func emoji_hits() -> Dictionary:

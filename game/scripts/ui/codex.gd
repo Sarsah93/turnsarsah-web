@@ -1099,12 +1099,11 @@ func _items(body: HBoxContainer) -> void:
 		var p := _card()
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
-		var tcol: Color = [Style.INK_SOFT, Color("#9aa5b8"), Style.GOLD, Color("#c157ff")][a.tier]
 		var ic: Control
-		if seen and AugIcon.has(a.id): # 그린 은총 그림이 있으면 그것으로
+		if seen:
 			ic = AugIcon.make(a.id, 44 if c else 56)
 		else:
-			ic = Style.chip(a.icon if seen else "?", tcol if seen else Color("#c9bfd4"), 18 if c else 22)
+			ic = Style.chip("?", Color("#c9bfd4"), 18 if c else 22)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var tv := VBoxContainer.new()

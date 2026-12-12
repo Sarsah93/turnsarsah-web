@@ -11,15 +11,18 @@ func _ready() -> void:
 	bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	add_child(bg)
 	var grid := GridContainer.new()
-	grid.columns = 4
-	grid.position = Vector2(30, 24)
-	grid.add_theme_constant_override("h_separation", 40)
-	grid.add_theme_constant_override("v_separation", 10)
+	grid.columns = 7
+	grid.position = Vector2(20, 16)
+	grid.add_theme_constant_override("h_separation", 14)
+	grid.add_theme_constant_override("v_separation", 14)
 	add_child(grid)
 	for a in Defs.AUGMENTS:
-		if not AugIcon.has(a.id):
-			continue
-		grid.add_child(Style.label(a.icon, 60, Style.INK))
-		grid.add_child(AugIcon.make(a.id, 260))
-		grid.add_child(AugIcon.make(a.id, 96))
-		grid.add_child(AugIcon.make(a.id, 40))
+		var v := VBoxContainer.new()
+		v.add_theme_constant_override("separation", 4)
+		v.add_child(AugIcon.make(a.id, 180))
+		var h := HBoxContainer.new()
+		h.add_child(AugIcon.make(a.id, 72))
+		h.add_child(AugIcon.make(a.id, 40))
+		h.add_child(Style.label(tr("AUG_" + a.id), 16, Style.INK))
+		v.add_child(h)
+		grid.add_child(v)

@@ -1872,14 +1872,9 @@ func _build_modal() -> void:
 		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
 		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(tc)
-		if AugIcon.has(id):
-			var art := AugIcon.make(id, 70 if compact else 124)
-			art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-			cv.add_child(art)
-		else:
-			var icon := Style.label(a.icon, 52 if compact else 72, Style.INK, 0)
-			icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-			cv.add_child(icon)
+		var art := AugIcon.make(id, 70 if compact else 124)
+		art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cv.add_child(art)
 		var nm := Style.label(tr("AUG_" + id), 22 if compact else 26, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART

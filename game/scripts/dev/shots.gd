@@ -276,7 +276,7 @@ static func apply(id: String, main: Node) -> void:
 			base_state(2, 1)
 			Game.me().augments = []
 			Game.phase = "augment"
-			Game.augment_choices = ["oneness", "dyschromatopsia", "bottom_deal"]
+			Game.augment_choices = ["chip_invest", "phase_shift", "overload"]
 			Game.changed.emit()
 		"8":
 			base_state(2, 7)

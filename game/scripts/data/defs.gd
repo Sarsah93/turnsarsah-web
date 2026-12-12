@@ -351,20 +351,20 @@ const HAND_BONUS := {
 
 # ───────────────────────── 증강 / 아이템 ─────────────────────────
 const AUGMENTS := [
-	{"id": "prepper", "tier": 1, "icon": "🎒"},
-	{"id": "sharp_cards", "tier": 1, "icon": "🗡"},
-	{"id": "chip_invest", "tier": 1, "icon": "🪙"},
-	{"id": "utilization", "tier": 1, "icon": "🧪"},
-	{"id": "oneness", "tier": 2, "icon": "🍃"},
-	{"id": "biorhythm", "tier": 2, "icon": "💓"},
-	{"id": "gear", "tier": 2, "icon": "🛡"},
-	{"id": "dyschromatopsia", "tier": 2, "icon": "🌈"},
-	{"id": "bottom_deal", "tier": 2, "icon": "🃏"},
-	{"id": "prob_warp", "tier": 2, "icon": "🎲"},
-	{"id": "phase_shift", "tier": 3, "icon": "🌀"},
-	{"id": "pattern_jam", "tier": 3, "icon": "📈"},
-	{"id": "overload", "tier": 3, "icon": "⚡"},
-	{"id": "unstable_sync", "tier": 3, "icon": "💥"},
+	{"id": "prepper", "tier": 1},
+	{"id": "sharp_cards", "tier": 1},
+	{"id": "chip_invest", "tier": 1},
+	{"id": "utilization", "tier": 1},
+	{"id": "oneness", "tier": 2},
+	{"id": "biorhythm", "tier": 2},
+	{"id": "gear", "tier": 2},
+	{"id": "dyschromatopsia", "tier": 2},
+	{"id": "bottom_deal", "tier": 2},
+	{"id": "prob_warp", "tier": 2},
+	{"id": "phase_shift", "tier": 3},
+	{"id": "pattern_jam", "tier": 3},
+	{"id": "overload", "tier": 3},
+	{"id": "unstable_sync", "tier": 3},
 ]
 ## 아이템: 같은 아이템(같은 단계) 두 개가 모이면 한 단계 위로 합쳐진다. id = "dagger"(1단계) / "dagger@2" / "dagger@3"
 const ITEM_MAX_TIER := 3
