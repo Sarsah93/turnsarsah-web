@@ -1,5 +1,5 @@
 # 개발용: 진영 아이콘 시안 한 벌 보기 (FACTION_DRAFT=crest_01)
-# 줄 1: 크게(96) + 이름 / 줄 2: 실제 크기 — 세력 시너지 칩(색 바탕 36·30), 상점 딱지(18) / 줄 3: 어두운 바탕
+# 줄 1: 크게(96, FACTION_PX 로 바꿈) + 이름 / 줄 2: 실제 크기 — 세력 시너지 칩(색 바탕 36·30), 상점 딱지(18) / 줄 3: 어두운 바탕
 extends Control
 
 const NAMES := {"meadow": "그린펠트", "desert": "선다이얼", "forest": "드럼우드", "cave": "에코 할로우", "swamp": "머클 늪", "lava": "용암 지대", "joker": "조커", "legend": "전설"}
@@ -9,6 +9,7 @@ func _ready() -> void:
 		add_child(load("res://scripts/dev/snap.gd").new())
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	theme = Style.make_theme()
+	var big_px := int(OS.get_environment("FACTION_PX")) if OS.get_environment("FACTION_PX") != "" else 96
 	var d := OS.get_environment("FACTION_DRAFT")
 	if d == "": d = FactionIcon.draft
 	var bg := ColorRect.new()
@@ -36,8 +37,8 @@ func _ready() -> void:
 		var col := Color.html(str(Defs.trait_def(land).get("color", "#a35cff"))) if land != "legend" and land != "joker" and land != "lava" else Color({"legend": "#e0a020", "joker": "#a35cff", "lava": "#ff6a3a"}[land])
 		var c := VBoxContainer.new()
 		c.alignment = BoxContainer.ALIGNMENT_CENTER
-		c.custom_minimum_size.x = 150
-		var r := FactionIcon.rect(land, 96, d)
+		c.custom_minimum_size.x = maxf(150, big_px + 20)
+		var r := FactionIcon.rect(land, big_px, d)
 		r.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		c.add_child(r)
 		var nl := Style.label(NAMES[land], 16, Style.INK_SOFT)
