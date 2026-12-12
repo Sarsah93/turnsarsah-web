@@ -740,9 +740,10 @@ func _stage_card(st: Dictionary, c: bool) -> Button:
 	b.button_down.connect(func(): Audio.sfx("ui_click"))
 	var cv := VBoxContainer.new()
 	cv.set_anchors_preset(Control.PRESET_FULL_RECT)
-	cv.offset_left = 8
-	cv.offset_right = -6
-	cv.offset_top = 4 if c else 8
+	# 둥근 모서리(반지름 22)·굵은 테두리 안쪽으로 넉넉히
+	cv.offset_left = 12 if c else 16
+	cv.offset_right = -10 if c else -14
+	cv.offset_top = 6 if c else 10
 	cv.add_theme_constant_override("separation", -2 if c else 0)
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
@@ -752,10 +753,15 @@ func _stage_card(st: Dictionary, c: bool) -> Button:
 	if Story.has_run(st.id):
 		h.add_child(GameIcon.rect("bookmark", 13 if c else 17))
 	cv.add_child(h)
-	var nm := Style.label(tr("STG_" + st.id) if open else "🔒", 14 if c else 19, Style.INK)
-	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-	nm.custom_minimum_size.x = 112 if c else 180
-	cv.add_child(nm)
+	if open:
+		var nm := Style.label(tr("STG_" + st.id), 14 if c else 19, Style.INK)
+		nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+		nm.custom_minimum_size.x = 98 if c else 160
+		cv.add_child(nm)
+	else:
+		var lk := GameIcon.rect("lock", 16 if c else 22)
+		lk.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT
+		cv.add_child(lk)
 	var n := Story.stars_of(st.id)
 	cv.add_child(Style.label("★".repeat(n) + "☆".repeat(3 - n), 16 if c else 22, Style.GOLD.darkened(0.1) if n > 0 else Color("#c9bfd2")))
 	b.add_child(cv)
@@ -1081,10 +1087,10 @@ func _ward_chip(text: String, key: String, val: String, fs: int, col: Color, for
 	var bg := col if on else Color.WHITE
 	for st in [["normal", bg, 2], ["hover", bg.lightened(0.12) if on else Color("#fffbe8"), 2], ["pressed", bg.darkened(0.08), 0]]:
 		var sb := Style.box(st[1], Style.INK if on else Color("#c9bfd8"), 12, 3 if on else 2, st[2])
-		sb.content_margin_left = 10
-		sb.content_margin_right = 10
-		sb.content_margin_top = 3
-		sb.content_margin_bottom = 3
+		sb.content_margin_left = 14
+		sb.content_margin_right = 14
+		sb.content_margin_top = 4
+		sb.content_margin_bottom = 4
 		b.add_theme_stylebox_override(st[0], sb)
 	b.custom_minimum_size = Vector2(0, 34 if _compact() else 40) # 손가락으로 누르기 쉬운 높이
 	b.pressed.connect(func():
@@ -1294,14 +1300,14 @@ func _line_edit(text: String, max_len: int, w: float, fs: int) -> LineEdit:
 	e.add_theme_color_override("caret_color", Style.PINK)
 	for st in ["normal", "read_only"]:
 		var b := Style.box(Color.WHITE, Style.INK, 12, 3, 0)
-		b.content_margin_left = 12
-		b.content_margin_right = 12
+		b.content_margin_left = 16
+		b.content_margin_right = 16
 		b.content_margin_top = 4
 		b.content_margin_bottom = 4
 		e.add_theme_stylebox_override(st, b)
 	var f := Style.box(Color("#fffbe8"), Style.PINK, 12, 3, 0)
-	f.content_margin_left = 12
-	f.content_margin_right = 12
+	f.content_margin_left = 16
+	f.content_margin_right = 16
 	f.content_margin_top = 4
 	f.content_margin_bottom = 4
 	e.add_theme_stylebox_override("focus", f)

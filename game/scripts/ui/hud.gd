@@ -182,12 +182,14 @@ static func mini_card(rank: int, suit: String, small := false, wild := false) ->
 	var col := Color.html(Defs.SUIT_COLOR[suit])
 	var p := PanelContainer.new()
 	var sb := Style.box(Color.WHITE if not wild else Color("#f6eeff"), col, 8, 2 if small else 3, 0)
+	# 트럼프 카드 모서리: 젤리 테마의 큰 둥글기 대신 카드다운 작은 둥글기 → 숫자·무늬가 곡선에 안 걸림
+	sb.set_corner_radius_all(6 if small else 8)
 	sb.content_margin_left = 4
 	sb.content_margin_right = 4
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 0
 	p.add_theme_stylebox_override("panel", sb)
-	p.custom_minimum_size = Vector2(30, 40) if small else Vector2(40, 54)
+	p.custom_minimum_size = Vector2(32, 40) if small else Vector2(43, 54)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", -10 if not small else -7)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -959,11 +961,12 @@ func _build_players() -> void:
 	for p in ps:
 		# 모든 줄을 같은 여백의 칸에 담아, '나' 강조가 있어도 아이콘·바가 한 줄로 정렬되게
 		var cell := PanelContainer.new()
-		var sb := Style.box(Color("#ffe8f3") if Game.is_me(p) else Color(0, 0, 0, 0), Style.INK if Game.is_me(p) else Color(0, 0, 0, 0), 12, 2 if Game.is_me(p) else 0, 0)
+		var sb := Style.box(Color("#ffe8f3") if Game.is_me(p) else Color(0, 0, 0, 0), Style.INK if Game.is_me(p) else Color(0, 0, 0, 0), 8, 2 if Game.is_me(p) else 0, 0)
+		# 왼쪽은 아바타(둥근 칩)라 좁게, 오른쪽 체력 숫자는 둥근 끝에 닿지 않게 넉넉히
 		sb.content_margin_left = 5
-		sb.content_margin_right = 6
-		sb.content_margin_top = 2
-		sb.content_margin_bottom = 2
+		sb.content_margin_right = 14
+		sb.content_margin_top = 3
+		sb.content_margin_bottom = 3
 		cell.add_theme_stylebox_override("panel", sb)
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := HBoxContainer.new()
@@ -1131,8 +1134,8 @@ static func _tag_piece(text: String, col: Color, hit: bool, size: int) -> PanelC
 		sb.border_blend = false
 		sb.set_border_width_all(1)
 		sb.border_color = col.lerp(Color.WHITE, 0.35)
-	sb.content_margin_left = 4
-	sb.content_margin_right = 4
+	sb.content_margin_left = 9 # 알약 끝 곡선에 첫·끝 글자가 닿지 않게
+	sb.content_margin_right = 9
 	sb.content_margin_top = 0
 	sb.content_margin_bottom = 0
 	p.add_theme_stylebox_override("panel", sb)
@@ -1408,8 +1411,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var osb := (oc.get_theme_stylebox("panel") as StyleBoxFlat).duplicate() as StyleBoxFlat
 		osb.content_margin_top = 0 # 진영 줄 높이에 맞춰 납작하게(위 이름 줄을 침범하지 않게)
 		osb.content_margin_bottom = 0
-		osb.content_margin_left = 6
-		osb.content_margin_right = 6
+		osb.content_margin_left = 9
+		osb.content_margin_right = 9
 		oc.add_theme_stylebox_override("panel", osb)
 		oc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b.add_child(oc)
@@ -1459,14 +1462,14 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	nm.clip_text = true
 	nm.anchor_top = 1.0
 	nm.anchor_bottom = 1.0
-	nm.offset_left = 11
-	nm.offset_right = 11 + 196 * k - cost.size.x - 26
+	nm.offset_left = 14 # 카드 아래 둥근 모서리에서 띄움
+	nm.offset_right = 14 + 196 * k - cost.size.x - 29
 	nm.offset_top = -bot
 	nm.offset_bottom = -bot + (30.0 if compact else 24.0) * k
 	# 긴 이름(예: ウルフライダー)은 말줄임 대신 글자를 조금 줄여 다 보이게
 	var fs0 := 15 if compact else 19
 	var fnt := Style.font()
-	var room := 196 * k - cost.size.x - 26
+	var room := 196 * k - cost.size.x - 29
 	while fs0 > 11 and fnt.get_string_size(nm.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs0).x > room:
 		fs0 -= 1
 	nm.add_theme_font_size_override("font_size", fs0)
@@ -1479,8 +1482,8 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	# 진영 줄: 이름과 살짝 띄워(CJK 글꼴은 줄 상자가 커서 붙어 보임) 카드 바닥 쪽, 보유 딱지와 같은 줄
 	tags.anchor_top = 1.0
 	tags.anchor_bottom = 1.0
-	tags.offset_left = 11
-	tags.offset_right = 11 + 176 * k - (osz_w + 10 if oc else 0.0)
+	tags.offset_left = 13
+	tags.offset_right = 13 + 176 * k - (osz_w + 10 if oc else 0.0)
 	tags.offset_top = -bot + (34.0 if compact else 28.0) * k
 	tags.offset_bottom = tags.offset_top + 18 * k
 	tags.mouse_filter = Control.MOUSE_FILTER_IGNORE

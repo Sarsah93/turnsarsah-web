@@ -102,6 +102,21 @@ static func box(bg: Color, border := INK, radius := 16, bw := 3, shadow := 4) ->
 	s.anti_aliasing = true
 	if THEME != 0:
 		_themed(s, bg, border, radius, bw, shadow)
+	min_pad(s)
+	return s
+
+## 둥근 판 안쪽 여백의 하한: 모서리가 둥글수록 글자가 곡선에 걸쳐 보이므로 반지름에 비례해 넓힌다.
+## (호출한 쪽이 여백을 직접 줄였다면 마지막에 다시 불러 하한을 지킨다. 검사: tools/snap.sh + PAD_AUDIT=1)
+static func min_pad(s: StyleBoxFlat) -> StyleBoxFlat:
+	# 반지름 99 같은 동그라미(초상화 테두리 등)는 글자 상자가 아니므로 24에서 멈춘다
+	var r := minf(float(s.corner_radius_top_left), 24.0)
+	var bw := float(s.border_width_left)
+	var h := ceilf(r * 0.45) + bw + 4.0
+	var v := ceilf(r * 0.2) + bw + 2.0
+	s.content_margin_left = maxf(s.content_margin_left, h)
+	s.content_margin_right = maxf(s.content_margin_right, h)
+	s.content_margin_top = maxf(s.content_margin_top, v)
+	s.content_margin_bottom = maxf(s.content_margin_bottom, v)
 	return s
 
 ## UI 테마(--uitheme=N로 비교 가능). 2 = 젤리 캔디(기본) / 0 = 예전 스티커 / 1 토이 블록 / 3 보드게임. 모두 StyleBoxFlat 안에서만 바꾼다.
@@ -249,10 +264,11 @@ static func icon_button(icon: String, text: String, bg := PAPER, size := 20, cb:
 static func chip(text: String, bg: Color, size := 16, fg := Color.WHITE) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := box(bg, INK, 10, 2, 0)
-	s.content_margin_left = 8
-	s.content_margin_right = 8
-	s.content_margin_top = 2
-	s.content_margin_bottom = 2
+	# 알약 모양: 좌우 여백은 글자 크기에 비례(둥근 끝에 글자가 닿지 않게), 위아래는 얇게
+	s.content_margin_left = maxf(12.0, roundf(size * 0.72))
+	s.content_margin_right = s.content_margin_left
+	s.content_margin_top = 3
+	s.content_margin_bottom = 3
 	if THEME == 2 and bg.a >= 0.5 and bg.get_luminance() <= 0.85:
 		# 젤리 테마의 색 칩은 광택만 있고 윤곽이 없어 배경(초상화 등)에 묻힘 → 같은 계열의 진한 테두리
 		s.border_blend = false

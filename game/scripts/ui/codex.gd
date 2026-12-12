@@ -131,10 +131,11 @@ func _wrap(text: String, px: int, col := Style.INK, w := 0.0) -> Label:
 func _card(bg := Color("#f8f2fb"), border := Color(0, 0, 0, 0)) -> PanelContainer:
 	var p := PanelContainer.new()
 	var sb := Style.box(bg, border, 14, 2 if border.a > 0 else 0, 0)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 6
-	sb.content_margin_bottom = 6
+	# 둥근 모서리(젤리 테마에선 반지름 20)에 첫 글자·끝 글자가 걸치지 않게 넉넉히
+	sb.content_margin_left = 14 if _c() else 16
+	sb.content_margin_right = sb.content_margin_left
+	sb.content_margin_top = 10 if _c() else 12
+	sb.content_margin_bottom = sb.content_margin_top
 	p.add_theme_stylebox_override("panel", sb)
 	return p
 
@@ -213,7 +214,7 @@ func _unit_detail(v: VBoxContainer, id: String) -> void:
 	var c := _c()
 	var d: Dictionary = Defs.unit(id)
 	var seen := Records.seen("unit", id)
-	var w := 260.0 if c else 340.0
+	var w := 252.0 if c else 328.0 # 카드 안쪽 여백이 늘어난 만큼 줄여 전체 폭은 그대로
 	var head := HBoxContainer.new()
 	var portrait := PanelContainer.new()
 	portrait.add_theme_stylebox_override("panel", Style.box(Color.html(Defs.SECTOR_INFO.get(d.sector, {"sky": "#efe6ff"}).sky) if seen else Color("#e4dcea"), Color.html(Defs.COST_COLOR[d.cost]) if seen else Color("#c9bfd4"), 16, 3, 0))
@@ -1213,10 +1214,10 @@ static func achievement_row(a: Dictionary, c: bool, w := 0.0) -> PanelContainer:
 	var done: bool = Records.achieved.has(a.id)
 	var p := PanelContainer.new()
 	var sb := Style.box(Color("#fff6e0") if done else Color("#f4eff7"), Style.GOLD if done else Color(0, 0, 0, 0), 14, 2 if done else 0, 0)
-	sb.content_margin_left = 10
-	sb.content_margin_right = 10
-	sb.content_margin_top = 5
-	sb.content_margin_bottom = 5
+	sb.content_margin_left = 14
+	sb.content_margin_right = 14
+	sb.content_margin_top = 8
+	sb.content_margin_bottom = 8
 	p.add_theme_stylebox_override("panel", sb)
 	if w > 0:
 		p.custom_minimum_size.x = w
