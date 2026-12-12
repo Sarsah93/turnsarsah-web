@@ -549,8 +549,46 @@ func _ready() -> void:
 		DirAccess.remove_absolute("user://" + f)
 	SaveFile.use_path("user://gapday.cfg")
 	_test_shop_rules()
+	_test_emoji_budget()
 	# 결과를 먼저 찍는다 (sg 는 위 서버 시험 끝에서 이미 해제했다 — 두 번 해제하면 종료 때 가끔 죽던 원인)
 	print("\nALL PASS" if fail == 0 else "\n%d FAILED" % fail)
+
+## 그림 이모지 예산 (docs/DESIGN_RULES.md 1장): 카드 문양·별·몇몇 글자 기호 말고는 직접 그린 아이콘을 쓴다.
+## 줄일 때마다 EMOJI_BUDGET 도 같이 낮춘다. 목표 0.
+const EMOJI_BUDGET := 201
+const EMOJI_OK := "♠♥♦♣♤♡♢♧★☆✓✔✕✖✦♪"
+
+static func emoji_hits() -> Dictionary:
+	var re := RegEx.new()
+	re.compile("[\\x{1F300}-\\x{1FAFF}\\x{2600}-\\x{27BF}]")
+	var hits := {}
+	var files: Array = []
+	for dir in ["res://scripts/state", "res://scripts/ui", "res://scripts/data", "res://scripts/sim", "res://scripts/net", "res://scripts/view", "res://scripts"]:
+		for f in DirAccess.get_files_at(dir):
+			if f.ends_with(".gd"):
+				files.append(dir + "/" + f)
+	for f in DirAccess.get_files_at("res://i18n"):
+		if f.ends_with(".csv"):
+			files.append("res://i18n/" + f)
+	for path in files:
+		var n := 0
+		for line in FileAccess.get_file_as_string(path).split("\n"):
+			if line.strip_edges().begins_with("#"):
+				continue
+			for m in re.search_all(line):
+				if not EMOJI_OK.contains(m.get_string()):
+					n += 1
+		if n > 0:
+			hits[path] = n
+	return hits
+
+func _test_emoji_budget() -> void:
+	var hits := emoji_hits()
+	var total := 0
+	for k in hits:
+		total += hits[k]
+	print("emoji count: ", total, " ", hits)
+	eq("emoji within budget (%d)" % EMOJI_BUDGET, total <= EMOJI_BUDGET, true)
 
 ## 상점·합성·조커 규칙
 func _test_shop_rules() -> void:

@@ -9,11 +9,8 @@ var _mode := ""          # "" 닫힘 / "settings" / "pause" / "confirm_quit" / "
 var _back := ""          # 설정 창을 닫을 때 돌아갈 창 (일시정지에서 열었으면 "pause")
 var _guide_back := ""    # 가이드를 닫을 때 돌아갈 창 ("pause" / "settings")
 
-## 게임 가이드: [아이콘, 키] → GUIDE_<키>_T 제목, GUIDE_<키>_D 본문
-const GUIDE := [
-	["🎯", "GOAL"], ["🃏", "HAND"], ["✨", "TRAITS"], ["⭐", "MERGE"], ["🏷", "OWNED"],
-	["🤖", "JOKER"], ["🛡", "ROLE"], ["🪙", "GOLD"], ["🚪", "GATE"], ["🎁", "ITEMS"], ["👑", "BOON"],
-]
+## 게임 가이드: 키 → GUIDE_<키>_T 제목, GUIDE_<키>_D 본문
+const GUIDE := ["GOAL", "HAND", "TRAITS", "MERGE", "OWNED", "JOKER", "ROLE", "GOLD", "GATE", "ITEMS", "BOON"]
 var _toast := ""
 
 func _ready() -> void:
@@ -141,11 +138,11 @@ func _big(text: String, bg: Color, cb: Callable) -> Button:
 	return b
 
 func _pause(v: VBoxContainer) -> void:
-	_head(v, ("☰ " + tr("PAUSE_ONLINE")) if Game.is_online() else ("⏸ " + tr("PAUSE_TITLE")))
+	_head(v, tr("PAUSE_ONLINE") if Game.is_online() else tr("PAUSE_TITLE"))
 	v.add_child(_big("▶ " + tr("BTN_RESUME"), Style.GOLD, close))
-	v.add_child(_big("⚙ " + tr("BTN_SETTINGS"), Style.PAPER, func(): open_settings("pause")))
-	v.add_child(_big("📖 " + tr("BTN_GUIDE"), Style.PAPER, func(): open_guide("pause")))
-	v.add_child(_big("🚪 " + tr("BTN_QUIT_MENU"), Color("#ffe1e5"), func(): _open("confirm_quit")))
+	v.add_child(_big(tr("BTN_SETTINGS"), Style.PAPER, func(): open_settings("pause")))
+	v.add_child(_big(tr("BTN_GUIDE"), Style.PAPER, func(): open_guide("pause")))
+	v.add_child(_big(tr("BTN_QUIT_MENU"), Color("#ffe1e5"), func(): _open("confirm_quit")))
 
 func _confirm(v: VBoxContainer, key: String, yes: Callable) -> void:
 	var t := Style.label(tr(key), 20 if _compact() else 22, Style.INK)
@@ -188,7 +185,7 @@ func _credits(v: VBoxContainer) -> void:
 func _guide(v: VBoxContainer) -> void:
 	var c := _compact()
 	var top := HBoxContainer.new()
-	var t := Style.label("📖 " + tr("BTN_GUIDE"), 26 if c else 32, Style.INK)
+	var t := Style.label(tr("BTN_GUIDE"), 26 if c else 32, Style.INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
 	top.add_child(Style.button("✕", Style.PAPER, 18, close))
@@ -213,8 +210,8 @@ func _guide(v: VBoxContainer) -> void:
 		var cv := VBoxContainer.new()
 		cv.add_theme_constant_override("separation", 2)
 		card.add_child(cv)
-		cv.add_child(Style.label("%s %s" % [g[0], tr("GUIDE_%s_T" % g[1])], 19 if c else 21, Style.INK))
-		var d := Style.label(_guide_text(g[1]), 15 if c else 17, Style.INK_SOFT)
+		cv.add_child(Style.label(tr("GUIDE_%s_T" % g), 19 if c else 21, Style.INK))
+		var d := Style.label(_guide_text(g), 15 if c else 17, Style.INK_SOFT)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		d.custom_minimum_size.x = w - 60
 		cv.add_child(d)
@@ -233,7 +230,7 @@ func _guide_text(k: String) -> String:
 func _settings(v: VBoxContainer) -> void:
 	var c := _compact()
 	var top := HBoxContainer.new()
-	var t := Style.label("⚙ " + tr("BTN_SETTINGS"), 26 if c else 32, Style.INK)
+	var t := Style.label(tr("BTN_SETTINGS"), 26 if c else 32, Style.INK)
 	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	top.add_child(t)
 	top.add_child(Style.button("✕", Style.PAPER, 18, close))
@@ -249,7 +246,7 @@ func _settings(v: VBoxContainer) -> void:
 	sc.add_child(body)
 	v.add_child(sc)
 	# 소리
-	_section(body, "🔊 " + tr("OPT_SOUND"))
+	_section(body, tr("OPT_SOUND"))
 	_slider(body, "OPT_VOL_MASTER", "vol_master")
 	_slider(body, "OPT_VOL_BGM", "vol_bgm")
 	_slider(body, "OPT_VOL_SFX", "vol_sfx")
@@ -267,7 +264,7 @@ func _settings(v: VBoxContainer) -> void:
 	_toggle(body, "OPT_VIBRATION", "vibration")
 	_choice(body, "OPT_FX", "fx_reduced", [[false, tr("OPT_FX_FULL")], [true, tr("OPT_FX_REDUCED")]])
 	# 화면·성능
-	_section(body, "🖥 " + tr("OPT_DISPLAY"))
+	_section(body, tr("OPT_DISPLAY"))
 	_choice(body, "OPT_FPS", "fps", [[0, tr("OPT_FPS_AUTO")], [60, "60"], [30, "30"]])
 	_toggle(body, "OPT_LOW_END", "low_end", "OPT_LOW_END_HINT")
 	_toggle(body, "OPT_COLORBLIND", "colorblind", "OPT_COLORBLIND_HINT")
@@ -275,7 +272,7 @@ func _settings(v: VBoxContainer) -> void:
 	_pic_slider(body, "OPT_CONTRAST", "contrast", 0.6, 1.3)
 	_pic_slider(body, "OPT_SATURATION", "saturation", 0.3, 1.3)
 	# 기록
-	_section(body, "📒 " + tr("OPT_DATA"))
+	_section(body, tr("OPT_DATA"))
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(Style.button(tr("OPT_TUT_RESET"), Style.PAPER, 16, func():
@@ -284,7 +281,7 @@ func _settings(v: VBoxContainer) -> void:
 		_build()))
 	row.add_child(Style.button(tr("OPT_DATA_RESET"), Color("#ffe1e5"), 16, func(): _open("confirm_reset")))
 	row.add_child(Style.button(tr("OPT_CREDITS"), Style.PAPER, 16, func(): _open("credits")))
-	row.add_child(Style.button("📖 " + tr("BTN_GUIDE"), Style.PAPER, 16, func(): open_guide("settings")))
+	row.add_child(Style.button(tr("BTN_GUIDE"), Style.PAPER, 16, func(): open_guide("settings")))
 	body.add_child(row)
 
 func _section(body: VBoxContainer, text: String) -> void:

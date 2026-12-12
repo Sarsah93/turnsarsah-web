@@ -464,7 +464,7 @@ func _build_combat_bar() -> void:
 		opp = tr("LBL_WILD_PETS")
 	combat_bar.add_child(Style.chip(tr("MSG_VS") % opp, Style.INK, 18))
 	if not Game.boss.is_empty():
-		combat_bar.add_child(Style.chip("📜 " + Game.boss_rule_text(Game.boss), Style.RED, 16))
+		combat_bar.add_child(Style.chip(Game.boss_rule_text(Game.boss), Style.RED, 16))
 	if Game.is_online(): # 온라인은 모두 x2 고정
 		combat_bar.add_child(Style.chip("⏩ x%d · %s" % [int(Game.ONLINE_SPEED), tr("LBL_SPEED_LOCKED")], Style.INK_SOFT, 15))
 	else:
@@ -1145,7 +1145,7 @@ func _build_endless_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2 if compact else 4)
 	players_panel.add_child(v)
-	v.add_child(title("♾ " + tr("VAR_endless"), 15 if compact else 18))
+	v.add_child(title(tr("VAR_endless"), 15 if compact else 18))
 	var lv := HBoxContainer.new()
 	lv.add_theme_constant_override("separation", 2)
 	lv.add_child(Style.label(tr("LBL_LIVES"), 13 if compact else 15, Style.INK_SOFT))
@@ -1163,11 +1163,11 @@ func _build_endless_panel() -> void:
 	var next_gift := Game.stage + 1
 	while next_gift < 4 or (next_gift - 1) % 3 != 0:
 		next_gift += 1
-	var gl := Style.label("🎁 " + tr("LBL_NEXT_GIFT") % next_gift, 12 if compact else 14, Style.INK_SOFT)
+	var gl := Style.label(tr("LBL_NEXT_GIFT") % next_gift, 12 if compact else 14, Style.INK_SOFT)
 	v.add_child(gl)
 	var me := Game.me()
 	if int(me.get("free_rerolls", 0)) > 0:
-		v.add_child(Style.label("🔄 " + tr("LBL_FREE_REROLLS") % int(me.free_rerolls), 12 if compact else 14, Style.INK_SOFT))
+		v.add_child(Style.label(tr("LBL_FREE_REROLLS") % int(me.free_rerolls), 12 if compact else 14, Style.INK_SOFT))
 
 func _build_story_panel() -> void:
 	var st: Dictionary = Game.story
@@ -1233,7 +1233,7 @@ func _build_puzzle_bar() -> void:
 	var mid := PanelContainer.new()
 	mid.add_theme_stylebox_override("panel", Style.box(Color("#fffaf0"), Color("#e6d6c0"), 16, 2, 0))
 	mid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	var hint := Style.label("💡 " + tr("STG_" + Game.story.id + "_HINT"), 15 if compact else 19, Style.INK)
+	var hint := Style.label(tr("STG_" + Game.story.id + "_HINT"), 15 if compact else 19, Style.INK)
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1310,7 +1310,7 @@ func _build_shop() -> void:
 			if c is Button:
 				c.disabled = true
 				c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var note := Style.chip("🎁 " + tr("LBL_SHOP_CLOSED"), Style.INK, 15 if compact else 18)
+		var note := Style.chip(tr("LBL_SHOP_CLOSED"), Style.INK, 15 if compact else 18)
 		note.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		note.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		note.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -1715,7 +1715,7 @@ func _build_unit_info() -> void:
 	ab.add_theme_stylebox_override("panel", Style.box(Color("#f3ecff"), Color("#c4a8ff"), 12, 2, 0))
 	var av := VBoxContainer.new()
 	var an := HBoxContainer.new()
-	an.add_child(Style.label("✨ " + tr("UNIT_" + u.def + "_SKILL"), 18, Color("#7a4fd0")))
+	an.add_child(Style.label(tr("UNIT_" + u.def + "_SKILL"), 18, Color("#7a4fd0")))
 	an.add_child(Style.label(tr("LBL_MANA") % d.mana, 14, Style.INK_SOFT))
 	av.add_child(an)
 	var desc := Style.label(tr("UNIT_" + u.def + "_SKILL_DESC"), 14 if compact else 15, Style.INK)
@@ -1730,7 +1730,7 @@ func _build_unit_info() -> void:
 			ir.add_child(_item_chip(it))
 		v.add_child(ir)
 	if draft_pick:
-		var take := Style.button("🎁 " + tr("LBL_DRAFT_TAKE"), Style.GOLD, 20, Game.pick_draft.bind(Game.draft_sel))
+		var take := Style.button(tr("LBL_DRAFT_TAKE"), Style.GOLD, 20, Game.pick_draft.bind(Game.draft_sel))
 		take.custom_minimum_size.y = 48
 		v.add_child(take)
 	elif not (Game.phase == "combat" and f.where == "board"):
@@ -1805,7 +1805,7 @@ func _build_modal() -> void:
 	if Game.phase != "augment" or Game.augment_choices.is_empty():
 		return
 	if Game.augment_wait: # 온라인: 골랐고 다른 사람을 기다림
-		var wl := Style.label("🛕 " + tr("LBL_WAITING_OTHERS"), 20 if compact else 26, Color.WHITE, 8)
+		var wl := Style.label(tr("LBL_WAITING_OTHERS"), 20 if compact else 26, Color.WHITE, 8)
 		wl.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
 		wl.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		wl.grow_vertical = Control.GROW_DIRECTION_BOTH
@@ -1826,7 +1826,7 @@ func _build_modal() -> void:
 	v.add_theme_constant_override("separation", 14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(v)
-	var t := Style.label("🛕 " + tr("LBL_PICK_AUGMENT"), 30 if compact else 40, Color.WHITE, 10)
+	var t := Style.label(tr("LBL_PICK_AUGMENT"), 30 if compact else 40, Color.WHITE, 10)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var st := Style.label(tr("LBL_AUG_SUB") % Game.stage, 16 if compact else 20, Color.WHITE, 6)
@@ -1840,7 +1840,7 @@ func _build_modal() -> void:
 		var a: Dictionary = Defs.augment_def(id)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
-		b.custom_minimum_size = Vector2(250, 250) if compact else Vector2(280, 320)
+		b.custom_minimum_size = Vector2(250, 282) if compact else Vector2(280, 330)
 		var sb := Style.box(Color.WHITE, tier_col[a.tier].darkened(0.25), 24, 5, 6)
 		b.add_theme_stylebox_override("normal", sb)
 		var hv := sb.duplicate() as StyleBoxFlat
@@ -1854,20 +1854,26 @@ func _build_modal() -> void:
 		cv.offset_right = -18
 		cv.offset_top = 16
 		cv.offset_bottom = -16
-		cv.add_theme_constant_override("separation", 10)
+		cv.add_theme_constant_override("separation", 6 if compact else 10)
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER # 설명이 짧아도 아래가 텅 비지 않게
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
 		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(tc)
-		var icon := Style.label(a.icon, 52 if compact else 72, Style.INK, 0)
-		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		cv.add_child(icon)
+		if AugIcon.has(id):
+			var art := AugIcon.make(id, 70 if compact else 124)
+			art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			cv.add_child(art)
+		else:
+			var icon := Style.label(a.icon, 52 if compact else 72, Style.INK, 0)
+			icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			cv.add_child(icon)
 		var nm := Style.label(tr("AUG_" + id), 22 if compact else 26, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		nm.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(nm)
-		var ds := Style.label(tr("AUG_" + id + "_DESC"), 15 if compact else 17, Style.INK_SOFT)
+		var dtx := tr("AUG_" + id + "_DESC")
+		var ds := Style.label(dtx, (13 if dtx.length() > 34 else 15) if compact else 17, Style.INK_SOFT) # 긴 설명(일본어 등)이 카드 밖으로 넘치지 않게
 		ds.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		ds.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		cv.add_child(ds)
@@ -1891,7 +1897,7 @@ func _build_gift_modal() -> void:
 	v.add_theme_constant_override("separation", 14)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	center.add_child(v)
-	var t := Style.label("🎁 " + tr("LBL_PICK_GIFT"), 30 if compact else 40, Color.WHITE, 10)
+	var t := Style.label(tr("LBL_PICK_GIFT"), 30 if compact else 40, Color.WHITE, 10)
 	t.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(t)
 	var st := Style.label(tr("LBL_GIFT_SUB") % Game.stage, 16 if compact else 20, Color.WHITE, 6)

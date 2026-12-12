@@ -28,7 +28,7 @@ LBL_SCORING,%d units in hand: %s,참여 %d유닛: %s,参加%d体: %s,参与%d单
 LBL_COST,Cost %d,%d코스트,コスト%d,%d费,%d費
 LBL_SKILL,Skill,스킬,スキル,技能,技能
 LBL_STATS,HP %d · ATK %d · AS %.2f · Range %d,체력 %d · 공격력 %d · 공속 %.2f · 사거리 %d,HP %d · 攻撃 %d · 攻速 %.2f · 射程 %d,生命 %d · 攻击 %d · 攻速 %.2f · 射程 %d,生命 %d · 攻擊 %d · 攻速 %.2f · 射程 %d
-LBL_PICK_AUGMENT,Choose a Boon,은총(증강)을 고르세요,恩寵を選んでください,选择一个恩赐,選擇一個恩賜
+LBL_PICK_AUGMENT,Choose a Boon,은총 고르기,恩寵を選んでください,选择一个恩赐,選擇一個恩賜
 LBL_TIER,Tier %d,%d단계,ティア%d,%d阶,%d階
 LBL_PLACE,#%d,%d위,%d位,第%d名,第%d名
 LBL_YOU_PLACED,You placed,최종 순위,最終順位,最终名次,最終名次
@@ -150,33 +150,33 @@ HAND_STRAIGHT_FLUSH_DESC,"5 pets: +70% HP, +65% ATK, +30% AS, +40 starting mana"
 HAND_ROYAL_FLUSH,Royal Flush,로열 플러시,ロイヤルフラッシュ,皇家同花顺,皇家同花順
 HAND_ROYAL_FLUSH_DESC,"5 pets: +95% HP, +90% ATK, +40% AS, +50 starting mana, 3s invulnerable","참여 5유닛: 체력 +95%, 공격력 +90%, 공격속도 +40%, 시작 마나 +50, 전투 시작 3초 무적",参加5体：HP +95%、攻撃力 +90%、攻速 +40%、初期マナ +50、3秒間無敵,参与5单位：生命值 +95%，攻击力 +90%，攻速 +40%，初始法力 +50，3秒无敌,參與5單位：生命值 +95%，攻擊力 +90%，攻速 +40%，初始法力 +50，3秒無敵
 AUG_prepper,Prepper,생존주의자,そなえ上手,囤货达人,囤貨達人
-AUG_prepper_DESC,All your pets gain +150 max HP.,모든 아군 유닛의 최대 체력 +150.,味方のペット全員の最大HP +150。,所有友方宠物最大生命值 +150。,所有友方寵物最大生命值 +150。
+AUG_prepper_DESC,All your pets gain +150 max HP.,모든 아군의 최대 체력이 150 올라요.,味方のペット全員の最大HP +150。,所有友方宠物最大生命值 +150。,所有友方寵物最大生命值 +150。
 AUG_sharp_cards,Sharp Cards,날카로운 카드,鋭いカード,锋利卡牌,鋒利卡牌
-AUG_sharp_cards_DESC,All your pets gain +15% ATK.,모든 아군 유닛의 공격력 +15%.,味方のペット全員の攻撃力 +15%。,所有友方宠物攻击力 +15%。,所有友方寵物攻擊力 +15%。
+AUG_sharp_cards_DESC,All your pets gain +15% ATK.,모든 아군의 공격력이 15% 올라요.,味方のペット全員の攻撃力 +15%。,所有友方宠物攻击力 +15%。,所有友方寵物攻擊力 +15%。
 AUG_chip_invest,Chip Investment,칩 투자,チップ投資,筹码投资,籌碼投資
-AUG_chip_invest_DESC,Gain 12 chips now.,즉시 칩 12개를 얻습니다.,すぐにチップを12枚獲得。,立即获得12枚筹码。,立即獲得12枚籌碼。
+AUG_chip_invest_DESC,Gain 12 chips now.,바로 칩 12개를 받아요.,すぐにチップを12枚獲得。,立即获得12枚筹码。,立即獲得12枚籌碼。
 AUG_utilization,Improvise,응용,臨機応変,随机应变,隨機應變
-AUG_utilization_DESC,Attacks have a 20% chance to Bleed or Poison.,모든 아군의 공격이 20% 확률로 출혈 또는 중독을 겁니다.,攻撃が20%の確率で出血か毒を与える。,攻击有20%几率造成流血或中毒。,攻擊有20%機率造成流血或中毒。
+AUG_utilization_DESC,Attacks have a 20% chance to Bleed or Poison.,아군의 공격이 20% 확률로 출혈이나 중독을 걸어요.,攻撃が20%の確率で出血か毒を与える。,攻击有20%几率造成流血或中毒。,攻擊有20%機率造成流血或中毒。
 AUG_oneness,Oneness,물아일체,物我一体,物我一体,物我一體
-AUG_oneness_DESC,Your pets dodge 12% of attacks.,모든 아군이 12% 확률로 공격을 회피합니다.,味方のペットが12%の確率で攻撃を回避。,友方宠物有12%几率闪避攻击。,友方寵物有12%機率閃避攻擊。
+AUG_oneness_DESC,Your Suitlings dodge 12% of attacks.,모든 아군이 12% 확률로 공격을 피해요.,味方が12%の確率で攻撃を回避。,友方有12%几率闪避攻击。,友方有12%機率閃避攻擊。
 AUG_biorhythm,Biorhythm,생체 리듬 가속,バイオリズム,生物节律,生物節律
-AUG_biorhythm_DESC,Your pets regenerate 1.5% max HP per second.,모든 아군이 초당 최대 체력의 1.5%를 회복합니다.,味方のペットが毎秒最大HPの1.5%を回復。,友方宠物每秒回复1.5%最大生命值。,友方寵物每秒回復1.5%最大生命值。
+AUG_biorhythm_DESC,Your pets regenerate 1.5% max HP per second.,모든 아군이 1초마다 최대 체력의 1.5%를 회복해요.,味方のペットが毎秒最大HPの1.5%を回復。,友方宠物每秒回复1.5%最大生命值。,友方寵物每秒回復1.5%最大生命值。
 AUG_gear,Gear Up,보호구 장착,防具装備,装备护具,裝備護具
-AUG_gear_DESC,Your pets take 12% less damage.,모든 아군이 받는 피해 -12%.,味方のペットの被ダメージ -12%。,友方宠物受到的伤害 -12%。,友方寵物受到的傷害 -12%。
+AUG_gear_DESC,Your pets take 12% less damage.,모든 아군이 받는 피해가 12% 줄어요.,味方のペットの被ダメージ -12%。,友方宠物受到的伤害 -12%。,友方寵物受到的傷害 -12%。
 AUG_dyschromatopsia,Color Blind,색각이상,カラーブラインド,色盲,色盲
-AUG_dyschromatopsia_DESC,♦ counts as ♥ and ♣ as ♠ for hands (flushes get easier).,"족보 판정 시 ♦=♥, ♠=♣를 같은 문양으로 취급합니다. (플러시가 쉬워집니다)",役の判定で♦は♥、♣は♠として数える（フラッシュが出やすくなる）。,判定牌型时♦视为♥，♣视为♠（更容易凑成同花）。,判定牌型時♦視為♥，♣視為♠（更容易湊成同花）。
+AUG_dyschromatopsia_DESC,♦ counts as ♥ and ♣ as ♠ for hands (flushes get easier).,"족보를 셀 때 ♦는 ♥로, ♣는 ♠로 쳐요. 플러시가 쉬워져요.",役の判定で♦は♥、♣は♠として数える（フラッシュが出やすくなる）。,判定牌型时♦视为♥，♣视为♠（更容易凑成同花）。,判定牌型時♦視為♥，♣視為♠（更容易湊成同花）。
 AUG_bottom_deal,Bottom Deal,밑장빼기,ボトムディール,偷底牌,偷底牌
-AUG_bottom_deal_DESC,Gain a Wild Bot (Joker); Jokers appear more often.,"와일드 봇(조커) 1개를 즉시 얻고, 이후 상점에 조커가 더 자주 등장합니다.",ワイルドボット（ジョーカー）を1体すぐ獲得し、以後ショップにジョーカーが出やすくなる。,立即获得1个百变机器人（王牌），之后商店更常出现王牌。,立即獲得1個百變機器人（王牌），之後商店更常出現王牌。
+AUG_bottom_deal_DESC,Gain a Wild Bot (Joker); Jokers appear more often.,"와일드 봇 하나를 바로 받고, 이후 상점에 조커가 더 자주 나와요.",ワイルドボットを1体獲得。以後ジョーカーが出やすくなる。,立即获得1个百变机器人（王牌），之后商店更常出现王牌。,立即獲得1個百變機器人（王牌），之後商店更常出現王牌。
 AUG_prob_warp,Odds Warp,확률왜곡,確率ゆがみ,概率扭曲,機率扭曲
-AUG_prob_warp_DESC,Rerolls have a 25% chance to be free.,새로고침 시 25% 확률로 칩을 소모하지 않습니다.,リロールが25%の確率で無料になる。,刷新有25%几率免费。,刷新有25%機率免費。
+AUG_prob_warp_DESC,Rerolls have a 25% chance to be free.,새로고침할 때 25% 확률로 칩이 들지 않아요.,リロールが25%の確率で無料になる。,刷新有25%几率免费。,刷新有25%機率免費。
 AUG_phase_shift,Phase Shift,위상전이,位相転移,相位转移,相位轉移
-AUG_phase_shift_DESC,The first pet to fall each fight revives at 50% HP.,매 전투에서 처음 쓰러진 아군이 체력 50%로 1회 부활합니다.,各戦闘で最初に倒れた味方がHP50%で復活。,每场战斗中第一个倒下的友方以50%生命复活。,每場戰鬥中第一個倒下的友方以50%生命復活。
+AUG_phase_shift_DESC,The first pet to fall each fight revives at 50% HP.,전투마다 처음 쓰러진 아군 하나가 체력 50%로 다시 일어나요.,各戦闘で最初に倒れた味方がHP50%で復活。,每场战斗中第一个倒下的友方以50%生命复活。,每場戰鬥中第一個倒下的友方以50%生命復活。
 AUG_pattern_jam,Pattern Jam,패턴 교란,パターン撹乱,牌型干扰,牌型干擾
-AUG_pattern_jam_DESC,Your hand bonus counts as one rank higher.,완성된 족보의 보너스가 한 단계 높은 족보로 적용됩니다.,役ボーナスが1ランク上の役として適用される。,牌型加成按高一级的牌型生效。,牌型加成按高一級的牌型生效。
+AUG_pattern_jam_DESC,Your hand bonus counts as one rank higher.,완성한 족보의 보너스를 한 단계 위 족보로 받아요.,役ボーナスが1ランク上の役として適用される。,牌型加成按高一级的牌型生效。,牌型加成按高一級的牌型生效。
 AUG_overload,Overload,과부하,オーバーロード,过载,過載
-AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 연속 전투하면 피해 +10%씩 누적 (최대 +30%).,同じ役で連続して戦うと、戦闘ごとにダメージ +10%（最大 +30%）。,连续以相同牌型战斗：每场伤害 +10%（最多 +30%）。,連續以相同牌型戰鬥：每場傷害 +10%（最多 +30%）。
+AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 이어서 싸우면 피해가 10%씩 쌓여요(최대 30%).,同じ役で連続して戦うと、戦闘ごとにダメージ +10%（最大 +30%）。,连续以相同牌型战斗：每场伤害 +10%（最多 +30%）。,連續以相同牌型戰鬥：每場傷害 +10%（最多 +30%）。
 AUG_unstable_sync,Finisher,불안정 동조,フィニッシャー,终结者,終結者
-AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력 50% 이하인 적에게 주는 피해 +20%.,HP50%以下の敵へのダメージ +20%。,对生命低于50%的敌人伤害 +20%。,對生命低於50%的敵人傷害 +20%。
+AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력이 절반 이하인 적에게 주는 피해가 20% 올라요.,HP50%以下の敵へのダメージ +20%。,对生命低于50%的敌人伤害 +20%。,對生命低於50%的敵人傷害 +20%。
 ITEM_dagger,Goblin Dagger,고블린 단검,ゴブリンの短剣,哥布林短剑,哥布林短劍
 ITEM_dagger_DESC,+%d%% ATK,공격력 +%d%%,攻撃力 +%d%%,攻击力 +%d%%,攻擊力 +%d%%
 ITEM_staff,Hex Staff,주술 지팡이,まじないの杖,咒术法杖,咒術法杖
@@ -340,7 +340,7 @@ LBL_SELL_BONUS_NEXT,Merge bonus from next round,합성 보너스는 다음 라�
 LBL_TIER_1,Silver,실버,シルバー,白银,白銀
 LBL_TIER_2,Gold,골드,ゴールド,黄金,黃金
 LBL_TIER_3,Prism,프리즘,プリズム,棱彩,稜彩
-LBL_AUG_SUB,Stage %d · this boon lasts all game,스테이지 %d · 이번 판 내내 유지됩니다,ステージ %d · 試合中ずっと有効,阶段 %d · 本局持续生效,階段 %d · 本局持續生效
+LBL_AUG_SUB,Stage %d · this boon lasts all game,스테이지 %d · 고른 은총은 이번 판이 끝날 때까지 이어져요,ステージ %d · 試合中ずっと有効,阶段 %d · 本局持续生效,階段 %d · 本局持續生效
 LBL_HP,HP,체력,HP,生命,生命
 LBL_AD,ATK,공격력,攻撃,攻击,攻擊
 LBL_AS,Speed,공속,攻速,攻速,攻速
@@ -546,7 +546,7 @@ GUIDE_MERGE_D,"Two of the same Suitling merge into ★2, and two of the same sta
 GUIDE_OWNED_T,Owned,보유,所持,已有,已有
 GUIDE_OWNED_D,"""Owned ★N"" in a shop card's bottom-right corner marks a Suitling you already have; buying more brings you closer to a merge. Suitlings you hold at ★3 or higher appear %sx as often as others of the same cost.",상점 카드 오른쪽 아래의 '보유 ★N'은 이미 가진 슈틀링이에요. 더 사면 합성에 가까워져요. ★3 이상 가진 슈틀링은 같은 코스트 안에서 상점에 %s배 더 자주 나와요.,ショップのカード右下の「所持 ★N」は、もう持っているスートリングのしるし。買い足すと合成に近づきます。★3以上持っているスートリングは、同じコストの中で%s倍出やすくなります。,商店卡牌右下角的“已有 ★N”表示你已拥有的花色灵，再买就离合成更近。已有★3及以上的花色灵，在同费用中出现的概率是其他的%s倍。,商店卡牌右下角的「已有 ★N」表示你已擁有的花色靈，再買就離合成更近。已有★3以上的花色靈，在同費用中出現的機率是其他的%s倍。
 GUIDE_JOKER_T,Joker (Wild Bot),조커(와일드 봇),ジョーカー（ワイルドボット）,小丑（百变机器人）,小丑（百變機器人）
-GUIDE_JOKER_D,"Counts as any card in poker hands and adds +1 to your best suit synergy. In battle it copies the skill of your most expensive ally at 70% power. Tap it (on the board or bench) and choose [Merge Stand-in] to turn it into a Suitling of cost %d or less with the same stars, filling a merge (not during combat).","족보에서는 아무 카드로나 쓰이고, 가장 유리한 문양 시너지에 +1이 돼요. 전투에서는 가장 비싼 아군의 스킬을 70% 위력으로 따라 해요. 보드나 대기석의 조커를 눌러 [합성 대체]를 고르면 같은 별의 %d코스트 이하 슈틀링으로 바뀌어 합성을 채워요(전투 중에는 안 돼요).",役ではどのカードにもなり、いちばん有利なスートのシナジーに+1。戦闘では最も高価な味方のスキルを70%の威力でまねします。ボードかベンチのジョーカーをタップして［合成の代わり］を選ぶと、同じ星のコスト%d以下のスートリングに変わり、合成を助けます（戦闘中は不可）。,在牌型中可当作任意牌，并为最有利的花色羁绊+1。战斗中以70%威力模仿最贵友军的技能。点棋盘或备战席上的小丑，选择［合成替身］，就会变成同星级、费用%d及以下的花色灵来补齐合成（战斗中不可用）。,在牌型中可當作任意牌，並為最有利的花色羈絆+1。戰鬥中以70%威力模仿最貴友軍的技能。點棋盤或備戰席上的小丑，選擇［合成替身］，就會變成同星級、費用%d以下的花色靈來補齊合成（戰鬥中不可用）。
+GUIDE_JOKER_D,"Counts as any card in poker hands and adds +1 to your best suit synergy. In battle it copies the skill of your most expensive ally at 70%% power. Tap it (on the board or bench) and choose [Merge Stand-in] to turn it into a Suitling of cost %d or less with the same stars, filling a merge (not during combat).","족보에서는 아무 카드로나 쓰이고, 가장 유리한 문양 시너지에 +1이 돼요. 전투에서는 가장 비싼 아군의 스킬을 70%% 위력으로 따라 해요. 보드나 대기석의 조커를 눌러 [합성 대체]를 고르면 같은 별의 %d코스트 이하 슈틀링으로 바뀌어 합성을 채워요(전투 중에는 안 돼요).",役ではどのカードにもなり、いちばん有利なスートのシナジーに+1。戦闘では最も高価な味方のスキルを70%%の威力でまねします。ボードかベンチのジョーカーをタップして［合成の代わり］を選ぶと、同じ星のコスト%d以下のスートリングに変わり、合成を助けます（戦闘中は不可）。,在牌型中可当作任意牌，并为最有利的花色羁绊+1。战斗中以70%%威力模仿最贵友军的技能。点棋盘或备战席上的小丑，选择［合成替身］，就会变成同星级、费用%d及以下的花色灵来补齐合成（战斗中不可用）。,在牌型中可當作任意牌，並為最有利的花色羈絆+1。戰鬥中以70%%威力模仿最貴友軍的技能。點棋盤或備戰席上的小丑，選擇［合成替身］，就會變成同星級、費用%d以下的花色靈來補齊合成（戰鬥中不可用）。
 GUIDE_ROLE_T,Battle roles,전투 유형,戦闘タイプ,战斗类型,戰鬥類型
 GUIDE_ROLE_D,"The chip in the portrait's bottom-left shows a Suitling's role: 🛡 tank, ⚔ fighter, 🗡 assassin, 🏹 ranged, 🔮 caster. Tanks and fighters hold the front row; ranged and casters do best from the back.","초상화 왼쪽 아래 칩은 슈틀링의 역할이에요: 🛡 탱커, ⚔ 전사, 🗡 암살자, 🏹 원거리, 🔮 마법사. 탱커와 전사는 앞줄에서 버티고, 원거리와 마법사는 뒷줄에 두면 좋아요.",ポートレート左下のチップはスートリングの役割です：🛡 タンク、⚔ ファイター、🗡 アサシン、🏹 遠距離、🔮 魔法使い。タンクとファイターは前列で耐え、遠距離と魔法使いは後列が向いています。,头像左下角的标签表示花色灵的定位：🛡 坦克、⚔ 战士、🗡 刺客、🏹 远程、🔮 法师。坦克和战士适合顶在前排，远程和法师放在后排更好。,頭像左下角的標籤表示花色靈的定位：🛡 坦克、⚔ 戰士、🗡 刺客、🏹 遠程、🔮 法師。坦克和戰士適合頂在前排，遠程和法師放在後排更好。
 GUIDE_GOLD_T,Chips,칩,チップ,筹码,籌碼
@@ -644,8 +644,8 @@ GIFT_rerolls,Free rerolls,공짜 새로고침,無料リロール,免费刷新,�
 GIFT_rerolls_DESC,%d free shop rerolls.,상점 새로고침 %d번 공짜.,ショップのリロール%d回無料。,商店免费刷新%d次。,商店免費刷新%d次。
 GIFT_cap,Bigger table,더 넓은 테이블,広いテーブル,更大的牌桌,更大的牌桌
 GIFT_cap_DESC,Max level becomes %d.,최대 레벨이 %d로 올라요.,最大レベルが%dに。,最高等级提升到%d。,最高等級提升到%d。
-GIFT_gold,Gold pouch,골드 주머니,ゴールド袋,金币袋,金幣袋
-GIFT_gold_DESC,Get 15 gold.,골드 15개.,ゴールド15。,获得15金币。,獲得15金幣。
+GIFT_gold,Chip pouch,칩 주머니,チップ袋,筹码袋,籌碼袋
+GIFT_gold_DESC,Get 15 chips.,칩 15개.,チップ15枚。,获得15个筹码。,獲得15個籌碼。
 GIFT_life,Extra life,목숨 하나 더,ライフ+1,额外生命,額外生命
 GIFT_life_DESC,Get back one lost life.,잃은 목숨 하나를 되찾아요.,失ったライフをひとつ取り戻す。,找回一条失去的生命。,找回一條失去的生命。
 LBL_DRIFTERS,Drifting Band,떠돌이 패거리,さすらいの一団,流浪团伙,流浪團夥

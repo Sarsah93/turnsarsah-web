@@ -3,8 +3,8 @@
 class_name Codex
 extends Control
 
-const TABS := [["unit", "📖", "CODEX_TAB_UNITS"], ["tale", "📜", "CODEX_TAB_TALES"], ["trait", "🃏", "CODEX_TAB_TRAITS"], ["item", "🎒", "CODEX_TAB_ITEMS"],
-	["boss", "👑", "CODEX_TAB_BOSSES"], ["stats", "📊", "CODEX_TAB_STATS"]]
+const TABS := [["unit", "CODEX_TAB_UNITS"], ["tale", "CODEX_TAB_TALES"], ["trait", "CODEX_TAB_TRAITS"], ["item", "CODEX_TAB_ITEMS"],
+	["boss", "CODEX_TAB_BOSSES"], ["stats", "CODEX_TAB_STATS"]]
 const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "lava": "🔥", "joker": "🃏", "legend": "✦"}
 const LOCKED := Color(0.23, 0.18, 0.32)
 
@@ -75,13 +75,13 @@ func _build() -> void:
 	pan.add_child(v)
 	var top := HBoxContainer.new()
 	top.add_theme_constant_override("separation", 6)
-	top.add_child(Style.label("📖 " + tr("BTN_CODEX"), 24 if c else 30, Style.INK))
+	top.add_child(Style.label(tr("BTN_CODEX"), 24 if c else 30, Style.INK))
 	var sp := Control.new()
 	sp.custom_minimum_size.x = 8
 	top.add_child(sp)
 	for t in TABS:
 		var on: bool = t[0] == _tab
-		var b := Style.button(t[1] + " " + tr(t[2]), Style.GOLD if on else Color("#f1eaf6"), 15 if c else 19, _set_tab.bind(t[0]))
+		var b := Style.button(tr(t[1]), Style.GOLD if on else Color("#f1eaf6"), 15 if c else 19, _set_tab.bind(t[0]))
 		b.custom_minimum_size.y = 34 if c else 44
 		top.add_child(b)
 	var fill := Control.new()
@@ -255,7 +255,7 @@ func _unit_detail(v: VBoxContainer, id: String) -> void:
 	# 스킬
 	var ab := _card(Color("#f3ecff"), Color("#c4a8ff"))
 	var av := VBoxContainer.new()
-	av.add_child(Style.label("✨ " + tr("UNIT_" + id + "_SKILL"), 16 if c else 19, Color("#7a4fd0")))
+	av.add_child(Style.label(tr("UNIT_" + id + "_SKILL"), 16 if c else 19, Color("#7a4fd0")))
 	av.add_child(_wrap(tr("UNIT_" + id + "_SKILL_DESC"), 13 if c else 15, Style.INK, w))
 	ab.add_child(av)
 	v.add_child(ab)
@@ -308,7 +308,7 @@ func _tales(body: HBoxContainer) -> void:
 		b.focus_mode = Control.FOCUS_NONE
 		b.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		if land == "world":
-			b.text = "📘 %s\n%s" % [tr("TALE_world_NAME"), tr("TALE_SEC_W_WORDS")]
+			b.text = "%s\n%s" % [tr("TALE_world_NAME"), tr("TALE_SEC_W_WORDS")]
 		elif land == "deck":
 			var slots := _deck_slots()
 			var shown := slots.filter(func(x): return not x.hidden)
@@ -485,7 +485,7 @@ func _gloss_pop(idx: int) -> void:
 	p.add_theme_stylebox_override("panel", sb)
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4)
-	v.add_child(Style.label("📖 " + str(_gloss[idx][0]), 17 if c else 21, GLOSS_COL.darkened(0.25)))
+	v.add_child(Style.label(str(_gloss[idx][0]), 17 if c else 21, GLOSS_COL.darkened(0.25)))
 	var w := 300.0 if c else 380.0
 	var d := _wrap(str(_gloss[idx][1]), 15 if c else 18, Style.INK, w)
 	d.add_theme_constant_override("line_spacing", 3)
@@ -900,7 +900,7 @@ func _scroll_to(sc: ScrollContainer, card: Control) -> void:
 func _tale_world(right: VBoxContainer, c: bool) -> void:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 8)
-	head.add_child(Style.chip("📘 " + tr("TALE_world_NAME"), WORLD_COL, 20 if c else 24))
+	head.add_child(Style.chip(tr("TALE_world_NAME"), WORLD_COL, 20 if c else 24))
 	right.add_child(head)
 	right.add_child(_wrap(tr("TALE_HINT"), 14 if c else 16, Style.INK_SOFT))
 	var dark := WORLD_COL.darkened(0.35)
@@ -928,7 +928,7 @@ func _tale_world(right: VBoxContainer, c: bool) -> void:
 	var wc := _tcard(Color.WHITE, WORLD_COL.lerp(Color.WHITE, 0.4), 3)
 	var wv := VBoxContainer.new()
 	wv.add_theme_constant_override("separation", 8 if c else 10)
-	wv.add_child(Style.label("📖 " + tr("TALE_SEC_W_WORDS"), 19 if c else 23, dark))
+	wv.add_child(Style.label(tr("TALE_SEC_W_WORDS"), 19 if c else 23, dark))
 	var gcols := _columns(wv, _tale_cols())
 	var lines: PackedStringArray = tr("TALE_world_WORDS").split("\n")
 	for j in lines.size():
@@ -1000,7 +1000,7 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 		v.add_child(_para(para, 15 if c else 17))
 	var more := VBoxContainer.new()
 	more.add_theme_constant_override("separation", 4 if c else 6)
-	more.add_child(Style.label("🌱 " + tr("TALE_SEC_ECO"), 15 if c else 17, Color("#3f9a6a")))
+	more.add_child(Style.label(tr("TALE_SEC_ECO"), 15 if c else 17, Color("#3f9a6a")))
 	for para in tr("TALE_%s_ECO" % d.id).split("\n"):
 		more.add_child(_para(para, 15 if c else 17))
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
@@ -1139,7 +1139,7 @@ func _bosses(body: HBoxContainer) -> void:
 		tv.add_child(_wrap(tr("LORE_LAND_" + b.sector), 13 if c else 15, Style.INK))
 		if seen:
 			tv.add_child(_wrap("“" + tr("LORE_" + b.unit) + "”", 13 if c else 15, Color("#8a5a00")))
-			tv.add_child(_wrap("⚠ " + (tr("BOSS_RULE_BAN_SUIT_ANY") if b.rule == "BAN_SUIT" else tr("BOSS_RULE_" + b.rule)), 13 if c else 15, Color("#c0405a")))
+			tv.add_child(_wrap((tr("BOSS_RULE_BAN_SUIT_ANY") if b.rule == "BAN_SUIT" else tr("BOSS_RULE_" + b.rule)), 13 if c else 15, Color("#c0405a")))
 		p.add_child(h)
 		h.add_child(tv)
 		v.add_child(p)
@@ -1148,7 +1148,7 @@ func _bosses(body: HBoxContainer) -> void:
 func _stats(body: HBoxContainer) -> void:
 	var c := _c()
 	var left := _scroll(body)
-	left.add_child(_wrap("📊 " + tr("CODEX_STATS"), 18 if c else 22))
+	left.add_child(_wrap(tr("CODEX_STATS"), 18 if c else 22))
 	var games: int = Records.stat("games")
 	var grid := GridContainer.new()
 	grid.columns = 3
@@ -1178,7 +1178,7 @@ func _stats(body: HBoxContainer) -> void:
 		grid.add_child(p)
 	left.add_child(grid)
 	# 많이 쓴 유닛
-	left.add_child(_wrap("💖 " + tr("STAT_FAVORITES"), 16 if c else 19))
+	left.add_child(_wrap(tr("STAT_FAVORITES"), 16 if c else 19))
 	var use: Dictionary = Records.stat("unit_use", {})
 	var ids: Array = use.keys()
 	ids.sort_custom(func(a, b): return use[a] > use[b])
@@ -1198,7 +1198,7 @@ func _stats(body: HBoxContainer) -> void:
 	# 업적
 	var right := _scroll(body)
 	var rh := HBoxContainer.new()
-	rh.add_child(_wrap("🏅 " + tr("CODEX_ACHIEVEMENTS"), 18 if c else 22))
+	rh.add_child(_wrap(tr("CODEX_ACHIEVEMENTS"), 18 if c else 22))
 	rh.add_child(_count_chip(Records.achieved.size(), Records.ACHIEVEMENTS.size()))
 	right.add_child(rh)
 	for a in Records.ACHIEVEMENTS:
