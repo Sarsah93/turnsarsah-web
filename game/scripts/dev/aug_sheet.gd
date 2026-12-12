@@ -16,10 +16,19 @@ func _ready() -> void:
 	grid.add_theme_constant_override("h_separation", 14)
 	grid.add_theme_constant_override("v_separation", 14)
 	add_child(grid)
+	var only := "" # --only=id,id,... : 고른 그림만 (리터치 비교용), --px=크기
+	var big := 180.0
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--only="):
+			only = arg.trim_prefix("--only=")
+		if arg.begins_with("--px="):
+			big = float(arg.trim_prefix("--px="))
 	for a in Defs.AUGMENTS:
+		if only != "" and not a.id in only.split(","):
+			continue
 		var v := VBoxContainer.new()
 		v.add_theme_constant_override("separation", 4)
-		v.add_child(AugIcon.make(a.id, 180))
+		v.add_child(AugIcon.make(a.id, big))
 		var h := HBoxContainer.new()
 		h.add_child(AugIcon.make(a.id, 72))
 		h.add_child(AugIcon.make(a.id, 40))

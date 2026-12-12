@@ -492,7 +492,7 @@ const BOARD_ROWS := 4
 const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150] # 마지막 칸(8스테이지~)은 판을 끝내는 큰 피해: 시작 체력 × 1.5 로 바꿔 쓴다
 
 # ───────────────────────── 그랜드 테이블 모드 ─────────────────────────
-# classic 기본 / long 롱 테이블(체력 200) / crown 트리플 크라운(왕관 3개 먼저) / endless 엔드리스 딜(혼자, 끝없는 스테이지)
+# classic 기본 / long 롱 테이블(체력 200) / crown 더블 크라운(왕관 3개 먼저) / endless 엔드리스 딜(혼자, 끝없는 스테이지)
 const VARIANTS := {
 	"classic": {"hp": 100, "icon": "card"},
 	"long": {"hp": 200, "icon": "candle"},

@@ -44,7 +44,7 @@ static func base_state(stage: int, round: int) -> void:
 	me.gold = 38
 	me.xp = 12
 	me.streak = 3
-	me.augments = ["dyschromatopsia"]
+	me.augments = ["thick_hide", "dyschromatopsia", "royal_seal"]
 	me.items = ["dagger@2", "tear", "coin"]
 	me.board = [
 		P(U("saurus", 2, ["belt@3", "vest"]), 3, 0),
@@ -280,9 +280,6 @@ static func apply(id: String, main: Node) -> void:
 			Game.phase = "augment"
 			Game.augment_choices = ["chip_invest", "gear", "phase_shift"] # 실버·골드·프리즘 한 장씩 (등급 겉모습 비교)
 			Game.aug_rerolls = 1
-			for a in OS.get_cmdline_user_args():
-				if a.begins_with("--auglook="):
-					AugTier.LOOK = a.trim_prefix("--auglook=")
 			Game.changed.emit()
 		"8":
 			base_state(2, 7)
@@ -637,6 +634,7 @@ static func apply(id: String, main: Node) -> void:
 				if not q.human:
 					q.ai = {"diff": "hard", "style": styles[q.idx], "side": 0}
 					Game._add_unit(q, "goblin")
+			Game.players[2].augments = ["quick_hands", "magnifier", "opening_guard"]
 			Game.changed.emit()
 			main.hud.hide_banner()
 			if id == "d1":
@@ -653,7 +651,7 @@ static func apply(id: String, main: Node) -> void:
 				q.hp = 200 - q.idx * 17
 			Game.changed.emit()
 			main.hud.hide_banner()
-		"84", "85": # 트리플 크라운: 84 세트 끝 화면(내가 이번 세트 1등) / 85 판 중 순위표의 왕관
+		"84", "85": # 더블 크라운: 84 세트 끝 화면(내가 이번 세트 1등) / 85 판 중 순위표의 왕관
 			Game.variant = "crown"
 			base_state(3, 2)
 			Game.set_no = 2

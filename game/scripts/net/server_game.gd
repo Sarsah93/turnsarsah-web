@@ -8,7 +8,7 @@ const AUGMENT_TIME := 25.0
 const DRAFT_TIME := 15.0
 const COMBAT_SLACK := 4.5         # 결과 문구(2.6초)를 보고 넘어갈 여유
 const COMBAT_CAP := 60.0
-const SET_GAP := 9.0              # 트리플 크라운: 세트 결과를 보여 주고 다음 세트까지
+const SET_GAP := 9.0              # 더블 크라운: 세트 결과를 보여 주고 다음 세트까지
 
 var fights: Array = []            # 이번 전투들 [{a, b, ghost, seed, sa, sb, c(Combat), winner, pve}]
 var ready_set := {}               # 준비 끝(전투!) 누른 사람
@@ -386,7 +386,7 @@ func _end_combats() -> void:
 var _sim_living: Array = []
 var _sim_guard := 0
 
-## 판(세트) 끝: 남은 순서대로 등수, 트리플 크라운이면 왕관
+## 판(세트) 끝: 남은 순서대로 등수, 더블 크라운이면 왕관
 func _finish_set(living: Array) -> void:
 	living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
 	for k in living.size():
@@ -448,7 +448,7 @@ func tick(dt: float) -> void:
 				if timer <= 0.0:
 					_draft_finish_picks()
 
-## 트리플 크라운 다음 세트: 자리·이름·스킨·사람 여부·왕관은 그대로
+## 더블 크라운 다음 세트: 자리·이름·스킨·사람 여부·왕관은 그대로
 func _keep_between_sets(p: Dictionary) -> Dictionary:
 	return {"crowns": crowns(p), "human": p.human, "name": p.get("name", ""), "skins": p.get("skins", {}), "ready": false}
 

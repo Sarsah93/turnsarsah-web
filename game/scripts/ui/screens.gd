@@ -229,7 +229,7 @@ func _map() -> void:
 	var vs := _area()
 	row.position = Vector2((vs.x - row.size.x) / 2, vs.y - row.size.y - (16 if c else 34))
 
-## 그랜드 테이블 모드 고르기: 기본 / 롱 테이블 / 트리플 크라운 / 엔드리스 딜
+## 그랜드 테이블 모드 고르기: 기본 / 롱 테이블 / 더블 크라운 / 엔드리스 딜
 func _variant_pick() -> void:
 	Audio.sfx("ui_open")
 	var c := _compact()
@@ -328,7 +328,7 @@ func _difficulty_row(c: bool, relayout: Callable) -> VBoxContainer:
 	fill.call(fill)
 	return box
 
-## 트리플 크라운: 세트가 끝남(또는 이번 세트에서 탈락해 기다리는 중) → 왕관 현황 + 다음 세트
+## 더블 크라운: 세트가 끝남(또는 이번 세트에서 탈락해 기다리는 중) → 왕관 현황 + 다음 세트
 func _crown() -> void:
 	var vs := _area()
 	var c := _compact()

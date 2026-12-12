@@ -1,4 +1,4 @@
-# 개발용: 순간 부하 측정 (포커 판정 · 깊은 엔드리스 전투 사건 수 · 트리플 크라운 남은 봇 처리)
+# 개발용: 순간 부하 측정 (포커 판정 · 깊은 엔드리스 전투 사건 수 · 더블 크라운 남은 봇 처리)
 #   godot --headless --path game res://scenes/perf_probe.tscn
 extends Node
 
@@ -34,7 +34,7 @@ func _ready() -> void:
 		var t2 := Time.get_ticks_usec()
 		var q := Combat.create(a, b, 4242 + st).quiet().run_to_end()
 		print("         quiet: events=%d winner same=%s  sim %.0f ms" % [q.events.size(), q.winner == c.winner, (Time.get_ticks_usec() - t2) / 1000.0])
-	# 3) 트리플 크라운: 사람이 떨어진 뒤 남은 봇들 끝까지
+	# 3) 더블 크라운: 사람이 떨어진 뒤 남은 봇들 끝까지
 	for k in 3:
 		Game.mode = "arena"
 		Game.new_game(900 + k, "crown")

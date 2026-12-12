@@ -1,32 +1,29 @@
-## 은총 등급(실버·골드·프리즘)의 겉모습. 고르기 카드 바탕과 등급 칩을 그린다.
-## 시안 세 가지(LOOKS)를 바꿔 볼 수 있게 남겨 둔다: 정해지면 LOOK만 바꾸면 된다.
-##   metal  : 흰 카드 + 등급 금속 테두리(실버 은빛, 골드 금빛, 프리즘 무지개가 천천히 돈다)
-##   gem    : 카드 전체를 등급 빛깔로 물들이고 테두리는 얇게
-##   ribbon : 흰 카드 + 위쪽에 등급 색 띠(등급 칩이 띠 위에 얹힌다)
+## 은총 등급(실버·골드·프리즘)의 겉모습: 흰 바탕 + 등급 금속 테두리
+## (실버 은빛, 골드 금빛, 프리즘은 무지개가 천천히 돈다). 고르기 카드·은총 줄 작은 틀·등급 칩.
 class_name AugTier
 extends Control
-
-const LOOKS := ["metal", "gem", "ribbon"]
-static var LOOK := "metal"
 
 const NAME_COL := [Color.WHITE, Color("#7d8ca3"), Color("#d4961a"), Color("#a46bff")] # 칩·글자용 진한 색
 const RIM := [ # 테두리 위→아래 (프리즘은 무지개라 따로)
 	[], [Color("#dde5f0"), Color("#8796ae")], [Color("#ffe58a"), Color("#d99a1c")], [],
 ]
 const FILL := [Color.WHITE, Color("#f3f6fb"), Color("#fff8e2"), Color("#fbf6ff")]
-const GEM := [ # gem 바탕 위→아래
-	[], [Color("#f1f5fb"), Color("#d8e0ec")], [Color("#fff5cf"), Color("#ffd977")], [],
-]
 const PRISM := [Color("#ff8fb8"), Color("#ffc46b"), Color("#fff08a"), Color("#8fe3a0"), Color("#7fd3ff"), Color("#b69bff")]
 
 var tier := 1
 var hot := false
 var radius := 24.0
+var rim := 7.0       # 테두리 두께
+var sparkle := true  # 프리즘 귀퉁이 반짝이 (작은 틀에서는 끈다)
 var _t := 0.0
 
-static func make(t: int) -> AugTier:
+## 카드 바탕 (부모를 꽉 채움). 작은 틀은 radius·rim 을 줄여 쓴다
+static func make(t: int, p_radius := 24.0, p_rim := 7.0) -> AugTier:
 	var c := AugTier.new()
 	c.tier = clampi(t, 1, 3)
+	c.radius = p_radius
+	c.rim = p_rim
+	c.sparkle = p_radius >= 16.0
 	c.set_anchors_preset(Control.PRESET_FULL_RECT)
 	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	c.show_behind_parent = true
@@ -55,64 +52,12 @@ func set_hot(v: bool) -> void:
 
 func _draw() -> void:
 	var r := Rect2(Vector2.ZERO, size)
-	# 그림자
-	_rrect_fill(Rect2(r.position + Vector2(0, 6), r.size), radius, Color(0.16, 0.1, 0.24, 0.18))
-	match LOOK:
-		"gem": _draw_gem(r)
-		"ribbon": _draw_ribbon(r)
-		_: _draw_metal(r)
-
-func _draw_metal(r: Rect2) -> void:
+	_rrect_fill(Rect2(r.position + Vector2(0, rim * 0.85), r.size), radius, Color(0.16, 0.1, 0.24, 0.18)) # 그림자
 	_rim(r, radius)
-	var inner := r.grow(-7)
+	var inner := r.grow(-rim)
 	var f: Color = FILL[tier]
-	_rrect_fill(inner, radius - 5, f.lerp(Color("#fffbe8"), 0.7) if hot else f)
-	if tier == 3:
-		_sparkles(inner)
-
-func _draw_gem(r: Rect2) -> void:
-	_rim(r, radius)
-	var inner := r.grow(-4)
-	var pts := _rrect_pts(inner, radius - 3)
-	var cols := PackedColorArray()
-	for p in pts:
-		var v := (p.y - inner.position.y) / inner.size.y
-		var u := (p.x - inner.position.x) / inner.size.x
-		var c: Color
-		if tier == 3:
-			c = prism_at(u * 0.5 + v * 0.35 + _t).lerp(Color.WHITE, 0.62)
-		else:
-			c = GEM[tier][0].lerp(GEM[tier][1], v)
-		cols.append(c.lightened(0.35) if hot else c)
-	draw_polygon(pts, cols)
-	if tier == 3:
-		_sparkles(inner)
-
-func _draw_ribbon(r: Rect2) -> void:
-	_rrect_fill(r, radius, NAME_COL[tier].darkened(0.2))
-	var inner := r.grow(-5)
-	_rrect_fill(inner, radius - 4, Color("#fffbe8") if hot else Color.WHITE)
-	# 위쪽 띠: 카드의 둥근 위 모서리를 따라가다 아래는 곧게 자른다
-	var cut := inner.position.y + 58.0
-	var head := PackedVector2Array() # 오른쪽 위 둥근 모서리 (목록 앞쪽)
-	var tail := PackedVector2Array() # 왼쪽 위 둥근 모서리 (목록 뒤쪽)
-	var gap := false
-	for p in _rrect_pts(inner, radius - 4):
-		if p.y > cut:
-			gap = true
-		elif gap:
-			tail.append(p)
-		else:
-			head.append(p)
-	var band := tail + head
-	band.append(Vector2(inner.end.x, cut))
-	band.append(Vector2(inner.position.x, cut))
-	var cols := PackedColorArray()
-	for p in band:
-		var u := (p.x - inner.position.x) / inner.size.x
-		cols.append(prism_at(u * 0.8 + _t) if tier == 3 else RIM[tier][0].lerp(RIM[tier][1], 0.55 + 0.25 * u))
-	draw_polygon(band, cols)
-	if tier == 3:
+	_rrect_fill(inner, maxf(2.0, radius - rim * 0.7), f.lerp(Color("#fffbe8"), 0.7) if hot else f)
+	if tier == 3 and sparkle:
 		_sparkles(inner)
 
 # ───────────────────────── 그리기 도구 ─────────────────────────

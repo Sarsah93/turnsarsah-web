@@ -22,6 +22,7 @@ LBL_TRAITS,Synergies,시너지,シナジー,羁绊,羈絆
 LBL_HAND,Hand bonus,족보 보너스,役ボーナス,牌型加成,牌型加成
 LBL_HAND_ENEMY,Enemy hand,상대 족보,相手の役,对手牌型,對手牌型
 LBL_LOOT,Loot,전리품,戦利品,战利品,戰利品
+LBL_BOONS,Boons,은총,恩寵,恩宠,恩寵
 LBL_PLANNING,Plan,준비,準備,准备,準備
 LBL_COMBAT,Combat,전투,戦闘,战斗,戰鬥
 LBL_SCORING,%d units in hand: %s,참여 %d유닛: %s,参加%d体: %s,参与%d单位：%s,參與%d單位：%s
@@ -643,7 +644,7 @@ VAR_classic,Classic,클래식,クラシック,经典,經典
 VAR_classic_DESC,"8 players, 100 HP. Last one standing wins.","8명, 체력 100. 끝까지 살아남으면 승리.",8人・HP100。最後まで生き残れば勝利。,8人，生命100。坚持到最后即获胜。,8人，生命100。堅持到最後即獲勝。
 VAR_long,Long Table,롱 테이블,ロングテーブル,长桌,長桌
 VAR_long_DESC,200 HP. A long game with room to build.,체력 200. 천천히 덱을 키우는 긴 판.,HP200。じっくりデッキを育てる長い勝負。,生命200。慢慢养成阵容的长局。,生命200。慢慢養成陣容的長局。
-VAR_crown,Triple Crown,트리플 크라운,トリプルクラウン,三冠王,三冠王
+VAR_crown,Double Crown,더블 크라운,ダブルクラウン,双冠王,雙冠王
 VAR_crown_DESC,Win a set for a crown. First to 2 crowns wins.,한 판을 이기면 왕관 하나. 먼저 2개를 모으면 승리.,1セット勝つと王冠1つ。先に2つ集めたら勝利。,赢下一局得一顶王冠，先集齐2顶即获胜。,贏下一局得一頂王冠，先集齊2頂即獲勝。
 VAR_endless,Endless Deal,엔드리스 딜,エンドレスディール,无尽发牌,無盡發牌
 VAR_endless_DESC,"Solo. Endless stages, 3 lives. How far can you go?","혼자서. 끝없는 스테이지, 목숨 3개. 어디까지 갈까?",ソロ。終わりのないステージ、ライフ3つ。どこまで行ける？,单人。无尽关卡，3条命。你能走多远？,單人。無盡關卡，3條命。你能走多遠？
@@ -736,7 +737,7 @@ ACH_champ_nightmare_DESC,Finish 1st against Nightmare bots.,악몽 봇을 상대
 ACH_top4_nightmare,Sleepless Dealer,잠 못 드는 딜러,眠れないディーラー,失眠荷官,失眠荷官
 ACH_top4_nightmare_DESC,Finish in the top 4 against Nightmare bots.,악몽 봇을 상대로 4등 안에 들기,悪夢ボット相手に4位以内に入る,在噩梦难度下进入前4名,在噩夢難度下進入前4名
 ACH_crown_hard,Crown Under Pressure,가시밭길 왕관,いばらの王冠,荆棘王冠,荊棘王冠
-ACH_crown_hard_DESC,Win Triple Crown against Hard bots or tougher.,어려움 이상으로 트리플 크라운 우승하기,むずかしい以上でトリプルクラウンに優勝する,在困难或更高难度下赢得三冠王,在困難或更高難度下贏得三冠王
+ACH_crown_hard_DESC,Win Double Crown against Hard bots or tougher.,어려움 이상으로 더블 크라운 우승하기,むずかしい以上でダブルクラウンに優勝する,在困难或更高难度下赢得双冠王,在困難或更高難度下贏得雙冠王
 ACH_endless_nightmare,Deep Night Deal,한밤의 딜,真夜中のディール,深夜发牌,深夜發牌
 ACH_endless_nightmare_DESC,Reach stage 10 of Endless Deal on Nightmare.,악몽 난이도 엔드리스 딜에서 10스테이지 도달하기,悪夢のエンドレスディールでステージ10に到達する,在噩梦难度的无尽发牌中到达第10阶段,在噩夢難度的無盡發牌中到達第10階段
 LBL_NEXT_OPP,Next,다음,次,下个,下個

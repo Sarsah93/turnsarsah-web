@@ -12,8 +12,8 @@ signal item_upgraded(player_idx: int, id: String) # 같은 아이템 두 개가 
 signal talk_requested(scenes: Array, done: Callable) # 스토리 대화 장면 보여 주기
 
 var variant := "classic"              # 그랜드 테이블 모드 (Defs.VARIANTS)
-var set_no := 1                      # 트리플 크라운: 지금 몇 번째 판(세트)인지
-var set_winner := -1                 # 트리플 크라운: 방금 끝난 세트의 1등 자리
+var set_no := 1                      # 더블 크라운: 지금 몇 번째 판(세트)인지
+var set_winner := -1                 # 더블 크라운: 방금 끝난 세트의 1등 자리
 var mode := "arena"                  # arena | story | online (서버에 붙은 클라이언트) | server (서버의 방)
 var me_idx := 0                      # 내 자리 (온라인에서는 서버가 정해 줌)
 var my_team := 0                     # 지금 전투에서 내 팀 (온라인에서 1팀이면 판을 돌려서 보여 줌)
@@ -899,7 +899,7 @@ func _deal_table() -> void:
 	hand_shown = ""
 	history = []
 
-# ───────────────────────── 트리플 크라운 ─────────────────────────
+# ───────────────────────── 더블 크라운 ─────────────────────────
 static func crowns(p: Dictionary) -> int:
 	return int(p.get("crowns", 0))
 
@@ -1496,7 +1496,7 @@ func end_combat() -> void:
 	var living := _eliminate()
 	var over: bool = not p.alive or living.size() <= 1
 	if over and variant == "crown" and living.size() > 1:
-		living = _sim_bots_to_end() # 트리플 크라운: 내가 떨어져도 이번 판의 1등은 가려야 한다
+		living = _sim_bots_to_end() # 더블 크라운: 내가 떨어져도 이번 판의 1등은 가려야 한다
 	if over:
 		living.sort_custom(func(a, b): return a.hp > b.hp or (a.hp == b.hp and a.idx < b.idx))
 		for k in living.size():
@@ -1582,7 +1582,7 @@ func _eliminate() -> Array:
 			if u != null: _return_unit(u)
 	return players.filter(func(q): return q.alive)
 
-## 내가 탈락한 뒤 남은 봇들의 판을 화면 없이 끝까지 돌린다 (트리플 크라운에서 이번 판 1등을 가리려고)
+## 내가 탈락한 뒤 남은 봇들의 판을 화면 없이 끝까지 돌린다 (더블 크라운에서 이번 판 1등을 가리려고)
 func _sim_bots_to_end() -> Array:
 	var living: Array = players.filter(func(q): return q.alive)
 	var guard := 0
@@ -2193,7 +2193,7 @@ func net_state(s: Dictionary) -> void:
 	timer = float(s.timer)
 	var now_round := "%d-%d" % [stage, round]
 	phase = s.phase
-	# 트리플 크라운: 세트가 끝났거나 이번 세트에서 내가 떨어졌으면 왕관 화면에서 다음 세트를 기다린다
+	# 더블 크라운: 세트가 끝났거나 이번 세트에서 내가 떨어졌으면 왕관 화면에서 다음 세트를 기다린다
 	var crown_wait: bool = variant == "crown" and (phase == "set_over" or (not me().alive and phase != "over"))
 	if screen != "game" and phase != "over" and phase != "set_over" and me().alive:
 		set_screen("game")

@@ -44,6 +44,7 @@ var tooltip: PanelContainer
 var _banner_t := 0.0
 var _banner_life := 0.0
 var _pending_item := -1
+var _shown_aug := ""   # 은총 줄에서 눌러 설명을 펼친 은총
 var _upgraded := {} # 아이템 id → 합쳐진 시각(ms)
 var _tip_pinned := false
 var _tr_clip: Control          # 세력 시너지 창(잘라 보이기)
@@ -1589,9 +1590,12 @@ func _build_inventory() -> void:
 	var px0 := 40.0 if compact else 50.0
 	var pw := (2.0 if compact else 3.0) * (px0 + 8.0) + (1.0 if compact else 2.0) * 4.0 # 한 줄에 2(폰)·3칸
 	inventory.custom_minimum_size.x = pw
+	var augs: Array = me.get("augments", [])
+	if not augs.is_empty():
+		_build_aug_row(augs, pw)
 	if me.items.is_empty():
 		_pending_item = -1
-		inventory.reset_size()
+		_place_inventory()
 		return
 	var head := Style.chip(tr("LBL_LOOT"), Style.INK, 14 if compact else 16)
 	head.size_flags_horizontal = Control.SIZE_SHRINK_END
@@ -1634,6 +1638,54 @@ func _build_inventory() -> void:
 		inventory.add_child(tip)
 	_place_inventory()
 	_place_inventory.call_deferred() # 줄바꿈 글 높이가 정해진 뒤 한 번 더
+
+## 은총 줄: 고른 은총을 등급 틀(실버·골드·프리즘)에 담아 작게. 누르면 이름·효과를 펼친다
+func _build_aug_row(augs: Array, pw: float) -> void:
+	var head := Style.chip(tr("LBL_BOONS"), Style.INK, 14 if compact else 16)
+	head.size_flags_horizontal = Control.SIZE_SHRINK_END
+	inventory.add_child(head)
+	var flow := HFlowContainer.new()
+	flow.alignment = FlowContainer.ALIGNMENT_END
+	flow.add_theme_constant_override("h_separation", 4)
+	flow.add_theme_constant_override("v_separation", 4)
+	flow.custom_minimum_size.x = pw
+	inventory.add_child(flow)
+	var px := 34.0 if compact else 42.0
+	for id in augs:
+		var aid: String = id
+		var b := Button.new()
+		b.focus_mode = Control.FOCUS_NONE
+		b.custom_minimum_size = Vector2(px, px)
+		for k in ["normal", "hover", "pressed"]:
+			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+		var frame := AugTier.make(int(Defs.augment_def(aid).get("tier", 1)), 10.0, 3.0)
+		frame.hot = aid == _shown_aug
+		b.add_child(frame)
+		var ic := AugIcon.make(aid, px - 8)
+		ic.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		for side in [SIDE_LEFT, SIDE_TOP]: ic.set_offset(side, 4)
+		for side in [SIDE_RIGHT, SIDE_BOTTOM]: ic.set_offset(side, -4)
+		b.add_child(ic)
+		b.pressed.connect(func():
+			Audio.sfx("ui_click")
+			_shown_aug = "" if _shown_aug == aid else aid
+			_build_inventory())
+		flow.add_child(b)
+	if _shown_aug in augs:
+		var t := int(Defs.augment_def(_shown_aug).tier)
+		var tip := Style.chip("%s · %s\n%s" % [tr("AUG_" + _shown_aug), tr("LBL_TIER_%d" % t), tr("AUG_%s_DESC" % _shown_aug)], AugTier.NAME_COL[t].darkened(0.15), 13 if compact else 15)
+		var tl := tip.get_child(0) as Label
+		tl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		tl.custom_minimum_size.x = maxf(pw, 200.0) - 20
+		tip.size_flags_horizontal = Control.SIZE_SHRINK_END
+		tip.mouse_filter = Control.MOUSE_FILTER_STOP
+		tip.gui_input.connect(func(e: InputEvent):
+			if e is InputEventMouseButton and e.pressed:
+				_shown_aug = ""
+				_build_inventory.call_deferred())
+		inventory.add_child(tip)
+	elif _shown_aug != "":
+		_shown_aug = ""
 
 ## 점수판 바로 아래 오른쪽 정렬 (점수판 높이가 바뀌면 다시)
 ## 일시정지 버튼(위 진행 막대 끝)과 점수판이 만나는 오른쪽 위 구석: 점수판 왼쪽, 진행 막대 아래에 오른쪽 맞춤

@@ -73,12 +73,26 @@ func _build(c: bool) -> void:
 		if Game.me().get("lobby", "") == "mixed" and d != "":
 			tags.add_child(Style.chip(tr("DIFF_" + d), Style.hex(Screens.DIFF_COLORS.get(d, "#5ac8e0")), 13 if c else 15))
 		v.add_child(tags)
-	# 족보
+	# 족보 + 고른 은총 (등급 틀에 담은 작은 그림, 대면 이름)
+	var hr := HBoxContainer.new()
+	hr.add_theme_constant_override("separation", 6)
 	if not _p.board.is_empty():
 		var hand := Synergy.boost_hand(Synergy.compute_hand(_p.board, {"merge_suits": "dyschromatopsia" in _p.get("augments", [])}), _p.get("augments", []))
 		var hc := Style.chip(tr("HAND_" + hand.type), Style.hex(Defs.HAND_BONUS[hand.type].color), 13 if c else 15, Style.INK)
-		hc.size_flags_horizontal = Control.SIZE_SHRINK_BEGIN
-		v.add_child(hc)
+		hc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		hr.add_child(hc)
+	for id in _p.get("augments", []):
+		var px := 30.0 if c else 38.0
+		var tile := Control.new()
+		tile.custom_minimum_size = Vector2(px, px)
+		tile.tooltip_text = "%s\n%s" % [tr("AUG_" + id), tr("AUG_%s_DESC" % id)]
+		tile.add_child(AugTier.make(int(Defs.augment_def(id).get("tier", 1)), 9.0, 3.0))
+		var ic := AugIcon.make(id, px - 8)
+		ic.position = Vector2(4, 4)
+		tile.add_child(ic)
+		hr.add_child(tile)
+	if hr.get_child_count() > 0:
+		v.add_child(hr)
 	# 보드: 7칸 × 4줄 육각 배치(홀수 줄은 반 칸 밀림)
 	var cell := 40.0 if c else 54.0
 	var board := Control.new()

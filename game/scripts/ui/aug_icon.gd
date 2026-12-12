@@ -234,6 +234,52 @@ static func _oneness(ci: CanvasItem, base: Transform2D) -> void:
 	_speed(ci, Vector2(45, 72), Vector2(51, 71), 2.4)
 
 # ───────────────────────── 공용 조각 ─────────────────────────
+## 부드러운 곡선: 조절점을 지나는 캣멀롬 곡선 (닫힌 모양이면 closed)
+static func _smooth(ctrl: Array, closed := true, seg := 8) -> PackedVector2Array:
+	var out := PackedVector2Array()
+	var n := ctrl.size()
+	var last := n if closed else n - 1
+	for i in last:
+		var p0: Vector2 = ctrl[(i - 1 + n) % n] if closed or i > 0 else ctrl[0]
+		var p1: Vector2 = ctrl[i]
+		var p2: Vector2 = ctrl[(i + 1) % n]
+		var p3: Vector2 = ctrl[(i + 2) % n] if closed or i + 2 < n else ctrl[n - 1]
+		for k in seg:
+			var t := float(k) / seg
+			var t2 := t * t
+			var t3 := t2 * t
+			out.append(0.5 * ((2.0 * p1) + (-p0 + p2) * t + (2.0 * p0 - 5.0 * p1 + 4.0 * p2 - p3) * t2 + (-p0 + 3.0 * p1 - 3.0 * p2 + p3) * t3))
+	if not closed:
+		out.append(ctrl[n - 1])
+	return out
+
+## 만화풍 명암: 그늘색 바탕 위에 밝은 몸을 왼쪽 위로 살짝 줄여 얹어, 오른쪽 아래 가장자리에 그늘이 진다
+static func _toon(ci: CanvasItem, pts: PackedVector2Array, base: Color, depth := 0.2, gloss := true) -> void:
+	var c := Vector2.ZERO
+	for p in pts:
+		c += p
+	c /= pts.size()
+	var span := 0.0
+	for p in pts:
+		span = maxf(span, (p - c).length())
+	ci.draw_colored_polygon(pts, base.darkened(depth))
+	var inner := PackedVector2Array()
+	var off := Vector2(-1.0, -1.3) * span * 0.07
+	for p in pts:
+		inner.append(c + (p - c) * 0.9 + off)
+	ci.draw_colored_polygon(inner, base)
+	if gloss: # 왼쪽 위 윤기
+		ci.draw_arc(c + off * 1.6, span * 0.62, PI * 1.08, PI * 1.38, 8, Color(1, 1, 1, 0.55), maxf(2.0, span * 0.09), true)
+	ci.draw_polyline(_closed(pts), INK, W_INK, true)
+
+## 물결 가장자리 원 (털·구름·밀랍): 반지름 r, 혹 n개, 혹 높이 bump
+static func _bumpy(c: Vector2, r: float, n: int, bump: float, phase := 0.0) -> PackedVector2Array:
+	var pts := PackedVector2Array()
+	for i in n * 10: # 구름처럼 둥근 혹, 사이는 오목하게
+		var a := TAU * i / (n * 10) + phase
+		pts.append(c + Vector2(cos(a), sin(a)) * (r + bump * pow(absf(sin(n * (a - phase) / 2.0)), 0.55)))
+	return pts
+
 static func _glyph(ci: CanvasItem, c: Vector2, ch: String, sz: int, col: Color) -> void:
 	var f := Style.font()
 	var w := f.get_string_size(ch, HORIZONTAL_ALIGNMENT_LEFT, -1, sz)
@@ -549,169 +595,258 @@ static func _unstable_sync(ci: CanvasItem, base: Transform2D) -> void:
 	ci.draw_circle(c, 2.6, INK)
 
 # ───────────────────────── 두꺼운 털가죽 ─────────────────────────
-# 북슬북슬한 털이 덮인 방패.
+# 복슬복슬한 털로 테를 두른 둥근 나무 방패, 가운데 발바닥 도장.
 static func _thick_hide(ci: CanvasItem, base: Transform2D) -> void:
-	_at(ci, base, Vector2(50, 54))
-	var sh := PackedVector2Array() # 방패: 위는 살짝 둥글고 아래는 뾰족
-	for i in 9:
-		var a := lerpf(PI * 1.15, PI * 1.85, i / 8.0)
-		sh.append(Vector2(cos(a) * 44, 18 + sin(a) * 44))
-	sh.append(Vector2(36, 10))
-	sh.append(Vector2(22, 26))
-	sh.append(Vector2(0, 38))
-	sh.append(Vector2(-22, 26))
-	sh.append(Vector2(-36, 10))
-	_shape(ci, sh, Color("#d39a63"))
-	# 북슬한 털: 가장자리를 따라 작은 털 뭉치
-	for p in [Vector2(-24, -16), Vector2(-12, -21), Vector2(0, -23), Vector2(12, -21), Vector2(24, -16)]:
-		ci.draw_circle(p, 6.8, INK)
-		ci.draw_circle(p, 5.0, Color("#f3d3a6"))
-	for k in 3: # 털결
-		ci.draw_arc(Vector2(-14 + k * 14, 0), 5, PI * 0.15, PI * 0.85, 6, Color("#a86c3a"), 2.0, true)
-	# 가운데 발바닥 도장
-	ci.draw_circle(Vector2(0, 16), 6.5, Color("#fff1dc"))
-	for p in [Vector2(-7, 6), Vector2(-2.5, 3.5), Vector2(2.5, 3.5), Vector2(7, 6)]:
-		ci.draw_circle(p, 2.4, Color("#fff1dc"))
 	_at(ci, base, Vector2.ZERO)
-	_plus(ci, Vector2(86, 24), 6, Color("#8fd3ff"))
-	_plus(ci, Vector2(14, 30), 4.5, Color("#c9b6ff"))
+	var c := Vector2(50, 52)
+	_toon(ci, _bumpy(c, 33, 12, 7, 0.1), Color("#f7e1bd"), 0.15, false) # 털 테
+	for i in 12: # 털결: 혹마다 작은 곡선
+		var a := TAU * (i + 0.5) / 12.0 + 0.1
+		ci.draw_arc(c + Vector2(cos(a), sin(a)) * 35.0, 3.6, a + PI * 0.65, a + PI * 1.35, 5, Color("#dcb98a"), 1.8, true)
+	# 둥근 나무 방패 + 쇠테
+	_toon(ci, _ellipse(c, 27, 27, 0, TAU, 36), Color("#b7c2d6"), 0.22, false)
+	var wood := _ellipse(c, 22, 22, 0, TAU, 32)
+	ci.draw_colored_polygon(wood, Color("#c98a55"))
+	ci.draw_colored_polygon(_ellipse(c + Vector2(2, 3), 19, 18, 0.2, PI - 0.2, 16), Color("#b5784a")) # 아래쪽 그늘
+	for x in [-8.0, 8.0]: # 널빤지 이음
+		var h := sqrt(22.0 * 22.0 - x * x)
+		ci.draw_line(c + Vector2(x, -h + 1), c + Vector2(x, h - 1), Color("#9c6338"), 1.8, true)
+	ci.draw_polyline(wood, INK, 2.0, true)
+	for a in [PI * 0.25, PI * 0.75, PI * 1.25, PI * 1.75]: # 쇠테 못
+		ci.draw_circle(c + Vector2(cos(a), sin(a)) * 24.5, 1.8, Color("#6b7590"))
+	# 발바닥 도장 (밝은 크림색)
+	var paw := Color("#fff1d8")
+	ci.draw_colored_polygon(_smooth([c + Vector2(0, 1), c + Vector2(8, 6), c + Vector2(7, 13), c + Vector2(0, 14), c + Vector2(-7, 13), c + Vector2(-8, 6)], true, 5), paw)
+	for p in [Vector2(-10, -2), Vector2(-4, -8), Vector2(4, -8), Vector2(10, -2)]:
+		ci.draw_circle(c + p, 3.1, paw)
+	ci.draw_arc(c + Vector2(-3, -3), 26, PI * 1.1, PI * 1.4, 8, Color(1, 1, 1, 0.6), 2.6, true) # 쇠테 윤기
+	_twinkle(ci, Vector2(86, 18), 7, Color.WHITE)
+	_plus(ci, Vector2(14, 20), 5, Color("#8fd3ff"))
 
 # ───────────────────────── 재빠른 손놀림 ─────────────────────────
-# 카드 세 장이 휙휙 날아간다.
+# 카드 세 장이 곡선 바람을 타고 휙휙 날아간다.
+static func _paper_card(ci: CanvasItem, w: float, h: float, glyph: String, col: Color, gsz := 18) -> void:
+	_toon(ci, _rrect(w, h, 5), PAPER, 0.08, false)
+	ci.draw_polyline(_closed(_rrect(w - 7, h - 7, 3)), Color(col, 0.35), 1.4, true)
+	_glyph(ci, Vector2(0, 1), glyph, gsz, col)
+
 static func _quick_hands(ci: CanvasItem, base: Transform2D) -> void:
-	for i in 3:
-		_at(ci, base, Vector2(36 + i * 18, 62 - i * 12), -14 + i * 12)
-		_shape(ci, _rrect(26, 36, 5), PAPER)
-		_glyph(ci, Vector2(0, 1), ["♣", "♦", "♠"][i], 18, Color("#3b4a6b") if i != 1 else Color("#e2475f"))
 	_at(ci, base, Vector2.ZERO)
-	for k in 3:
-		_speed(ci, Vector2(8, 46 + k * 12), Vector2(20 - k * 3, 46 + k * 12), 2.6)
-	_twinkle(ci, Vector2(86, 24), 7)
+	for k in 3: # 바람 자국 (부드러운 곡선)
+		var y := 44.0 + k * 13.0
+		ci.draw_polyline(_smooth([Vector2(6, y + 4), Vector2(16, y), Vector2(28, y - 1)], false, 6), Color("#a9b7d0") if k != 1 else INK, 2.6, true)
+	var cols := [Color("#3a8a4f"), Color("#e2475f"), Color("#3b4a6b")]
+	for i in 3:
+		_at(ci, base, Vector2(38 + i * 17, 64 - i * 13), -16 + i * 13)
+		_paper_card(ci, 26, 36, ["♣", "♦", "♠"][i], cols[i])
+	_at(ci, base, Vector2.ZERO)
+	_twinkle(ci, Vector2(88, 20), 7)
 
 # ───────────────────────── 연습 일지 ─────────────────────────
-# 펼친 공책과 연필, 위로 오르는 화살표.
+# 펼친 공책(휘어진 쪽), 책갈피, XP 도장, 연필, 위로 오르는 화살표.
 static func _study_notes(ci: CanvasItem, base: Transform2D) -> void:
-	_at(ci, base, Vector2(44, 62))
-	_shape(ci, PackedVector2Array([Vector2(0, -22), Vector2(-34, -26), Vector2(-34, 22), Vector2(0, 26)]), PAPER)
-	_shape(ci, PackedVector2Array([Vector2(0, -22), Vector2(34, -26), Vector2(34, 22), Vector2(0, 26)]), Color("#fff4dc"))
-	for k in 4:
-		ci.draw_line(Vector2(-28, -14 + k * 9), Vector2(-6, -12 + k * 9), Color("#b9c6e0"), 1.8, true)
-	_glyph(ci, Vector2(16, -9), "XP", 12, Color("#4a9df8"))
-	for k in 2:
-		ci.draw_line(Vector2(6, 4 + k * 9), Vector2(28, 2 + k * 9), Color("#b9c6e0"), 1.8, true)
-	_at(ci, base, Vector2(82, 52), 25)
-	_shape(ci, _rrect(9, 40, 2), Color("#ffd35c")) # 연필
-	_shape(ci, PackedVector2Array([Vector2(-4.5, 20), Vector2(4.5, 20), Vector2(0, 29)]), Color("#ffd29a"))
-	_shape(ci, _rrect(9, 7, 2), Color("#ff8fbd"))
 	_at(ci, base, Vector2.ZERO)
-	_shape(ci, PackedVector2Array([Vector2(18, 26), Vector2(28, 12), Vector2(38, 26), Vector2(32, 26), Vector2(32, 36), Vector2(24, 36), Vector2(24, 26)]), Color("#7be08f"))
+	var lp := _smooth([Vector2(48, 40), Vector2(32, 34), Vector2(14, 37), Vector2(14, 82), Vector2(32, 79), Vector2(48, 85)], true, 6)
+	var rp := _smooth([Vector2(52, 40), Vector2(68, 34), Vector2(86, 37), Vector2(86, 82), Vector2(68, 79), Vector2(52, 85)], true, 6)
+	_toon(ci, lp, PAPER, 0.1, false)
+	_toon(ci, rp, Color("#fff4dc"), 0.1, false)
+	ci.draw_line(Vector2(50, 41), Vector2(50, 84), INK, 2.4, true) # 책등
+	for k in 4:
+		var y := 48.0 + k * 8.0
+		ci.draw_polyline(_smooth([Vector2(20, y), Vector2(32, y - 2.5), Vector2(44, y + 1)], false, 5), Color("#b9c6e0"), 1.8, true)
+	ci.draw_polyline(_smooth([Vector2(56, 72), Vector2(68, 69), Vector2(80, 71)], false, 5), Color("#b9c6e0"), 1.8, true)
+	_shape(ci, PackedVector2Array([Vector2(40, 82), Vector2(46, 82), Vector2(46, 94), Vector2(43, 91), Vector2(40, 94)]), Color("#ff8fb8")) # 책갈피
+	_toon(ci, _ellipse(Vector2(66, 58), 11, 11, 0, TAU, 24), Color("#4a9df8"), 0.2, false) # XP 도장
+	_glyph(ci, Vector2(66, 58), "XP", 10, Color.WHITE)
+	_at(ci, base, Vector2(86, 30), 24) # 연필
+	_toon(ci, _rrect(9, 34, 3), Color("#ffd35c"), 0.15, false)
+	_shape(ci, PackedVector2Array([Vector2(-4.5, 17), Vector2(4.5, 17), Vector2(0, 26)]), Color("#ffd29a"))
+	ci.draw_circle(Vector2(0, 24), 1.6, INK)
+	_shape(ci, _rrect(9, 7, 2.5), Color("#ff8fbd"))
+	_at(ci, base, Vector2.ZERO)
+	_toon(ci, PackedVector2Array([Vector2(18, 26), Vector2(29, 11), Vector2(40, 26), Vector2(33, 26), Vector2(33, 34), Vector2(25, 34), Vector2(25, 26)]), Color("#7be08f"), 0.18, false)
 
 # ───────────────────────── 마나 차 ─────────────────────────
-# 푸른 김이 오르는 찻잔.
+# 둥근 찻잔에 담긴 푸른 마나 차, 별빛 김이 피어오른다.
 static func _mana_tea(ci: CanvasItem, base: Transform2D) -> void:
 	_at(ci, base, Vector2.ZERO)
-	ci.draw_arc(Vector2(74, 58), 10, -PI / 2, PI / 2, 12, INK, 6.0, true) # 손잡이
-	ci.draw_arc(Vector2(74, 58), 10, -PI / 2, PI / 2, 12, Color("#ffd1e3"), 2.4, true)
-	var cup := PackedVector2Array([Vector2(24, 46), Vector2(76, 46)])
-	for i in 13:
-		var a := lerpf(0.0, PI, i / 12.0)
-		cup.append(Vector2(50 + cos(a) * 26, 46 + sin(a) * 30))
-	_shape(ci, cup, Color("#ffd1e3"))
-	ci.draw_colored_polygon(_ellipse(Vector2(50, 47), 24, 5, 0, TAU, 20), Color("#6fc3ff")) # 차
-	_shape(ci, _ellipse(Vector2(50, 84), 34, 6, 0, TAU, 24), Color("#c9b6ff")) # 받침
-	_drop(ci, Vector2(50, 62), 6.5, Color("#6fc3ff"))
-	for k in 3: # 김
-		var x := 36.0 + k * 14
-		ci.draw_polyline(PackedVector2Array([Vector2(x, 38), Vector2(x - 4, 30), Vector2(x + 3, 22), Vector2(x - 2, 13)]), Color("#8fd3ff"), 3.2, true)
+	# 받침
+	_toon(ci, _ellipse(Vector2(50, 85), 36, 7, 0, TAU, 32), Color("#c9b6ff"), 0.22, false)
+	# 손잡이 (잉크 → 속)
+	ci.draw_arc(Vector2(76, 58), 10, -PI * 0.55, PI * 0.55, 14, INK, 8.6, true)
+	ci.draw_arc(Vector2(76, 58), 10, -PI * 0.55, PI * 0.55, 14, Color("#ffc7dc"), 3.8, true)
+	# 잔: 아래가 둥근 사발
+	var cup := _smooth([Vector2(22, 44), Vector2(50, 46), Vector2(78, 44), Vector2(74, 66), Vector2(62, 80), Vector2(50, 82), Vector2(38, 80), Vector2(26, 66)], true, 7)
+	_toon(ci, cup, Color("#ffd1e3"), 0.2)
+	ci.draw_arc(Vector2(50, 66), 14, PI * 0.15, PI * 0.85, 10, Color("#ff9fc4"), 2.0, true) # 잔 무늬
+	_heart(ci, Vector2(50, 64), 5.0, Color("#ff8fb8"))
+	# 찻물 (윗면)
+	var top := _ellipse(Vector2(50, 45), 27, 6.5, 0, TAU, 28)
+	ci.draw_colored_polygon(top, Color("#ffe6f0"))
+	ci.draw_colored_polygon(_ellipse(Vector2(50, 46), 23, 4.6, 0, TAU, 24), Color("#57b6f5"))
+	ci.draw_arc(Vector2(45, 45.2), 10, PI * 1.1, PI * 1.6, 6, Color(1, 1, 1, 0.7), 1.8, true)
+	ci.draw_polyline(top, INK, W_INK, true)
+	# 김: 부드러운 S 곡선 + 별
+	for k in 3:
+		var x := 36.0 + k * 14.0
+		var steam := _smooth([Vector2(x, 38), Vector2(x - 4, 31), Vector2(x + 3, 24), Vector2(x - 1, 16)], false, 6)
+		ci.draw_polyline(steam, Color(0.56, 0.83, 1.0, 0.9), 3.4 - k * 0.4, true)
+	_twinkle(ci, Vector2(64, 13), 6, Color("#8fd3ff"))
+	_twinkle(ci, Vector2(26, 20), 4.5, Color("#c9b6ff"))
 
 # ───────────────────────── 흡혈 칩 ─────────────────────────
-# 송곳니가 난 칩과 빨간 방울.
+# 박쥐 날개를 단 칩이 송곳니를 드러내고, 빨간 방울이 하트로 바뀐다.
+static func _bat_wing(ci: CanvasItem, root: Vector2, dir: float) -> void:
+	# 윗선은 매끈한 곡선, 아랫선은 뼈 사이가 오목한 물결 셋
+	var w := _smooth([root + Vector2(0, -7), root + Vector2(dir * 12, -16), root + Vector2(dir * 24, -17), root + Vector2(dir * 33, -12)], false, 6)
+	var tips := [Vector2(33, -12), Vector2(26, 0), Vector2(16, 2), Vector2(6, 6)]
+	for i in 3:
+		var p0: Vector2 = tips[i]
+		var p1: Vector2 = tips[i + 1]
+		var mid := (p0 + p1) / 2.0 + Vector2(-2, -5) # 오목
+		for k in range(1, 7):
+			var t := k / 6.0
+			var q := p0.lerp(mid, t).lerp(mid.lerp(p1, t), t)
+			w.append(root + Vector2(dir * q.x, q.y))
+	_toon(ci, w, Color("#8b6bd6"), 0.25, false)
+	for i in range(1, 3): # 날개뼈
+		var tp: Vector2 = tips[i]
+		ci.draw_line(root + Vector2(dir * 2, -5), root + Vector2(dir * tp.x, tp.y - 1), Color("#5d4499"), 1.6, true)
+
 static func _vampire_chip(ci: CanvasItem, base: Transform2D) -> void:
 	_at(ci, base, Vector2.ZERO)
-	_chip(ci, Vector2(48, 56))
-	for x in [40.0, 56.0]: # 송곳니
-		_shape(ci, PackedVector2Array([Vector2(x - 4, 63), Vector2(x + 4, 63), Vector2(x, 75)]), Color.WHITE)
-	ci.draw_circle(Vector2(41, 54), 2.6, INK)
-	ci.draw_circle(Vector2(55, 54), 2.6, INK)
-	_drop(ci, Vector2(78, 76), 7.5, Color("#e2475f"))
-	_heart(ci, Vector2(80, 30), 8, INK)
-	_heart(ci, Vector2(80, 30), 6.2, Color("#ff5f8a"))
-	_twinkle(ci, Vector2(18, 30), 6)
+	var c := Vector2(46, 52)
+	_bat_wing(ci, c + Vector2(-20, -2), -1.0)
+	_bat_wing(ci, c + Vector2(20, -2), 1.0)
+	# 칩 (정면): 금빛 원 + 가장자리 흰 줄무늬 + 안쪽 원
+	var rim := _ellipse(c, 24, 24, 0, TAU, 40)
+	_toon(ci, rim, Color("#f2b632"), 0.18, false)
+	for k in 8:
+		var a := TAU * k / 8.0 + 0.2
+		ci.draw_line(c + Vector2(cos(a), sin(a)) * 19.5, c + Vector2(cos(a), sin(a)) * 23, Color("#fff6d0"), 4.2, true)
+	ci.draw_colored_polygon(_ellipse(c, 16, 16, 0, TAU, 32), Color("#ffd35c"))
+	ci.draw_arc(c, 16, 0, TAU, 32, Color("#e0a020"), 1.8, true)
+	ci.draw_polyline(_closed(rim), INK, W_INK, true)
+	# 얼굴: 감은 눈 웃음 + 송곳니
+	ci.draw_arc(c + Vector2(-6, -3), 3.2, PI * 1.15, PI * 1.85, 6, INK, 2.2, true)
+	ci.draw_arc(c + Vector2(6, -3), 3.2, PI * 1.15, PI * 1.85, 6, INK, 2.2, true)
+	ci.draw_arc(c + Vector2(0, 3), 6, PI * 0.15, PI * 0.85, 8, INK, 2.2, true)
+	for x in [-3.5, 3.5]:
+		_shape(ci, PackedVector2Array([c + Vector2(x - 2.2, 7.6), c + Vector2(x + 2.2, 7.6), c + Vector2(x, 12.5)]), Color.WHITE)
+	ci.draw_circle(c + Vector2(-11, 4), 2.6, Color(1, 0.45, 0.55, 0.55))
+	ci.draw_circle(c + Vector2(11, 4), 2.6, Color(1, 0.45, 0.55, 0.55))
+	# 핏방울 → 하트
+	_drop(ci, Vector2(70, 82), 6.5, Color("#e2475f"))
+	ci.draw_polyline(_smooth([Vector2(74, 76), Vector2(80, 70), Vector2(80, 60)], false, 6), Color("#ff8fb8"), 2.0, true)
+	_heart(ci, Vector2(82, 52), 7.5, INK)
+	_heart(ci, Vector2(82, 52), 5.6, Color("#ff5f8a"))
 
 # ───────────────────────── 돋보기 ─────────────────────────
-# 돋보기 안에서 카드의 약점(별)이 크게 보인다.
+# 돋보기 안에서 카드의 약점(별)이 크게 빛난다.
 static func _magnifier(ci: CanvasItem, base: Transform2D) -> void:
-	_at(ci, base, Vector2(30, 34), -10)
-	_shape(ci, _rrect(30, 42, 5), PAPER)
-	_glyph(ci, Vector2(0, 2), "♥", 20, Color("#e2475f"))
+	_at(ci, base, Vector2(30, 36), -12)
+	_paper_card(ci, 30, 42, "♥", Color("#e2475f"), 20)
+	_at(ci, base, Vector2(78, 78), 45) # 손잡이
+	_toon(ci, _rrect(26, 11, 5.5), Color("#a35cff"), 0.22, false)
+	ci.draw_line(Vector2(-6, -3), Vector2(-6, 3), Color("#7d3fd6"), 1.6, true)
 	_at(ci, base, Vector2.ZERO)
-	ci.draw_line(Vector2(66, 66), Vector2(86, 88), INK, 12.0, true) # 손잡이
-	ci.draw_line(Vector2(67, 67), Vector2(85, 87), Color("#a35cff"), 7.0, true)
-	ci.draw_circle(Vector2(52, 52), 24, INK)
-	ci.draw_circle(Vector2(52, 52), 20.5, Color("#dff3ff"))
-	_twinkle(ci, Vector2(52, 52), 13, Color("#ff7a3d"))
-	ci.draw_arc(Vector2(52, 52), 15, PI * 1.1, PI * 1.45, 6, Color.WHITE, 3.0, true)
+	var c := Vector2(52, 52)
+	_toon(ci, _ellipse(c, 25, 25, 0, TAU, 40), Color("#d9dfeb"), 0.25, false) # 쇠테
+	ci.draw_colored_polygon(_ellipse(c, 19.5, 19.5, 0, TAU, 36), Color("#dff3ff"))
+	ci.draw_colored_polygon(_ellipse(c + Vector2(3, 4), 16, 15, 0.1, PI - 0.1, 16), Color("#c4e6ff")) # 유리 아래쪽 푸른 기
+	_twinkle(ci, c, 12, Color("#ff7a3d"))
+	ci.draw_arc(c, 19.5, 0, TAU, 36, INK, 2.0, true)
+	ci.draw_arc(c, 14, PI * 1.08, PI * 1.45, 8, Color.WHITE, 3.4, true)
+	ci.draw_circle(c + Vector2(-11, -4), 1.8, Color.WHITE)
 
 # ───────────────────────── 왕의 인장 ─────────────────────────
-# 왕관이 찍힌 붉은 밀랍 인장과 리본.
+# 둥글게 녹아 퍼진 붉은 밀랍 인장에 왕관이 찍혀 있고, 리본이 늘어진다.
 static func _royal_seal(ci: CanvasItem, base: Transform2D) -> void:
 	_at(ci, base, Vector2.ZERO)
-	_shape(ci, PackedVector2Array([Vector2(36, 62), Vector2(46, 66), Vector2(38, 92), Vector2(32, 84), Vector2(24, 88)]), Color("#4a9df8"))
-	_shape(ci, PackedVector2Array([Vector2(64, 62), Vector2(54, 66), Vector2(62, 92), Vector2(68, 84), Vector2(76, 88)]), Color("#4a9df8"))
-	var seal := PackedVector2Array()
-	for i in 24: # 울퉁불퉁한 밀랍 가장자리
-		var a := TAU * i / 24.0
-		seal.append(Vector2(50, 46) + Vector2(cos(a), sin(a)) * (30.0 if i % 2 == 0 else 27.0))
-	_shape(ci, seal, Color("#e2475f"))
-	ci.draw_arc(Vector2(50, 46), 20, 0, TAU, 28, Color("#b8304a"), 2.4, true)
+	for side in [-1.0, 1.0]: # 리본 두 갈래 (끝이 제비꼬리)
+		var x: float = 50.0 + side * 9.0
+		_toon(ci, PackedVector2Array([Vector2(x - 6, 62), Vector2(x + 6, 62), Vector2(x + side * 8 + 6, 92), Vector2(x + side * 8, 86), Vector2(x + side * 8 - 6, 92)]), Color("#4a9df8"), 0.2, false)
+	var c := Vector2(50, 46)
+	_toon(ci, _bumpy(c, 26, 9, 4.5, 0.3), Color("#e2475f"), 0.22)
+	ci.draw_arc(c, 18, 0, TAU, 32, Color("#b8304a"), 2.6, true) # 찍힌 테두리
+	ci.draw_arc(c + Vector2(1, 1.2), 18, PI * 0.1, PI * 0.9, 12, Color(1, 1, 1, 0.35), 1.6, true)
 	_at(ci, base, Vector2(50, 47))
-	_shape(ci, PackedVector2Array([Vector2(-13, 7), Vector2(-14, -8), Vector2(-6, -1), Vector2(0, -12), Vector2(6, -1), Vector2(14, -8), Vector2(13, 7)]), Color("#ffd35c"))
+	_toon(ci, PackedVector2Array([Vector2(-12, 7), Vector2(-13, -7), Vector2(-6, -1), Vector2(0, -11), Vector2(6, -1), Vector2(13, -7), Vector2(12, 7)]), Color("#ffd35c"), 0.18, false)
+	for p in [Vector2(-13, -8), Vector2(0, -12), Vector2(13, -8)]:
+		ci.draw_circle(p, 2.0, Color("#fff6d0"))
 	_at(ci, base, Vector2.ZERO)
 	_twinkle(ci, Vector2(84, 18), 7, Color.WHITE)
 
 # ───────────────────────── 보물 상자 ─────────────────────────
-# 뚜껑이 열린 상자에 칩이 넘친다.
+# 둥근 뚜껑이 열린 나무 상자에서 칩이 넘친다.
+static func _coin(ci: CanvasItem, c: Vector2, r: float) -> void:
+	ci.draw_circle(c, r + 1.4, INK)
+	ci.draw_circle(c, r - 0.6, Color("#f2b632"))
+	ci.draw_circle(c + Vector2(-0.8, -0.8), r - 2.4, Color("#ffd35c"))
+	ci.draw_arc(c, r * 0.55, 0, TAU, 12, Color("#e0a020"), 1.4, true)
+	ci.draw_arc(c + Vector2(-1, -1), r * 0.75, PI * 1.1, PI * 1.5, 5, Color(1, 1, 1, 0.8), 1.4, true)
+
 static func _treasure_chest(ci: CanvasItem, base: Transform2D) -> void:
-	_at(ci, base, Vector2(50, 66))
-	_shape(ci, PackedVector2Array([Vector2(-32, -22), Vector2(-26, -44), Vector2(26, -44), Vector2(32, -22)]), Color("#b8743f")) # 열린 뚜껑
 	_at(ci, base, Vector2.ZERO)
-	for c in [Vector2(36, 46), Vector2(52, 40), Vector2(66, 46), Vector2(44, 34)]:
-		ci.draw_circle(c, 9.5, INK)
-		ci.draw_circle(c, 7.6, Color("#ffd35c"))
-		ci.draw_arc(c, 4.6, 0, TAU, 12, Color("#e0a020"), 1.6, true)
-	_at(ci, base, Vector2(50, 66))
-	_shape(ci, _rrect(64, 34, 6), Color("#c98a55"))
-	ci.draw_line(Vector2(-32, -6), Vector2(32, -6), INK, 2.0, true)
-	_shape(ci, _rrect(12, 14, 3), Color("#ffd35c")) # 자물쇠
-	_at(ci, base, Vector2.ZERO)
-	_twinkle(ci, Vector2(18, 26), 7)
-	_twinkle(ci, Vector2(84, 28), 9)
+	# 열린 뚜껑 (뒤쪽, 안쪽이 보이게)
+	var lid := _smooth([Vector2(20, 46), Vector2(22, 28), Vector2(50, 18), Vector2(78, 28), Vector2(80, 46)], true, 7)
+	_toon(ci, lid, Color("#b8743f"), 0.2, false)
+	ci.draw_colored_polygon(_smooth([Vector2(26, 44), Vector2(28, 32), Vector2(50, 25), Vector2(72, 32), Vector2(74, 44)], true, 7), Color("#7a4a26"))
+	# 넘치는 칩
+	for cc in [[Vector2(32, 44), 8.0], [Vector2(68, 44), 8.0], [Vector2(44, 38), 9.0], [Vector2(57, 37), 9.0], [Vector2(50, 46), 9.5]]:
+		_coin(ci, cc[0], cc[1])
+	# 몸통
+	var body := _smooth([Vector2(18, 50), Vector2(50, 48), Vector2(82, 50), Vector2(80, 84), Vector2(50, 86), Vector2(20, 84)], true, 6)
+	_toon(ci, body, Color("#c98a55"), 0.2)
+	for x in [30.0, 70.0]: # 쇠띠
+		ci.draw_line(Vector2(x, 50), Vector2(x, 85), Color("#8d97ad"), 5.0, true)
+		ci.draw_line(Vector2(x - 1, 51), Vector2(x - 1, 84), Color("#c8d4e8"), 1.6, true)
+	ci.draw_line(Vector2(20, 61), Vector2(80, 61), Color("#a96c3d"), 1.8, true)
+	_shape(ci, _smooth([Vector2(44, 56), Vector2(56, 56), Vector2(56, 68), Vector2(50, 72), Vector2(44, 68)], true, 4), Color("#ffd35c")) # 자물쇠
+	ci.draw_circle(Vector2(50, 63), 2.0, INK)
+	_twinkle(ci, Vector2(16, 24), 7)
+	_twinkle(ci, Vector2(86, 22), 9)
 
 # ───────────────────────── 개전 방어막 ─────────────────────────
-# 비눗방울 같은 방어막 안의 슈틀링.
+# 반짝이는 방울 방어막 안에서 슈틀링이 안심한 얼굴, 공격이 튕겨 나간다.
 static func _opening_guard(ci: CanvasItem, base: Transform2D) -> void:
 	_at(ci, base, Vector2.ZERO)
-	ci.draw_circle(Vector2(50, 52), 38, Color(0.56, 0.83, 1.0, 0.35))
-	_blob(ci, Vector2(50, 58), Color("#ffc4dd"))
-	ci.draw_circle(Vector2(43, 55), 2.8, INK)
-	ci.draw_circle(Vector2(57, 55), 2.8, INK)
-	ci.draw_arc(Vector2(50, 61), 3.0, 0.2, PI - 0.2, 8, INK, 1.8, true)
-	ci.draw_arc(Vector2(50, 52), 38, 0, TAU, 40, INK, W_INK, true)
-	ci.draw_arc(Vector2(50, 52), 32, PI * 1.08, PI * 1.42, 8, Color.WHITE, 4.0, true)
-	for k in 3: # 튕겨 나가는 공격
-		var a := -0.6 + k * 0.5
-		var c := Vector2(50, 52) + Vector2(cos(a), sin(a)) * 44
-		_speed(ci, c, c + Vector2(cos(a), sin(a)) * 8, 2.6)
+	var c := Vector2(48, 54)
+	ci.draw_circle(c, 36, Color(0.62, 0.86, 1.0, 0.28))
+	ci.draw_circle(c + Vector2(4, 5), 30, Color(0.62, 0.86, 1.0, 0.22)) # 아래쪽이 더 진한 방울
+	# 슈틀링 (작게, 그늘 있는 몸)
+	var body := PackedVector2Array()
+	for i in 28:
+		var a := TAU * i / 28.0
+		body.append(c + Vector2(0, 8) + Vector2(cos(a) * 18, sin(a) * (16 + (2.0 if sin(a) > 0 else 0.0))))
+	_toon(ci, body, Color("#ffc4dd"), 0.16)
+	ci.draw_arc(c + Vector2(-6, 6), 2.8, PI * 1.15, PI * 1.85, 6, INK, 2.2, true) # 안심한 눈
+	ci.draw_arc(c + Vector2(6, 6), 2.8, PI * 1.15, PI * 1.85, 6, INK, 2.2, true)
+	ci.draw_arc(c + Vector2(0, 11), 3.0, 0.2, PI - 0.2, 8, INK, 1.8, true)
+	ci.draw_circle(c + Vector2(-11, 11), 2.6, Color(1, 0.45, 0.55, 0.5))
+	ci.draw_circle(c + Vector2(11, 11), 2.6, Color(1, 0.45, 0.55, 0.5))
+	# 방울 테두리 + 윤기
+	ci.draw_arc(c, 36, 0, TAU, 48, INK, W_INK, true)
+	ci.draw_arc(c, 31, PI * 1.05, PI * 1.45, 10, Color.WHITE, 4.2, true)
+	ci.draw_circle(c + Vector2(-20, -16), 2.6, Color.WHITE)
+	ci.draw_arc(c, 31, PI * 0.15, PI * 0.35, 6, Color(1, 1, 1, 0.7), 2.4, true)
+	# 튕겨 나가는 자국: 방울 가장자리 두 곳에 부챗살 선
+	for a in [-0.45, 0.5]:
+		var hit := c + Vector2(cos(a), sin(a)) * 37.0
+		for k in 3:
+			var d := Vector2(cos(a + (k - 1) * 0.45), sin(a + (k - 1) * 0.45))
+			_speed(ci, hit + d * 5.0, hit + d * 12.0, 2.6)
 
 # ───────────────────────── 풀 덱 ─────────────────────────
 # 네 가지 무늬 카드가 부채처럼 펼쳐진다.
 static func _full_deck(ci: CanvasItem, base: Transform2D) -> void:
 	var suits := [["♠", "#3b4a6b"], ["♥", "#e2475f"], ["♦", "#ff7a3d"], ["♣", "#3a8a4f"]]
 	for i in 4:
-		var ang := -33.0 + i * 22.0
-		ci.draw_set_transform_matrix(base * Transform2D(deg_to_rad(ang), Vector2(50, 84)) * Transform2D(0, Vector2(0, -34)))
-		_shape(ci, _rrect(28, 40, 5), PAPER)
-		_glyph(ci, Vector2(0, -2), suits[i][0], 20, Color(suits[i][1]))
+		var ang := -48.0 + i * 32.0
+		ci.draw_set_transform_matrix(base * Transform2D(deg_to_rad(ang), Vector2(50, 82)) * Transform2D(0, Vector2(0, -32)))
+		_toon(ci, _rrect(28, 40, 5), PAPER, 0.08, false)
+		_glyph(ci, Vector2(-3, -8), suits[i][0], 17, Color(suits[i][1]))
 	_at(ci, base, Vector2.ZERO)
-	_twinkle(ci, Vector2(16, 22), 6)
-	_twinkle(ci, Vector2(86, 20), 8)
+	_twinkle(ci, Vector2(50, 10), 8)
+	_twinkle(ci, Vector2(16, 30), 5)
+	_twinkle(ci, Vector2(84, 30), 5)
