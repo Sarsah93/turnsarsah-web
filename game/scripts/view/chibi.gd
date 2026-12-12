@@ -551,6 +551,11 @@ func extras(head: P, spec: Dictionary, r: float) -> void:
 			"cherry": # 체리
 				part(head, "sphere:10", "#e0304a", {"pos": Vector3(r * 0.05, r * 1.1, 0), "scale": r * 0.16})
 				part(head, "cyl:6", "#4a7a3a", {"pos": Vector3(r * 0.12, r * 1.32, 0), "rot": Vector3(0, 0, -0.5), "scale": Vector3(r * 0.025, r * 0.26, r * 0.025), "outline": false})
+			"cadet_cap": # 훈련생 모자: 둥근 챙모자 + 앞챙 + 흰 띠 (와일디 펫 머리에 맞춤)
+				var cp: String = spec.get("acc_color", "#3fbf8f")
+				part(head, "sphere:16", cp, {"pos": Vector3(0, r * 0.42, -r * 0.04), "scale": Vector3(r * 0.74, r * 0.42, r * 0.66)})
+				part(head, "cyl:16", "#ffffff", {"pos": Vector3(0, r * 0.42, -r * 0.04), "scale": Vector3(r * 0.75, r * 0.07, r * 0.67), "outline": false})
+				part(head, "cyl:16", cp, {"pos": Vector3(0, r * 0.4, r * 0.6), "rot": Vector3(0.22, 0, 0), "scale": Vector3(r * 0.5, r * 0.05, r * 0.34)})
 			"macaron": # 마카롱 모자
 				var mc: String = spec.get("macaron_color", "#b8e8d0")
 				part(head, "cyl:16", mc, {"pos": Vector3(0, r * 0.9, 0), "rot": Vector3(0, 0, 0.15), "scale": Vector3(r * 0.52, r * 0.15, r * 0.52)})
@@ -890,16 +895,19 @@ func _build(spec: Dictionary, outline_width: float) -> Node3D:
 	return root
 
 static func build_unit(def_id: String, skin := "") -> Node3D:
-	var d: Dictionary = Defs.unit(def_id)
 	var n := build(Cosmetics.model_of(def_id, skin))
-	var s: float = d.model.get("scale", 1.0)
+	var s: float = Cosmetics.base_model(def_id).get("scale", 1.0)
 	n.scale = Vector3.ONE * s
 	n.set_meta("height", float(n.get_meta("height")) * s)
 	return n
 
 ## 플레이어 아바타 (가이드 봇 → 와일디)
-static func build_avatar(color := "#ff5fa2") -> Node3D:
-	return build({"body": "bot", "skin": "#f4f1ff", "accent": color, "eyes": "glow"})
+## skin = 펫 스킨 id ("" 이면 기본 와일디에 플레이어 색)
+static func build_avatar(color := "#ff5fa2", skin := "") -> Node3D:
+	var spec := Cosmetics.model_of(Cosmetics.PET, skin).duplicate()
+	if skin == "":
+		spec.accent = color
+	return build(spec)
 
 # ───────────────────────── 범용 툰 메시 빌더 (소품·섬 등) ─────────────────────────
 ## 사용: var b := Chibi.new(); var p := b.begin(); b.part(p, ...); var node := b.finish()

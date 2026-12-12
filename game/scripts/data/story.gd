@@ -16,6 +16,30 @@ static func npc_share(spec: Dictionary) -> float:
 
 const KIND_ICON := {"puzzle": "puzzle", "event": "puzzle", "run": "tent", "boss": "crown", "final": "card"} # GameIcon 이름
 
+## 0장 훈련장: 첫 실행 때 "처음이에요"를 고르면 여기로. 깨지 않아도 1장은 열려 있다.
+## 스테이지마다 와일디 말풍선 안내(Tutorial 의 c0s1~c0s3 단계)가 붙는다.
+const TRAINING := {"n": 0, "sector": "meadow", "boss": "wild_bot", "stages": [
+	{"id": "c0s1", "kind": "puzzle", "level": 3,
+		"squad": ["hobgoblin", "goblin", "goblin_archer"],
+		"rounds": [{"enemy": ["goblin*1@3,0", "goblin_archer*1@3,3"], "power": 0.55}],
+		"goals": [{"type": "survive", "n": 2}, {"type": "fast", "secs": 25}],
+		"talk_pre": "c0s1_pre", "talk_post": "c0s1_post"},
+	{"id": "c0s2", "kind": "event", "level": 4,
+		"squad": ["goblin", "goblin", "goblin_archer", "goblin_shaman", "hobgoblin"],
+		"rounds": [{"enemy": ["hobgoblin*1@3,0", "goblin*1@2,0", "goblin_archer*1@4,3", "goblin_archer*1@2,3"], "power": 0.6}],
+		"goals": [{"type": "hand", "min": "ONE_PAIR"}, {"type": "trait", "id": "D", "lv": 1}],
+		"talk_pre": "c0s2_pre", "talk_post": "c0s2_post"},
+	{"id": "c0s3", "kind": "run", "label": "train_run", "level": 3, "gold": 8, "lives": 3,
+		"squad": ["goblin", "goblin_archer"], "reward_skin": "pet_cadet",
+		"rounds": [
+			{"enemy": ["goblin*1@3,0", "goblin_archer*1@3,3"], "power": 0.6},
+			{"enemy": ["goblin*1@2,0", "wolf_rider*1@4,0", "goblin_archer*1@3,3"], "power": 0.6},
+			{"enemy": ["hobgoblin*1@3,0", "goblin*1@2,0", "goblin_archer*1@4,3", "goblin_shaman*1@2,3"], "power": 0.6},
+		],
+		"goals": [{"type": "lives", "lost": 1}, {"type": "lives", "lost": 0}],
+		"talk_pre": "c0s3_pre", "talk_post": "c0s3_post"},
+]}
+
 const CHAPTERS := [
 	{"n": 1, "sector": "meadow", "boss": "goblin_lord", "stages": [
 		{"id": "c1s1", "kind": "puzzle", "level": 4,
@@ -268,13 +292,22 @@ const STORY_BOSSES := [
 ## 지금 열린 장들 (시즌 2가 켜져 있으면 7장까지, 시즌 3도 켜져 있으면 8장까지)
 static func chapters() -> Array:
 	if not Defs.season2:
-		return CHAPTERS
-	return CHAPTERS + S2_CHAPTERS + (S3_CHAPTERS if Defs.season3 else [])
+		return [TRAINING] + CHAPTERS
+	return [TRAINING] + CHAPTERS + S2_CHAPTERS + (S3_CHAPTERS if Defs.season3 else [])
+
+static func is_training(id: String) -> bool:
+	return id.begins_with("c0")
 
 ## 대화 장면: 장면 id → 말하는 이 목록. 대사 키 = "ST_<장면>_<번호(1부터)>"
 ## narr = 해설(초상 없음), 나머지는 유닛 id
 const TALK := {
 	"prologue": ["narr", "narr", "wild_bot", "wild_bot", "wild_bot"],
+	"c0s1_pre": ["wild_bot", "wild_bot", "hobgoblin"],
+	"c0s1_post": ["wild_bot", "goblin"],
+	"c0s2_pre": ["wild_bot", "wild_bot", "goblin"],
+	"c0s2_post": ["goblin_shaman", "wild_bot"],
+	"c0s3_pre": ["wild_bot", "wild_bot"],
+	"c0s3_post": ["wild_bot", "wild_bot", "narr"],
 	"c1s1_pre": ["wild_bot", "goblin", "wild_bot"],
 	"c1s1_post": ["goblin", "wild_bot"],
 	"c1s2_pre": ["wild_bot", "hobgoblin", "troll", "wild_bot"],
@@ -342,10 +375,13 @@ const TALK := {
 # ───────────────────────── 조회 ─────────────────────────
 static func chapter(n: int) -> Dictionary:
 	var all := chapters()
-	return all[clampi(n, 1, all.size()) - 1]
+	for ch in all:
+		if int(ch.n) == n:
+			return ch
+	return all[1] if n > 0 else all[0]
 
 static func stage(id: String) -> Dictionary:
-	for ch in CHAPTERS + S2_CHAPTERS + S3_CHAPTERS:
+	for ch in [TRAINING] + CHAPTERS + S2_CHAPTERS + S3_CHAPTERS:
 		for s in ch.stages:
 			if s.id == id:
 				return s
@@ -471,7 +507,7 @@ static func cleared(id: String) -> bool:
 static func is_open(id: String) -> bool:
 	var ids := all_ids()
 	var i := ids.find(id)
-	return i == 0 or (i > 0 and cleared(ids[i - 1]))
+	return i == 0 or id == "c1s1" or (i > 0 and cleared(ids[i - 1])) # 훈련장(0장)은 건너뛰어도 1장이 열려 있다
 
 static func chapter_open(n: int) -> bool:
 	return is_open(chapter(n).stages[0].id)
@@ -484,7 +520,10 @@ static func chapter_stars(n: int) -> int:
 
 ## 지금 도전할 스테이지 (안 깬 첫 스테이지, 다 깼으면 마지막)
 static func frontier() -> String:
+	var skip_training := cleared("c1s1") # 이미 원정을 시작했으면 훈련장으로 되돌아가지 않는다
 	for id in all_ids():
+		if skip_training and is_training(id):
+			continue
 		if not cleared(id):
 			return id
 	return all_ids()[-1]

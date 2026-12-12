@@ -344,13 +344,40 @@ func _ready() -> void:
 		Game.end_combat()
 	eq("run finished", Game.story.result.is_empty(), false)
 	eq("run save cleared", Story.has_run("c1s3"), false)
+	# ── 훈련장(0장): 건너뛰어도 1장이 열리고, 세 스테이지를 깨면 펫 스킨 ──
+	Story.reload()
+	eq("training first", [Story.chapters()[0].n, Story.all_ids().slice(0, 3)], [0, ["c0s1", "c0s2", "c0s3"]])
+	eq("chapter 1 open without training", [Story.is_open("c1s1"), Story.is_open("c0s2")], [true, false])
+	eq("chapter lookup by n", [Story.chapter(0).n, Story.chapter(1).n, Story.chapter(5).n], [0, 1, 5])
+	eq("training story strings", ["c0s1_pre", "c0s2_post", "c0s3_post"].all(func(sc): return tr("ST_%s_1" % sc) != "ST_%s_1" % sc), true)
+	eq("pet skin locked", Cosmetics.owned("pet_cadet"), false)
+	var tw := 0
+	for tid in ["c0s1", "c0s2", "c0s3"]:
+		Game.start_story(tid)
+		var tg := 0
+		while Game.story.result.is_empty() and tg < 8:
+			tg += 1
+			Game.talking = false
+			Game._bot_turn(Game.me())
+			Game.start_combat()
+			Game.combat.run_to_end()
+			Game.end_combat()
+		if Game.story.result.get("cleared", false): tw += 1
+	eq("training stages winnable by bot", tw, 3)
+	eq("pet skin from training", Cosmetics.owned("pet_cadet"), true)
+	eq("pet model is bot", Cosmetics.model_of(Cosmetics.PET, "pet_cadet").body, "bot")
+	Cosmetics.equip(Cosmetics.PET, "pet_cadet")
+	eq("pet not in board loadout", Cosmetics.loadout().has(Cosmetics.PET), false)
+	eq("frontier skips training once ch1 started", [Story.frontier() != "c0s1"], [true])
+	Story.reload()
+	Cosmetics.reload()
 	Game.mode = "arena"
 	Game.story = {}
 	# ── 꾸미기(스킨) ──
 	Cosmetics.reload()
 	Story.reload()
 	Records.achieved.erase("streak5")
-	eq("skin data valid", Cosmetics.SKINS.all(func(sk): return Defs.unit_map.has(sk.unit) and tr("SKIN_" + sk.id) != "SKIN_" + sk.id), true)
+	eq("skin data valid", Cosmetics.SKINS.all(func(sk): return (Defs.unit_map.has(sk.unit) or sk.unit == Cosmetics.PET) and tr("SKIN_" + sk.id) != "SKIN_" + sk.id), true)
 	eq("skin model merged", Cosmetics.model_of("goblin", "goblin_festival").acc, ["flowers"])
 	eq("skin base untouched", Defs.unit("goblin").model.has("acc"), false)
 	eq("skin wrong unit ignored", Cosmetics.model_of("troll", "goblin_festival").has("acc"), false)
@@ -764,7 +791,7 @@ func _test_season2() -> void:
 	eq("s2 legend pool", Defs.LEGEND_IDS.map(func(id): return Defs.pool_size(Defs.unit(id))), [6, 6, 4, 4])
 	eq("s2 normal pool", Defs.pool_size(Defs.unit("troll")), 8)
 	eq("s2 legend ranges", Defs.LEGEND_IDS.map(func(id): return Defs.unit(id).range), [1, 3, 2, 2])
-	eq("s2 story chapters", Story.chapters().size(), 7)
+	eq("s2 story chapters", Story.chapters().size(), 8)
 	var s2ids: Array = Story.S2_CHAPTERS[0].stages.map(func(st): return st.id)
 	eq("s2 story stages", s2ids, ["c7s1", "c7s2", "c7s3", "c7s4", "c7s5"])
 	eq("s2 story next", Story.next_stage("c6s1"), "c7s1")
@@ -822,7 +849,7 @@ func _test_season2() -> void:
 		c3.fighters[0].hp = c3.fighters[0].max_hp
 	eq("s2 dazzle ~half miss", miss > 70 and miss < 130, true)
 	Defs.set_season2(false)
-	eq("s1 story chapters", [Story.chapters().size(), Story.all_ids().size()], [6, 21])
+	eq("s1 story chapters", [Story.chapters().size(), Story.all_ids().size()], [7, 24])
 	eq("s2 off count", Defs.units.size(), 40)
 
 ## 시즌 3: 용암 지대 8마리 + '단조' 시너지 + 풀무·조폐 스킬
@@ -889,9 +916,9 @@ func _test_season3() -> void:
 	var full := Combat.create({"placed": pl.call(lava.map(func(d): return d.id).slice(0, 7))}, {"placed": pl.call(["orc_lord", "hydra", "troll", "sand_golem", "goblin_lord"], 1)}, 9).run_to_end()
 	eq("s3 combat ends", full.over, true)
 	# 시즌 3 원정(8장): 시즌 2 원정을 거친 뒤라 2·3 이 모두 켜져야 열린다
-	eq("s3 story needs s2", Story.chapters().size(), 6)
+	eq("s3 story needs s2", Story.chapters().size(), 7)
 	Defs.set_season2(true)
-	eq("s3 story chapters", Story.chapters().size(), 8)
+	eq("s3 story chapters", Story.chapters().size(), 9)
 	var s3ids: Array = Story.S3_CHAPTERS[0].stages.map(func(st): return st.id)
 	eq("s3 story stages", s3ids, ["c8s1", "c8s2", "c8s3", "c8s4", "c8s5"])
 	eq("s3 story next", Story.next_stage("c7s5"), "c8s1")

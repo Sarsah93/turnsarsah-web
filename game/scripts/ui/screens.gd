@@ -83,6 +83,8 @@ func _title() -> void:
 	lang.reset_size()
 	lang.position = Vector2(vp.x - lang.size.x - 24, 22)
 	_version_tag(vp)
+	if Onboard.should_ask(): # 첫 실행: "오토배틀러 해 봤어?"
+		add_child(Onboard.new())
 
 # 상자 없이 글자만 있는 메뉴 항목. 마우스를 올리면 금색.
 func _menu_text(text: String, size_px: int, cb: Callable) -> Button:
@@ -185,7 +187,7 @@ func _map() -> void:
 		b.add_theme_stylebox_override("disabled", Style.box(Color("#f4f0f6"), col.lerp(Color.WHITE, 0.4), 22, 5, 2))
 		if m[0] == "MODE_STORY":
 			b.pressed.connect(func():
-				_story_ch = 0
+				_story_ch = -1
 				_story_sel = ""
 				Game.set_screen("story"))
 		elif m[0] == "MODE_ONLINE":
@@ -637,13 +639,13 @@ func _graph_detail() -> void:
 		side.add_child(r)
 
 # ───────────────────────── 원정(스토리) ─────────────────────────
-var _story_ch := 0     # 보고 있는 장 (0 = 지금 도전할 장)
+var _story_ch := -1    # 보고 있는 장 (-1 = 지금 도전할 장, 0 = 훈련장)
 var _story_sel := ""   # 고른 스테이지
 
 func _story() -> void:
 	var vs := _area()
 	var c := _compact()
-	if _story_ch == 0:
+	if _story_ch < 0:
 		_story_ch = Story.chapter_of(Story.frontier())
 	var ch: Dictionary = Story.chapter(_story_ch)
 	if _story_sel == "" or Story.chapter_of(_story_sel) != _story_ch:
@@ -669,7 +671,7 @@ func _story() -> void:
 	for chd in Story.chapters():
 		var n: int = chd.n
 		var open := Story.chapter_open(n)
-		var nm: String = tr("CH_%d_NAME" % n) if n >= 6 else tr("SECTOR_" + chd.sector)
+		var nm: String = tr("CH_%d_NAME" % n) if n >= 6 or n == 0 else tr("SECTOR_" + chd.sector)
 		var head := _chapter_head(n)
 		var tail := ("" if not open else "★%d" % Story.chapter_stars(n))
 		var col: Color = Style.PINK if n == 6 else Color.html(Defs.EXTRA_LANDS.legend.color if int(chd.get("season", 0)) == 2 else Defs.SECTOR_INFO[chd.sector].color)
@@ -780,7 +782,7 @@ func _stage_detail(st: Dictionary, c: bool) -> Control:
 	var head := HBoxContainer.new()
 	head.add_theme_constant_override("separation", 6)
 	head.add_child(Style.label(tr("STG_" + st.id), 19 if c else 26, Style.INK))
-	head.add_child(Style.chip(tr("STORY_KIND_" + st.kind), Style.RED if st.kind in ["boss", "final"] else Style.SKY, 12 if c else 15))
+	head.add_child(Style.chip(tr("STORY_KIND_" + st.get("label", st.kind)), Style.RED if st.kind in ["boss", "final"] else Style.SKY, 12 if c else 15))
 	left.add_child(head)
 	var d := Style.label(tr("STG_" + st.id + "_DESC") if open else tr("LBL_STAGE_LOCKED"), 14 if c else 18, Style.INK_SOFT)
 	d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -821,6 +823,13 @@ func _stage_detail(st: Dictionary, c: bool) -> Control:
 	right.add_theme_constant_override("separation", 4 if c else 8)
 	right.alignment = BoxContainer.ALIGNMENT_END
 	var unl: Array = st.get("unlock", [])
+	var rsk: String = st.get("reward_skin", "")
+	if open and rsk != "": # 꾸미기 보상 (훈련장: 펫 스킨)
+		right.add_child(Style.label(tr("LBL_REWARD"), 12 if c else 15, Style.INK_SOFT))
+		var rk := Hud.thumb(Cosmetics.skin(rsk).unit, 56 if c else 84, rsk)
+		rk.tooltip_text = tr("SKIN_" + rsk)
+		right.add_child(rk)
+		right.add_child(Style.label(tr("SKIN_" + rsk), 11 if c else 14, Style.INK))
 	if open and not unl.is_empty():
 		right.add_child(Style.label(tr("LBL_REWARD"), 12 if c else 15, Style.INK_SOFT))
 		var th := HBoxContainer.new()
@@ -993,8 +1002,11 @@ static func ward_src_kind(sk: Dictionary) -> String:
 	if src.has("premium"): return "premium"
 	return "story"
 
+func _ward_sector(sk: Dictionary) -> String:
+	return "joker" if sk.unit == Cosmetics.PET else str(Defs.unit(sk.unit).get("sector", ""))
+
 func _ward_match(sk: Dictionary, f: Dictionary) -> bool:
-	if f.sector != "" and Defs.unit(sk.unit).get("sector", "") != f.sector:
+	if f.sector != "" and _ward_sector(sk) != f.sector:
 		return false
 	if f.src != "" and ward_src_kind(sk) != f.src:
 		return false
@@ -1168,7 +1180,7 @@ func _wardrobe() -> void:
 	v.add_theme_constant_override("separation", 2 if c else 8)
 	right.add_child(v)
 	var stage := PanelContainer.new()
-	var sky: String = Defs.SECTOR_INFO.get(Defs.unit(sk.unit).get("sector", ""), {"sky": "#efe6ff"}).sky
+	var sky: String = Defs.SECTOR_INFO.get(_ward_sector(sk), {"sky": "#efe6ff"}).sky
 	stage.add_theme_stylebox_override("panel", Style.box(Color.html(sky), Style.INK, 18, 3, 0))
 	var big := Hud.thumb(sk.unit, 168 if c else 250, sk.id)
 	if not own:
@@ -1178,7 +1190,7 @@ func _wardrobe() -> void:
 	var nm := Style.label(tr("SKIN_" + sk.id), 17 if c else 26, Style.INK)
 	nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(nm)
-	var un := Style.label((tr("NAME_WILDY") if sk.unit == Defs.WILD_ID else Defs.unit_name(sk.unit)), 13 if c else 17, Style.INK_SOFT)
+	var un := Style.label(tr("LBL_PET") if sk.unit == Cosmetics.PET else (tr("NAME_WILDY") if sk.unit == Defs.WILD_ID else Defs.unit_name(sk.unit)), 13 if c else 17, Style.INK_SOFT)
 	un.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(un)
 	var wearing: bool = Cosmetics.equipped_of(sk.unit) == sk.id
@@ -1186,7 +1198,7 @@ func _wardrobe() -> void:
 		var b := Style.button(("✓ " + tr("LBL_WEARING") + " · " + tr("BTN_TAKE_OFF")) if wearing else tr("BTN_WEAR"), Style.GREEN if not wearing else Style.PAPER, 16 if c else 22, func():
 			Cosmetics.equip(sk.unit, "" if wearing else sk.id)
 			Audio.sfx("item_up" if not wearing else "ui_click")
-			Audio.babble(sk.unit, "happy")
+			Audio.babble(Defs.WILD_ID if sk.unit == Cosmetics.PET else sk.unit, "happy")
 			show_screen("wardrobe"))
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(b)

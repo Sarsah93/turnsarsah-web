@@ -18,7 +18,7 @@ static func _blank() -> ImageTexture:
 	return ImageTexture.create_from_image(img)
 
 static func thumb(def_id: String, skin := "") -> ImageTexture:
-	if not Defs.unit_map.has(def_id):
+	if not Defs.unit_map.has(def_id) and def_id != Cosmetics.PET:
 		return _blank() # 잘못된 id 하나 때문에 그리기 줄 전체가 멈추지 않게
 	var key := def_id if skin == "" else def_id + "@" + skin
 	if inst._thumbs.has(key):

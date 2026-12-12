@@ -454,7 +454,7 @@ static func apply(id: String, main: Node) -> void:
 				var v: UnitView = w.preview[k]
 				w._title_tap(w.cam.unproject_position(v.global_position + Vector3(0, v.top_y() * 0.5, 0)))
 			w._title_tap(w.cam.unproject_position(w.avatar.global_position + Vector3(0, 0.7, 0)))
-		"21", "22", "23", "24", "25", "26", "27": # 원정: 지도 / 퍼즐 준비 / 대화 / 결과 / 짧은 런 / 보스 / 실패 결과
+		"21", "22", "23", "24", "25", "26", "27", "t0": # 원정: 지도 / 퍼즐 준비 / 대화 / 결과 / 짧은 런 / 보스 / 실패 결과
 			Story._ensure()
 			Story.save_enabled = false
 			for sid in ["c1s1", "c1s2", "c1s3", "c1s4", "c2s1"]:
@@ -463,6 +463,12 @@ static func apply(id: String, main: Node) -> void:
 			for sc in Story.TALK:
 				Story.talks[sc] = true
 			match id:
+				"t0": # 원정 지도: 훈련장(0장) 미니 런 + 보상 펫
+					main.screens._story_ch = 0
+					main.screens._story_sel = "c0s3"
+					Story.stars["c0s1"] = 3
+					Story.stars["c0s2"] = 2
+					Game.set_screen("story")
 				"21":
 					Story.run = {"id": "c2s2", "round": 2}
 					main.screens._story_ch = 2
@@ -569,7 +575,7 @@ static func apply(id: String, main: Node) -> void:
 				await main.get_tree().process_frame
 				for i in 3:
 					main.talk._advance()
-		"28", "29", "51", "52": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
+		"28", "29", "51", "52", "t1": # 꾸미기(옷장) / 꾸민 유닛이 보드 위에 (28 = 옷장, 29 = 준비 단계)
 			Story._ensure()
 			Story.save_enabled = false
 			Cosmetics._ensure()
@@ -580,8 +586,10 @@ static func apply(id: String, main: Node) -> void:
 			Records.achieved["streak5"] = 1
 			Cosmetics.equipped = {"goblin": "goblin_festival", "troll": "troll_snow", "mummy": "mummy_sundial"}
 			Cosmetics.seen = {"goblin_festival": true, "troll_snow": true}
-			if id in ["28", "51", "52"]:
-				main.screens._ward_sel = "mummy_sundial"
+			if id == "t1": # 펫(훈련생 와일디)을 입은 옷장
+				Cosmetics.equipped[Cosmetics.PET] = "pet_cadet"
+			if id in ["28", "51", "52", "t1"]:
+				main.screens._ward_sel = "pet_cadet" if id == "t1" else "mummy_sundial"
 				if id == "51": # 필터: 이벤트 · 할로윈
 					main.screens._ward_f = {"sector": "", "src": "event", "season": "halloween", "own": ""}
 					main.screens._ward_sel = "bat_vampire"

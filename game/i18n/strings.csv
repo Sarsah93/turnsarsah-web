@@ -366,7 +366,7 @@ TUT_TRAITS,Matching suits (♠♥♦♣) or the same homeland also give synergy 
 TUT_FIGHT,Ready? Press Fight! The battle also starts on its own when the timer runs out.,준비됐으면 '전투 시작'을 눌러! 시간이 다 돼도 저절로 시작돼.,準備ができたら「バトル開始」！時間切れでも自動で始まるよ。,准备好了就按“开战”！时间到了也会自动开始。,準備好了就按「開戰」！時間到了也會自動開始。
 TUT_COMBAT,Battles play out automatically. Use x2 or x4 at the top to speed up.,전투는 자동으로 진행돼. 위쪽 x2·x4로 빨리 볼 수 있어.,バトルは自動で進むよ。上のx2・x4で早送りできる。,战斗会自动进行。用上方的x2、x4加速观看。,戰鬥會自動進行。用上方的x2、x4加速觀看。
 TUT_GOLD,"You earn chips every round, plus +1 interest per 10 chips saved (up to +5). Saving pays off!",라운드마다 칩이 들어와. 모아 둔 칩 10개마다 이자 +1(최대 +5)! 아껴 두면 점점 부자가 돼.,ラウンドごとにチップが入るよ。貯めた10枚ごとに利子+1（最大+5）。貯めるほどお得！,每轮都会获得筹码，每存10枚再加1利息（最多+5）。攒着更划算！,每輪都會獲得籌碼，每存10枚再加1利息（最多+5）。攢著更划算！
-TUT_LEVEL,Buy XP to level up and field more Suitlings. Reroll swaps the shop for new cards.,경험치를 사서 레벨을 올리면 보드에 더 많이 세울 수 있어. 새로고침은 상점 카드를 새로 바꿔 줘.,経験値を買ってレベルを上げると、ボードに置ける数が増えるよ。リロールでショップを入れ替えられる。,购买经验升级，就能在棋盘上放更多花色灵。刷新可以更换商店里的牌。,購買經驗升級，就能在棋盤上放更多花色靈。刷新可以更換商店裡的牌。
+TUT_LEVEL,"Keep leveling up: the higher your level, the more Suitlings you can put on the board. Buy XP here. Reroll swaps the shop for new cards.",레벨을 꾸준히 올려야 보드에 세울 수 있는 슈틀링 수가 늘어나! 경험치는 여기서 사. 새로고침은 상점 카드를 새로 바꿔 줘.,レベルをこまめに上げるほど、ボードに置けるスートリングの数が増えるよ！経験値はここで買えるよ。リロールでショップを入れ替えられる。,持续升级，能放上棋盘的花色灵就会变多！经验在这里买。刷新可以更换商店里的牌。,持續升級，能放上棋盤的花色靈就會變多！經驗在這裡買。刷新可以更換商店裡的牌。
 TUT_STARS,"Two of the same Suitling merge into ★2 and get much stronger! Two of the same star merge again, up to ★4. Watch for the ""Merge!"" tag in the shop.",같은 슈틀링 둘이 모이면 합성! ★2가 되면서 훨씬 강해져. 같은 별끼리 또 합치면 ★4까지! 상점의 '합성!' 표시를 눈여겨봐.,同じスートリングが2体そろうと合成！★2になってぐっと強くなる。同じ星同士でさらに合成、★4まで！ショップの「合成!」表示に注目。,两个相同的花色灵会合成！升到★2，强很多。同星级再合成，最高★4！留意商店里的“合成!”标记。,兩隻相同的花色靈會合成！升到★2，強很多。同星級再合成，最高★4！留意商店裡的「合成!」標記。
 TUT_PLAYERS,Lose a battle and your resolve (HP) drops. At 0 you're out. Last one standing wins!,"전투에서 지면 결의(체력)가 깎여. 0이 되면 탈락, 마지막까지 남으면 1등이야!",負けると決意（体力）が減るよ。0になったら脱落、最後まで残れば1位！,战斗失败会降低决心（生命）。归零就出局，坚持到最后就是第一！,戰鬥失敗會降低決心（生命）。歸零就出局，堅持到最後就是第一！
 TUT_DONE,That's the basics! The rest you'll learn by playing. Good luck at the table!,기본은 여기까지! 나머지는 하면서 금방 익숙해질 거야. 행운을 빌어!,基本はここまで！あとは遊びながらすぐ慣れるよ。幸運を！,基础就到这里！剩下的边玩边学很快就会了。祝你好运！,基礎就到這裡！剩下的邊玩邊學很快就會了。祝你好運！
@@ -415,7 +415,7 @@ OPT_ON,On,켜기,オン,开,開
 OPT_OFF,Off,끄기,オフ,关,關
 OPT_DATA,Records,기록,記録,记录,紀錄
 OPT_TUT_RESET,Replay tutorial,튜토리얼 다시 보기,チュートリアル再表示,重看教程,重看教學
-OPT_TUT_RESET_DONE,The tutorial will show again next match.,다음 판에서 튜토리얼을 다시 보여줄게요.,次の試合でチュートリアルをもう一度表示します。,下一局会再次显示教程。,下一局會再次顯示教學。
+OPT_TUT_RESET_DONE,Tutorial reset. I'll ask again on the title screen.,튜토리얼을 처음부터 다시 보여 줄게요. 첫 화면에서 다시 물어볼게요.,チュートリアルを最初から表示します。タイトル画面でもう一度たずねますね。,教程已重置。会在标题画面再次询问。,教學已重置。會在標題畫面再次詢問。
 OPT_DATA_RESET,Reset records,기록 초기화,記録リセット,重置记录,重置紀錄
 OPT_CONFIRM_RESET,"Erase codex, stats and tutorial progress? Settings are kept.",도감·전적·튜토리얼 기록을 지울까요? 설정은 그대로예요.,図鑑・戦績・チュートリアルの記録を消しますか？設定は残ります。,要清除图鉴、战绩和教程记录吗？设置会保留。,要清除圖鑑、戰績和教學紀錄嗎？設定會保留。
 OPT_RESET_DONE,Records were reset.,기록을 지웠어요.,記録を消しました。,记录已清除。,紀錄已清除。
@@ -659,3 +659,29 @@ MSG_ENDLESS_NEW_BEST,New best record!,최고 기록 경신!,最高記録更新�
 LBL_NEXT_GIFT,Next gift: stage %d,다음 선물: %d스테이지,次のギフト: ステージ%d,下个礼物：第%d阶段,下個禮物：第%d階段
 LBL_FREE_REROLLS,Free rerolls: %d,공짜 새로고침 %d번,無料リロール %d回,免费刷新 %d次,免費刷新 %d次
 MSG_LIFE_LEFT,Lives left: %d,남은 목숨 %d,残りライフ %d,剩余生命 %d,剩餘生命 %d
+TUT0_PLACE,Drag Suitlings from the bench onto the board. Fill all three spots!,벤치의 슈틀링을 끌어서 보드에 올려 봐. 세 자리를 다 채워!,ベンチのスートリングをドラッグしてボードに置いてみよう。3マス全部うめてね！,把备战席的花色灵拖到棋盘上。三个位置都放满！,把備戰席的花色靈拖到棋盤上。三個位置都放滿！
+TUT0_ROLES,"Check the role tags: shields (tanks) up front, bows (ranged) in the back row. Drag again to move them.","역할 표시를 봐: 방패(탱커)는 앞줄, 활(원거리)은 뒷줄! 다시 끌면 자리를 옮길 수 있어.",役割マークを見てね。盾（タンク）は前列、弓（遠距離）は後列！もう一度ドラッグすると場所を変えられるよ。,看看职业标记：盾牌（坦克）放前排，弓（远程）放后排！再拖一次就能换位置。,看看職業標記：盾牌（坦克）放前排，弓（遠程）放後排！再拖一次就能換位置。
+TUT0_PAIR,Both Goblin Kids are number 2. Put them both on the board for a One Pair!,꼬마 고블린 둘은 둘 다 숫자 2야. 둘 다 보드에 올리면 원 페어!,ちびゴブリン2体はどちらも数字2。両方ボードに置けばワンペア！,两只小哥布林的数字都是2。两只都放上棋盘就是一对！,兩隻小哥布林的數字都是2。兩隻都放上棋盤就是一對！
+TUT0_SUIT,Now field two ♦ Suitlings together. The ♦ synergy lights up right here!,이번엔 ♦ 슈틀링 둘을 함께 세워 봐. 여기 ♦ 시너지가 켜져!,今度は♦のスートリングを2体いっしょに出してみて。ここで♦シナジーが光るよ！,这次让两个♦花色灵一起上场。♦羁绊会在这里亮起！,這次讓兩隻♦花色靈一起上場。♦羈絆會在這裡亮起！
+TUT0_RUN,This one is a mini run: three rounds with a shop. Lose a round and you lose a life.,이번엔 미니 런이야. 상점이 있는 세 판! 지면 목숨이 하나 줄어.,今回はミニラン。ショップつきの3ラウンド！負けるとライフが1つ減るよ。,这次是迷你短局。有商店的三回合！输了会少一条命。,這次是迷你短局。有商店的三回合！輸了會少一條命。
+TUT0_DONE,You've got it! Win the remaining rounds to finish training.,이제 다 할 줄 아는구나! 남은 판을 이기면 훈련 끝이야.,もうバッチリだね！残りのラウンドに勝てば訓練おしまい！,你已经全学会了！赢下剩下的回合，训练就结束啦。,你已經全學會了！贏下剩下的回合，訓練就結束啦。
+TUT_V_WELCOME,"Played auto battlers before? I'll just cover what's different. Every Suitling is a playing card, and the cards on your board make a poker hand that buffs your whole team.","오토배틀러 해 봤구나! 다른 점만 짚어 줄게. 슈틀링마다 트럼프 카드가 한 장씩 있고, 보드 위 카드로 만든 포커 족보가 팀 전체를 강하게 해.",オートバトラー経験者だね！違うところだけ教えるよ。スートリングはみんなトランプを1枚持っていて、ボードのカードで作ったポーカーの役がチーム全体を強くするんだ。,玩过自走棋呀！我只讲不同的地方。每个花色灵都带一张扑克牌，棋盘上的牌组成的牌型会强化整个队伍。,玩過自走棋呀！我只講不同的地方。每隻花色靈都帶一張撲克牌，棋盤上的牌組成的牌型會強化整個隊伍。
+TUT_V_TRAITS,Synergies come in two kinds: suits (♠♥♦♣) and homelands. Wildy the Joker fits into any suit.,시너지는 두 종류야: 문양(♠♥♦♣)과 고향. 조커 와일디는 어느 문양에나 끼는 와일드카드야.,シナジーは2種類：マーク（♠♥♦♣）と故郷。ジョーカーのワイルディはどのマークにも入るワイルドカードだよ。,羁绊有两种：花色（♠♥♦♣）和故乡。小丑威尔迪是能凑任何花色的百搭牌。,羈絆有兩種：花色（♠♥♦♣）和故鄉。小丑威爾迪是能湊任何花色的百搭牌。
+TUT_V_MERGE,"Merging takes just %d copies, not three. Stars go all the way to ★4!",합성은 3장이 아니라 %d장이면 돼. 별은 ★4까지 올라가!,合成は3体じゃなくて%d体でOK。星は★4まで上がるよ！,合成不用三张，只要%d张。星级最高到★4！,合成不用三張，只要%d張。星級最高到★4！
+TUT_V_ECON,"Interest is +1 per 10 chips (up to +5), and win or loss streaks pay a bonus too. A reroll costs %d chips.","이자는 칩 10개당 +1(최대 +5), 연승·연패 보너스도 있어. 리롤은 %d칩!",利子はチップ10枚ごとに+1（最大+5）、連勝・連敗ボーナスもあるよ。リロールは%dチップ！,利息是每10筹码+1（最多+5），连胜、连败也有奖励。刷新要%d筹码！,利息是每10籌碼+1（最多+5），連勝、連敗也有獎勵。刷新要%d籌碼！
+TUT_V_LEVEL,"Keep leveling: the higher your level, the more units you can field. Buy XP here.",레벨링을 꾸준히 해 둬! 레벨이 오를수록 배치할 수 있는 유닛 수가 늘어나. 경험치는 여기서 사.,レベル上げはこまめに！レベルが上がるほど、置けるユニットの数が増えるよ。経験値はここで買えるよ。,记得持续升级！等级越高，能上场的单位就越多。经验在这里买。,記得持續升級！等級越高，能上場的單位就越多。經驗在這裡買。
+TUT_V_DONE,That's everything that's different. Go for first place!,다른 점은 여기까지! 즐겁게 1등 노려 봐!,違うところはこれで全部！楽しく1位をめざしてね！,不同的地方就这些！开心地冲第一吧！,不同的地方就這些！開心地衝第一吧！
+ONB_HELLO,"Hi! I'm Wildy, the Table's helper bot.","안녕! 나는 테이블의 조수 로봇, 와일디야.",やあ！テーブルの助手ロボット、ワイルディだよ。,你好！我是牌桌的助手机器人，威尔迪。,你好！我是牌桌的助手機器人，威爾迪。
+ONB_ASK,Have you played an auto battler before?,"오토배틀러 게임, 해 본 적 있어?",オートバトラーのゲーム、遊んだことある？,你玩过自走棋类游戏吗？,你玩過自走棋類遊戲嗎？
+ONB_NEW,This is my first time,처음이에요,はじめてです,第一次玩,第一次玩
+ONB_NEW_SUB,I'll teach you step by step at the Training Grounds,훈련장에서 하나씩 알려 줄게,訓練場でひとつずつ教えるね,我会在训练场一步步教你,我會在訓練場一步步教你
+ONB_VET,I've played before,해 봤어요,遊んだことあります,玩过,玩過
+ONB_VET_SUB,I'll only cover what's different here,이 게임만의 다른 점만 짧게,このゲームならではの違いだけ手短に,只简单讲讲这款游戏的不同之处,只簡單講講這款遊戲的不同之處
+ONB_VET_TITLE,"Great, you'll pick it up fast!","좋아, 그럼 금방 익숙해질 거야!",いいね、すぐに慣れると思うよ！,太好了，你很快就会上手！,太好了，你很快就會上手！
+ONB_VET_BODY,"Here your units are playing cards, and your board makes poker hands. The Training Grounds are quick, or jump straight into a match and I'll point out the differences as we go.","여기선 유닛이 트럼프 카드고, 보드 위 카드가 포커 족보를 만들어. 훈련장은 금방 끝나. 바로 대전에 들어가도 다른 점은 그때그때 짚어 줄게.",ここではユニットがトランプで、ボードのカードがポーカーの役を作るんだ。訓練場はすぐ終わるよ。いきなり対戦に入っても、違うところはその都度教えるね。,在这里，单位就是扑克牌，棋盘上的牌会组成扑克牌型。训练场很快就能完成。直接进入对战的话，我也会随时提醒不同之处。,在這裡，單位就是撲克牌，棋盤上的牌會組成撲克牌型。訓練場很快就能完成。直接進入對戰的話，我也會隨時提醒不同之處。
+ONB_GO_TRAINING,Training Grounds,훈련장 가기,訓練場へ,去训练场,去訓練場
+ONB_TRAINING_SUB,3 short lessons,짧은 수업 3개,短いレッスン3つ,三节短课,三堂短課
+ONB_GO_ARENA,Jump into a match,바로 대전하기,すぐに対戦,直接对战,直接對戰
+ONB_ARENA_SUB,Quick tips on what's different,다른 점만 짧게 안내,違うところだけ手短に案内,只简短提示不同之处,只簡短提示不同之處
+ONB_REWARD,Training reward: %s,훈련장 보상: %s,訓練場の報酬：%s,训练场奖励：%s,訓練場獎勵：%s
+ONB_SKIP,Start without guidance,안내 없이 시작할래요,案内なしで始める,不要引导，直接开始,不要引導，直接開始

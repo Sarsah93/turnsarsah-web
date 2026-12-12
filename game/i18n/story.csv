@@ -352,3 +352,31 @@ ST_c8s5_post_4,Sala joined us! Irry's empty pips… can they really be struck?,�
 ST_c8s5_post_5,"The forge fire leaps high. Somewhere, the other sealed blanks are waiting for their turn.",화로의 불이 높이 치솟아요. 봉인된 다른 빈칸들도 어딘가에서 차례를 기다리고 있어요.,炉の火が高く燃え上がります。封印されたほかの空きマスたちも、どこかで自分の番を待っています。,炉火高高窜起。其他被封印的空格，也在某处等着轮到自己。,爐火高高竄起。其他被封印的空格，也在某處等著輪到自己。
 STORY_S3_ENDING,The Cinder Forge has returned to the Table. What will be struck into Irry's empty pips? Nobody knows yet.,용암 지대가 테이블로 돌아왔어요. 이레의 빈 핍에 무엇이 찍힐지는 아직 아무도 몰라요.,溶岩地帯が、テーブルに帰ってきました。イレのからっぽのピップに何が打たれるのかは、まだ誰にもわかりません。,熔岩地带回到了牌桌。伊蕾的空牌印上会打上什么，现在还没有人知道。,熔岩地帶回到了牌桌。伊蕾的空牌印上會打上什麼，現在還沒有人知道。
 STORY_S3_THE_END,Thanks for playing Season 3! The story continues next season…,시즌 3 원정을 함께해 줘서 고마워요! 이야기는 다음 시즌에 이어져요…,シーズン3の遠征に付き合ってくれてありがとう！物語は次のシーズンへ続きます…,感谢你陪伴第3季的远征！故事将在下一季继续…,謝謝你陪伴第3季的遠征！故事將在下一季繼續…
+CH_0_NAME,Training Grounds,훈련장,訓練場,训练场,訓練場
+CH_0_TITLE,Apprentice Dealer Practice,견습 딜러 연습,見習いディーラーの練習,见习荷官练习,見習荷官練習
+CH_0_DESC,"Before setting out, Wildy shows you the basics on a practice table. Just three short lessons!","원정을 떠나기 전, 와일디가 연습 테이블에서 기본을 알려 줘요. 짧은 수업 세 개면 끝!",遠征に出る前に、ワイルディが練習テーブルで基本を教えてくれるよ。短いレッスン3つで終わり！,出发远征前，威尔迪会在练习牌桌上教你基础。三节短课就结束！,出發遠征前，威爾迪會在練習牌桌上教你基礎。三堂短課就結束！
+STG_c0s1,First Placement,첫 배치,はじめての配置,第一次布阵,第一次布陣
+STG_c0s1_DESC,"Put your Suitlings on the board and watch them fight. Tanks up front, archers in the back!","슈틀링을 보드에 올리고 싸우는 걸 지켜봐요. 탱커는 앞에, 활잡이는 뒤에!",スートリングをボードに置いて戦いを見守ろう。タンクは前、弓使いは後ろ！,把花色灵放上棋盘，看它们战斗。坦克在前，弓手在后！,把花色靈放上棋盤，看牠們戰鬥。坦克在前，弓手在後！
+STG_c0s1_HINT,Only Suitlings standing on the board fight.,보드 위에 선 슈틀링만 싸워요.,ボードに立っているスートリングだけが戦うよ。,只有站在棋盘上的花色灵会战斗。,只有站在棋盤上的花色靈會戰鬥。
+STG_c0s2,Make a Hand,족보 만들기,役を作ろう,凑出牌型,湊出牌型
+STG_c0s2_DESC,"Every Suitling carries a card. Two of the same number make a pair, and two ♦ switch on a synergy.","슈틀링마다 카드가 한 장씩 있어요. 같은 숫자 둘이면 원 페어, ♦ 둘이면 시너지가 켜져요.",スートリングはみんなカードを1枚持っているよ。同じ数字2枚でワンペア、♦2体でシナジーが発動！,每个花色灵都带着一张牌。两个相同数字是一对，两个♦会激活羁绊。,每隻花色靈都帶著一張牌。兩個相同數字是一對，兩個♦會發動羈絆。
+STG_c0s2_HINT,Both Goblin Kids carry the number 2.,꼬마 고블린 둘은 숫자 2가 같아요.,ちびゴブリン2体はどちらも数字2だよ。,两只小哥布林的数字都是2。,兩隻小哥布林的數字都是2。
+STG_c0s3,Shop and Merge,상점과 합성,ショップと合成,商店与合成,商店與合成
+STG_c0s3_DESC,"A three-round mini run. Buy Suitlings, merge two of a kind, and level up. Finish it to get a new outfit for Wildy!","세 판짜리 미니 런이에요. 사고, 같은 친구 둘을 합치고, 레벨을 올려요. 끝까지 하면 와일디 새 옷을 받아요!",3ラウンドのミニラン。買って、同じ仲間を2体合わせて、レベルを上げよう。最後までやるとワイルディの新しい服がもらえるよ！,三回合的迷你短局。购买、把两个相同的伙伴合在一起、升级。打完就能拿到威尔迪的新衣服！,三回合的迷你短局。購買、把兩個相同的夥伴合在一起、升級。打完就能拿到威爾迪的新衣服！
+STG_c0s3_HINT,Two of the same Suitling merge into ★2.,같은 슈틀링 두 장이 모이면 ★2가 돼요.,同じスートリングが2体そろうと★2になるよ。,两个相同的花色灵会合成★2。,兩隻相同的花色靈會合成★2。
+STORY_KIND_train_run,Mini run · 3 rounds,미니 런 · 3판,ミニラン · 3ラウンド,迷你短局 · 3回合,迷你短局 · 3回合
+ST_c0s1_pre_1,"Before we head out, let's practice! This is the practice table.",떠나기 전에 연습부터 하자! 여기는 연습 테이블이야.,出発の前に、まずは練習！ここは練習テーブルだよ。,出发前先练习一下！这里是练习牌桌。,出發前先練習一下！這裡是練習牌桌。
+ST_c0s1_pre_2,"These goblins volunteered as sparring partners. Don't worry, nobody gets hurt here.","고블린들이 연습 상대가 돼 주기로 했어. 걱정 마, 여기선 아무도 안 다쳐.",ゴブリンたちが練習相手になってくれるって。心配しないで、ここでは誰もケガしないから。,哥布林们自愿当陪练。别担心，在这里没有人会受伤。,哥布林們自願當陪練。別擔心，在這裡沒有人會受傷。
+ST_c0s1_pre_3,"Hmph. I'll stand in front. Shields go up front, that's the rule.","흠. 내가 앞에 설게. 방패는 앞줄, 그게 규칙이지.",ふん。おれが前に立つ。盾は前列、それが決まりだ。,哼。我站前面。盾牌站前排，这是规矩。,哼。我站前面。盾牌站前排，這是規矩。
+ST_c0s1_post_1,"Nice! Once they're on the board, they fight on their own.",잘했어! 보드에 올려 두면 알아서 싸워.,いいね！ボードに置いておけば、あとは自分で戦うよ。,干得好！放上棋盘后，它们会自己战斗。,幹得好！放上棋盤後，牠們會自己戰鬥。
+ST_c0s1_post_2,Again! Again! One more time!,또 해! 또 해! 한 번 더!,もう一回！もう一回！もう一回！,再来！再来！再来一次！,再來！再來！再來一次！
+ST_c0s2_pre_1,Look closely. Every Suitling carries a playing card.,잘 봐. 슈틀링마다 트럼프 카드가 한 장씩 있어.,よく見て。スートリングはみんなトランプを1枚持っているんだ。,仔细看。每个花色灵都带着一张扑克牌。,仔細看。每隻花色靈都帶著一張撲克牌。
+ST_c0s2_pre_2,"The cards on the board make a poker hand. The better the hand, the stronger everyone gets!",보드 위 카드들이 포커 족보가 돼. 족보가 높을수록 모두가 강해져!,ボードの上のカードがポーカーの役になる。役が高いほど、みんな強くなるよ！,棋盘上的牌会组成扑克牌型。牌型越高，大家就越强！,棋盤上的牌會組成撲克牌型。牌型越高，大家就越強！
+ST_c0s2_pre_3,We're both 2s! Twins! ...Not really twins.,우리 둘 다 2야! 쌍둥이! …진짜 쌍둥이는 아니고.,ぼくたち二人とも2だよ！ふたご！…本当のふたごじゃないけど。,我们俩都是2！双胞胎！……其实不是真的双胞胎。,我們倆都是2！雙胞胎！……其實不是真的雙胞胎。
+ST_c0s2_post_1,"Two diamonds glittered together. That is a synergy, little dealer.","다이아 둘이 함께 반짝였지. 그게 시너지란다, 꼬마 딜러.",ダイヤが二つ、一緒にきらめいたね。それがシナジーだよ、小さなディーラーさん。,两颗方块一起闪耀了。这就是羁绊哦，小荷官。,兩顆方塊一起閃耀了。這就是羈絆喔，小荷官。
+ST_c0s2_post_2,Same number makes a hand. Same suit makes a synergy. That's all there is to it!,"같은 숫자는 족보, 같은 문양은 시너지. 그게 다야!",同じ数字は役、同じマークはシナジー。それだけ！,相同数字是牌型，相同花色是羁绊。就这么简单！,相同數字是牌型，相同花色是羈絆。就這麼簡單！
+ST_c0s3_pre_1,"Last lesson! This time there's a shop. Three rounds, three lives.","마지막 수업! 이번엔 상점이 있어. 세 판, 목숨은 셋.",最後のレッスン！今回はショップがあるよ。3ラウンド、ライフは3つ。,最后一课！这次有商店。三回合，三条命。,最後一課！這次有商店。三回合，三條命。
+ST_c0s3_pre_2,Finish it and I'll put on the new outfit I've been saving!,끝까지 하면 아껴 둔 새 옷을 입어 볼게. 기대해!,最後までできたら、とっておきの新しい服を着てみせるね。お楽しみに！,打完的话，我就穿上珍藏的新衣服。敬请期待！,打完的話，我就穿上珍藏的新衣服。敬請期待！
+ST_c0s3_post_1,"Ta-da! Cadet Wildy, ready to go!","짜잔! 훈련생 와일디, 출동 준비 끝!",じゃじゃーん！訓練生ワイルディ、出動準備完了！,锵锵！见习生威尔迪，准备出发！,鏘鏘！見習生威爾迪，準備出發！
+ST_c0s3_post_2,You're a real apprentice dealer now. Let's go gather the scattered cards!,이제 진짜 견습 딜러야. 흩어진 카드를 모으러 가자!,これで本物の見習いディーラーだね。散らばったカードを集めに行こう！,你现在是真正的见习荷官了。去把散落的牌找回来吧！,你現在是真正的見習荷官了。去把散落的牌找回來吧！
+ST_c0s3_post_3,You can change Wildy's outfit any time in the Wardrobe.,와일디의 옷은 옷장에서 언제든 바꿀 수 있어요.,ワイルディの服は、クローゼットでいつでも着替えられるよ。,威尔迪的衣服随时可以在衣柜里更换。,威爾迪的衣服隨時可以在衣櫃裡更換。

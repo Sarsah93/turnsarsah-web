@@ -105,12 +105,29 @@ func _ready() -> void:
 	fx = Fx.new()
 	add_child(fx)
 
-	avatar = Chibi.build_avatar("#ff5fa2")
-	add_child(avatar)
+	_build_my_avatar()
 
 	Game.changed.connect(_on_changed)
 	Game.combat_started.connect(_on_combat_started)
 	Game.combat_finished.connect(_on_combat_finished)
+
+## 내 펫(와일디): 옷장에서 고른 펫 스킨이 바뀌면 다시 만든다
+var _avatar_skin := "-"
+func _build_my_avatar() -> void:
+	var sk := Cosmetics.equipped_of(Cosmetics.PET)
+	if sk == _avatar_skin and avatar:
+		return
+	_avatar_skin = sk
+	var at := Transform3D()
+	var vis := true
+	if avatar:
+		at = avatar.transform
+		vis = avatar.visible
+		avatar.queue_free()
+	avatar = Chibi.build_avatar("#ff5fa2", sk)
+	avatar.transform = at
+	avatar.visible = vis
+	add_child(avatar)
 
 # 타이틀: 누르면 반응 + 시간대·계절 분위기
 var _avatar_jump := -1.0
@@ -154,6 +171,7 @@ func set_mode(m: String) -> void:
 		c.queue_free()
 	_clear_views()
 	board_root.visible = m == "game"
+	_build_my_avatar()
 	avatar.visible = m == "game" or m == "title"
 	if opp_avatar:
 		opp_avatar.queue_free()

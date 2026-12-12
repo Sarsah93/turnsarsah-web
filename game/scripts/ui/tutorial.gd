@@ -14,6 +14,7 @@ var hud: Hud
 var world: World
 
 var active := false
+var _set := "main"          # 지금 단계 묶음: main 첫 판(처음) / vet 첫 판(해 봄) / c0s1~c0s3 훈련장
 var _steps: Array = []
 var _i := 0
 var _tip := ""              # 지금 떠 있는 상황별 팁 id ("" = 없음)
@@ -34,7 +35,6 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_build_bubble()
-	_steps = _main_steps()
 	Game.screen_changed.connect(_on_screen)
 
 # ───────────────────────── 저장 ─────────────────────────
@@ -55,6 +55,7 @@ static func reset_all() -> void:
 	if c.has_section("tutorial"):
 		c.erase_section("tutorial")
 	SaveFile.save()
+	Settings.set_v("exp", "") # 첫 화면에서 "오토배틀러 해 봤어?"부터 다시
 
 ## 목업 촬영(SNAP_OUT) 중에는 기본으로 끔. --tutorial=1 이면 강제로 켬, 0 이면 끔.
 func _enabled() -> bool:
@@ -71,14 +72,23 @@ func _forced() -> bool:
 # ───────────────────────── 시작 ─────────────────────────
 func _on_screen(s: String) -> void:
 	if s != "game":
+		if active and not _steps.is_empty() and _i >= _steps.size() - 1:
+			_finish() # 마지막 안내(전투 구경)까지 왔으면 끝난 것으로
 		_hide()
 		active = false
 		return
-	# 새 판의 첫 라운드(1-1 셔플 게이트)에서만 본 튜토리얼 시작
-	if Game.mode == "arena" and Game.stage == 1 and Game.round == 1 and _enabled() and (_forced() or not seen("main")):
-		start()
+	if not _enabled():
+		return
+	# 새 판의 첫 라운드(1-1 셔플 게이트)에서만 본 튜토리얼 시작. 오토배틀러를 해 봤다면 다른 점만 짧게
+	if Game.mode == "arena" and Game.stage == 1 and Game.round == 1 and (_forced() or not seen("main")):
+		start("vet" if str(Settings.get_v("exp")) == "vet" else "main")
+	# 훈련장(0장): 스테이지마다 그 스테이지에서 익힐 것만
+	elif Game.mode == "story" and Story.is_training(str(Game.story.get("id", ""))) and (_forced() or not seen(Game.story.id)):
+		start(Game.story.id)
 
-func start() -> void:
+func start(set_id := "main") -> void:
+	_set = set_id
+	_steps = _steps_for(set_id)
 	active = true
 	_i = 0
 	_tip = ""
@@ -98,6 +108,65 @@ func _units() -> int:
 		if u != null:
 			n += 1
 	return n
+
+func _steps_for(set_id: String) -> Array:
+	match set_id:
+		"vet": return _vet_steps()
+		"c0s1", "c0s2", "c0s3": return _training_steps(set_id)
+	return _main_steps()
+
+func _board_count(f: Callable) -> int:
+	return Game.me().board.filter(func(b): return f.call(b.unit)).size()
+
+## 오토배틀러를 해 본 사람: 이 게임만의 다른 점(족보·문양·2장 합성·이자)만. 롤체 용어(리롤·연승·레벨링) 그대로
+func _vet_steps() -> Array:
+	return [
+		{"key": "TUT_V_WELCOME", "phase": "draft", "target": Callable()},
+		{"key": "TUT_DRAFT", "phase": "draft", "target": _draft_rect,
+			"done": func(): return Game.draft.any(func(d): return d.taken_by == 0)},
+		{"key": "TUT_HAND", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.hand_panel)},
+		{"key": "TUT_V_TRAITS", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.traits_panel)},
+		{"key": "TUT_V_MERGE", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards), "args": func(): return [Defs.MERGE_COPIES]},
+		{"key": "TUT_V_ECON", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_right), "args": func(): return [Defs.REROLL_COST]},
+		{"key": "TUT_V_LEVEL", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_left)},
+		{"key": "TUT_V_DONE", "phase": "planning", "hold": true, "target": Callable(), "last": true},
+	]
+
+## 훈련장 0장: 스테이지 하나에 익힐 것 하나씩 (배치 → 족보·문양 → 상점·합성·레벨)
+func _training_steps(id: String) -> Array:
+	var fight := {"key": "TUT_FIGHT", "phase": "planning", "target": func(): return _rect_of(hud.tracker),
+		"done": func(): return Game.phase == "combat", "done_any_phase": true}
+	match id:
+		"c0s1":
+			return [
+				{"key": "TUT0_PLACE", "phase": "planning", "hold": true, "target": _board_rect,
+					"done": func(): return Game.me().board.size() >= mini(3, Game.me().level)},
+				{"key": "TUT0_ROLES", "phase": "planning", "hold": true, "target": _board_rect},
+				fight,
+				{"key": "TUT_COMBAT", "phase": "combat", "light": true, "target": Callable(),
+					"done": func(): return Game.phase != "combat", "done_any_phase": true, "last": true},
+			]
+		"c0s2":
+			return [
+				{"key": "TUT_HAND", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.hand_panel)},
+				{"key": "TUT0_PAIR", "phase": "planning", "hold": true, "target": _board_rect,
+					"done": func(): return _board_count(func(u): return u.def == "goblin") >= 2},
+				{"key": "TUT0_SUIT", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.traits_panel),
+					"done": func(): return _board_count(func(u): return Defs.unit(u.def).suit == "D") >= 2},
+				fight,
+			]
+		"c0s3":
+			return [
+				{"key": "TUT0_RUN", "phase": "planning", "hold": true, "target": Callable()},
+				{"key": "TUT_SHOP", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards),
+					"done": func(): return _units() > _mark or not _can_buy()},
+				{"key": "TUT_STARS", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_cards)},
+				{"key": "TUT_GOLD", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_right)},
+				{"key": "TUT_LEVEL", "phase": "planning", "hold": true, "target": func(): return _rect_of(hud.shop_left)},
+				fight,
+				{"key": "TUT0_DONE", "phase": "planning", "hold": true, "target": Callable(), "last": true},
+			]
+	return []
 
 # 단계 정의: phase = 보일 단계, target = 강조할 영역을 돌려주는 함수, done = 끝났는지(없으면 [다음] 버튼)
 func _main_steps() -> Array:
@@ -194,7 +263,7 @@ func _hold_timer() -> void:
 
 func _advance() -> void:
 	var st: Dictionary = _steps[_i]
-	if st.get("last", false):
+	if st.get("last", false) or _i + 1 >= _steps.size():
 		_finish()
 		return
 	_i += 1
@@ -202,12 +271,25 @@ func _advance() -> void:
 
 func _finish() -> void:
 	active = false
-	mark_seen("main")
+	mark_seen(_set)
+	if _set in ["main", "vet"]:
+		mark_seen("main")
 	_hide()
 
+## 첫 실행 질문에서 [안내 없이 시작]: 첫 판 튜토리얼·훈련장 안내·팁을 모두 본 것으로
+static func skip_everything() -> void:
+	var c := _cfg()
+	for k in ["main", "c0s1", "c0s2", "c0s3"]:
+		c.set_value("tutorial", k, true)
+	for id in ["augment", "boss", "loot", "draft", "owned", "synergy", "joker", "joker_cancel", "merge_gold"]:
+		c.set_value("tutorial", "tip_" + id, true)
+	SaveFile.save()
+
 func _skip_all() -> void:
-	# 본 튜토리얼과 팁 모두 그만
+	# 본 튜토리얼과 팁, 훈련장 안내 모두 그만
 	mark_seen("main")
+	for k in ["c0s1", "c0s2", "c0s3"]:
+		mark_seen(k)
 	for t in _tips():
 		mark_seen("tip_" + t.id)
 	active = false
@@ -250,7 +332,8 @@ func _run_main() -> void:
 		_show("TUT_DRAFT_TAKE", _rect_of(hud.unit_info), false, true, false)
 		return
 	_corner = false
-	_show(st.key, tgt.call() if tgt.is_valid() else Rect2(), not done.is_valid(), not st.get("light", false), st.get("last", false))
+	var ag: Callable = st.get("args", Callable())
+	_show(st.key, tgt.call() if tgt.is_valid() else Rect2(), not done.is_valid(), not st.get("light", false), st.get("last", false), ag.call() if ag.is_valid() else [])
 
 func _run_tips() -> void:
 	if not _enabled():

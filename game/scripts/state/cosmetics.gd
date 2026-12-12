@@ -9,6 +9,9 @@ const CFG_PATH := "user://gapday.cfg"
 ## src: {"chapter": n} 원정 n장 클리어 / {"stars": n} 원정 별 n개 / {"ach": id} 업적 / {"premium": true} 추후 유료
 ## model: 유닛 모델 spec 위에 덮어쓰는 값 (acc = 추가 장식 목록)
 const SKINS := [
+	# ── 펫: 보드 왼쪽에 서 있는 내 와일디 (unit = PET) ──
+	{"id": "pet_cadet", "unit": "pet", "src": {"chapter": 0},
+		"model": {"skin": "#e6fbf1", "accent": "#ff8a3d", "acc": ["cadet_cap"], "acc_color": "#3fbf8f"}},
 	{"id": "goblin_festival", "unit": "goblin", "src": {"chapter": 1},
 		"model": {"skin": "#a6e07a", "accent": "#ff8fb8", "acc": ["flowers"], "eyes": "big"}},
 	{"id": "mummy_sundial", "unit": "mummy", "src": {"chapter": 2},
@@ -61,6 +64,13 @@ const SKINS := [
 	{"id": "skink_lollipop", "unit": "skink", "src": {"season": "whiteday"},
 		"model": {"skin": "#ffb3d1", "accent": "#ffffff", "weapon": "lollipop"}},
 ]
+
+## 펫(보드 옆 내 와일디)은 유닛이 아니라서 따로 기본 모델을 둔다
+const PET := "pet"
+const PET_BASE := {"body": "bot", "skin": "#f4f1ff", "accent": "#ff5fa2", "eyes": "glow", "scale": 1.0}
+
+static func base_model(def_id: String) -> Dictionary:
+	return PET_BASE if def_id == PET else Defs.unit(def_id).model
 
 ## 시즌 한정 스킨을 지금 누구에게나 열어 둘지. 잠글 때 false 로 (개발 빌드 "dev" 에서는 계속 무료)
 const SEASON_SKINS_OPEN := true
@@ -120,7 +130,7 @@ static func skins_of(def_id: String) -> Array:
 
 ## 모델 spec: 기본 모델 + 스킨 덮어쓰기 (없는 스킨이면 기본 그대로)
 static func model_of(def_id: String, skin_id := "") -> Dictionary:
-	var base: Dictionary = Defs.unit(def_id).model
+	var base: Dictionary = base_model(def_id)
 	var s := skin(skin_id)
 	if skin_id == "" or s.is_empty() or s.unit != def_id:
 		return base
@@ -188,6 +198,8 @@ static func loadout() -> Dictionary:
 	_ensure()
 	var out := {}
 	for def_id in equipped:
+		if def_id == PET:
+			continue # 펫은 보드 유닛이 아님
 		var id := equipped_of(def_id)
 		if id != "":
 			out[def_id] = id
@@ -198,6 +210,8 @@ static func source_text(id: String) -> String:
 	var src: Dictionary = skin(id).get("src", {})
 	if src.has("chapter"):
 		var n := int(src.chapter)
+		if n == 0:
+			return TranslationServer.translate("SKIN_SRC_TRAINING")
 		return TranslationServer.translate("SKIN_SRC_FINAL") if n == 6 else TranslationServer.translate("SKIN_SRC_CHAPTER") % n
 	if src.has("stars"):
 		return TranslationServer.translate("SKIN_SRC_STARS") % int(src.stars)

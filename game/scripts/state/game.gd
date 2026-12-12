@@ -1851,7 +1851,7 @@ func start_story(id: String, resume := false) -> void:
 	set_screen("game")
 	_story_round_begin(resumed)
 	var scenes: Array = []
-	if id == "c1s1" and not Story.talk_seen("prologue"):
+	if id in ["c0s1", "c1s1"] and not Story.talk_seen("prologue"):
 		scenes.append("prologue")
 	if not resumed and spec.has("talk_pre") and not Story.talk_seen(spec.talk_pre):
 		scenes.append(spec.talk_pre)
@@ -1905,7 +1905,7 @@ func _story_round_begin(resumed := false) -> void:
 	elif n > 1:
 		show_banner(tr("STORY_ROUND") % [round, n], tr("STG_" + story.id), Defs.SECTOR_INFO[sector()].color, "round", 1.6)
 	else:
-		show_banner(tr("STG_" + story.id), tr("STORY_KIND_" + spec.kind), Defs.SECTOR_INFO[sector()].color, "round", 1.8)
+		show_banner(tr("STG_" + story.id), tr("STORY_KIND_" + spec.get("label", spec.kind)), Defs.SECTOR_INFO[sector()].color, "round", 1.8)
 
 func _story_end_combat(c: Combat, won: bool) -> void:
 	var p := me()
@@ -1963,6 +1963,8 @@ func _story_finish(cleared: bool) -> void:
 	var fresh: Array = []
 	if cleared:
 		Story.record(story.id, n)
+		if story.id == "c0s3": # 훈련장을 마치면 기본 안내(첫 판 튜토리얼)는 끝난 것으로
+			Tutorial.mark_seen("main")
 		fresh = Story.unlock(spec.get("unlock", []))
 		for u in fresh:
 			Records.see("unit", u)
