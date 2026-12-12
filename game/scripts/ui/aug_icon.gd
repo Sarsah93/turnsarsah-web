@@ -1,5 +1,6 @@
 # 은총(증강) 카드 그림: 이모지 대신 직접 그린 스티커풍 그림 (docs/DESIGN_RULES.md 1장)
-# ItemIcon 과 같은 화풍: 흰 스티커 여백 → 잉크 외곽선 → 파스텔 속. 디자인 좌표 0..100.
+# ItemIcon 과 같은 잉크 외곽선 + 파스텔 속. 카드 바탕이 흰색이라 물건마다 흰 여백은 두지 않는다
+# (겹친 물건 사이에 흰 띠가 생겨 따로 오려 붙인 것처럼 보였다). 디자인 좌표 0..100.
 # 비유(🌈)가 아니라 게임 속 물건(카드, 와일디, 슈틀링)으로 효과를 보여 준다.
 class_name AugIcon
 extends Control
@@ -7,7 +8,6 @@ extends Control
 const INK := Color("#3a2d4f")
 const PAPER := Color("#fffdf8")
 const W_INK := 2.8   # 잉크 선 굵기
-const W_RIM := 4.0   # 흰 스티커 여백(잉크 선 바깥)
 const DRAWN := ["bottom_deal", "dyschromatopsia", "oneness"]
 
 var aug_id := ""
@@ -53,17 +53,13 @@ static func _closed(pts: PackedVector2Array) -> PackedVector2Array:
 	c.append(pts[0])
 	return c
 
-## 스티커 모양: 흰 여백 → 속 → 잉크 선
-static func _shape(ci: CanvasItem, pts: PackedVector2Array, fill: Color, rim := true) -> void:
+## 모양: 속 → 잉크 선
+static func _shape(ci: CanvasItem, pts: PackedVector2Array, fill: Color) -> void:
 	var c := _closed(pts)
-	if rim:
-		ci.draw_polyline(c, Color.WHITE, W_INK + W_RIM * 2, true)
 	ci.draw_colored_polygon(pts, fill)
 	ci.draw_polyline(c, INK, W_INK, true)
 
-static func _dot(ci: CanvasItem, p: Vector2, rad: float, fill: Color, rim := false) -> void:
-	if rim:
-		ci.draw_circle(p, rad + W_INK / 2 + W_RIM, Color.WHITE)
+static func _dot(ci: CanvasItem, p: Vector2, rad: float, fill: Color) -> void:
 	ci.draw_circle(p, rad + W_INK / 2, INK)
 	ci.draw_circle(p, rad - W_INK / 2, fill)
 
@@ -94,7 +90,7 @@ static func _bottom_deal(ci: CanvasItem, base: Transform2D) -> void:
 	_shape(ci, _rrect(36, 50, 6), PAPER)
 	# 와일디 얼굴: 머리띠 + 둥근 모니터 머리 + 하늘색 눈 + 귀마개
 	ci.draw_arc(Vector2(0, 1), 12.5, PI * 1.08, PI * 1.92, 14, INK, 2.6, true)
-	_shape(ci, _rrect(21, 16, 6), INK, false)
+	_shape(ci, _rrect(21, 16, 6), INK)
 	ci.draw_circle(Vector2(-4.6, 2), 2.5, Color("#7ff0ff"))
 	ci.draw_circle(Vector2(4.6, 2), 2.5, Color("#7ff0ff"))
 	ci.draw_arc(Vector2(0, 5.5), 2.2, 0.3, PI - 0.3, 6, Color("#7ff0ff"), 1.4, true)
@@ -146,9 +142,6 @@ static func _dyschromatopsia(ci: CanvasItem, base: Transform2D) -> void:
 	var l := Vector2(38, 59)
 	var r := Vector2(66, 55)
 	var rad := 13.0
-	for c in [l, r]:
-		ci.draw_circle(c, rad + W_INK / 2 + W_RIM, Color.WHITE)
-	ci.draw_line(l, r, Color.WHITE, W_INK + W_RIM * 2, true)
 	for c in [l, r]:
 		ci.draw_circle(c, rad, Color(1, 0.72, 0.84, 0.42))
 	for part in Geometry2D.intersect_polygons(dpts, _circle_pts(l, rad)): # 렌즈 안의 ♦ 는 ♥ 빛깔
@@ -203,7 +196,6 @@ static func _oneness(ci: CanvasItem, base: Transform2D) -> void:
 	# 잔상을 꿰뚫고 지나가는 화살
 	var a0 := Vector2(8, 52)
 	var a1 := Vector2(60, 46)
-	ci.draw_line(a0, a1, Color.WHITE, 2.6 + W_RIM * 2, true)
 	ci.draw_line(a0, a1, INK, 2.6, true)
 	_shape(ci, PackedVector2Array([Vector2(70, 45), Vector2(58, 40), Vector2(60, 52)]), Color("#c8d4e8"))
 	ci.draw_colored_polygon(PackedVector2Array([a0, Vector2(2, 45), Vector2(14, 50)]), Color("#ff8fbd"))
