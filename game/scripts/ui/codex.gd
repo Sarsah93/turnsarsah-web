@@ -5,7 +5,6 @@ extends Control
 
 const TABS := [["unit", "CODEX_TAB_UNITS"], ["tale", "CODEX_TAB_TALES"], ["trait", "CODEX_TAB_TRAITS"], ["item", "CODEX_TAB_ITEMS"],
 	["boss", "CODEX_TAB_BOSSES"], ["stats", "CODEX_TAB_STATS"]]
-const LAND_ICON := {"meadow": "🌿", "desert": "🏜", "forest": "🪓", "cave": "🔮", "swamp": "🐊", "lava": "🔥", "joker": "🃏", "legend": "✦"}
 const LOCKED := Color(0.23, 0.18, 0.32)
 
 var _tab := "unit"
@@ -160,7 +159,7 @@ func _units(body: HBoxContainer) -> void:
 		var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
 		var lh := HBoxContainer.new()
 		var col: Color = Color.html(Defs.trait_def(land).color) if land != "joker" else Color("#a35cff")
-		lh.add_child(Style.chip(LAND_ICON[land] + " " + tr("SECTOR_" + land), col, 14 if c else 16))
+		lh.add_child(Style.icon_chip("land_" + land, tr("SECTOR_" + land), col, 14 if c else 16))
 		lh.add_child(Style.label("%d/%d" % [n_seen, defs.size()], 13 if c else 15, Style.INK_SOFT))
 		left.add_child(lh)
 		var grid := GridContainer.new()
@@ -241,7 +240,7 @@ func _unit_detail(v: VBoxContainer, id: String) -> void:
 		meta.add_child(Style.chip(tr("ROLE_" + d.role), Style.INK_SOFT, 13))
 		hv.add_child(meta)
 	else:
-		hv.add_child(Style.chip(LAND_ICON[d.sector] + " " + tr("SECTOR_" + d.sector), Style.INK_SOFT, 13))
+		hv.add_child(Style.icon_chip("land_" + d.sector, tr("SECTOR_" + d.sector), Style.INK_SOFT, 13))
 	head.add_child(hv)
 	v.add_child(head)
 	if not seen:
@@ -319,7 +318,9 @@ func _tales(body: HBoxContainer) -> void:
 			var defs := _land_defs(land)
 			var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
 			var n_star := defs.filter(func(d): return tale_unit_open(d.id) == 2).size()
-			b.text = "%s %s\n%d/%d  ★%d" % [LAND_ICON[land], tr("SECTOR_" + land), n_seen, defs.size(), n_star]
+			b.text = "%s\n%d/%d  ★%d" % [tr("SECTOR_" + land), n_seen, defs.size(), n_star]
+			b.icon = GameIcon.tex("land_" + land, 34 if c else 42)
+			b.add_theme_constant_override("h_separation", 8)
 		b.add_theme_font_size_override("font_size", 16 if c else 19)
 		b.add_theme_color_override("font_color", Style.INK)
 		b.add_theme_color_override("font_hover_color", Style.INK)
@@ -592,7 +593,7 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var nv := VBoxContainer.new()
 	nv.alignment = BoxContainer.ALIGNMENT_CENTER
 	nv.add_theme_constant_override("separation", 0)
-	nv.add_child(Style.label(LAND_ICON[_land] + " " + tr("SECTOR_" + _land), 24 if c else 30, ink))
+	nv.add_child(GameIcon.row("land_" + _land, tr("SECTOR_" + _land), 24 if c else 30, ink, 8))
 	nv.add_child(Style.label(tr("TALE_%s_TAG" % _land), 15 if c else 18, Color(ink, 0.85)))
 	bh.add_child(nv)
 	band.add_child(bh)
@@ -1032,7 +1033,7 @@ func _traits(body: HBoxContainer) -> void:
 		var p := _card()
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
-		var ic := Style.chip(t.icon, Color.html(t.color) if seen else Color("#c9bfd4"), 18 if c else 22)
+		var ic := Style.trait_chip(t, "", Color.html(t.color) if seen else Color("#c9bfd4"), 18 if c else 22)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var tv := VBoxContainer.new()
@@ -1141,7 +1142,7 @@ func _bosses(body: HBoxContainer) -> void:
 		var tv := VBoxContainer.new()
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var nm := HBoxContainer.new()
-		nm.add_child(Style.chip(LAND_ICON[b.sector] + " " + tr("SECTOR_" + b.sector), Color.html(Defs.trait_def(b.sector).color), 13))
+		nm.add_child(Style.icon_chip("land_" + b.sector, tr("SECTOR_" + b.sector), Color.html(Defs.trait_def(b.sector).color), 13))
 		nm.add_child(Style.label(Defs.unit_name(b.unit) if seen else "???", 18 if c else 22, Style.INK))
 		if won:
 			nm.add_child(Style.chip("✓ " + tr("CODEX_BEATEN"), Style.GOLD, 13))

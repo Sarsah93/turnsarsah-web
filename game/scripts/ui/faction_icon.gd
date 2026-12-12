@@ -1,16 +1,29 @@
 # 진영(땅) 아이콘: 시안(draft)별 SVG 묶음에서 골라 쓴다 (docs/DESIGN_RULES.md 1장, 이모지 대신)
+# 게임 어디서든 GameIcon 이름 "land_<땅>" 으로 부르면 여기로 온다 (Defs.TRAITS 의 icon 값)
 # 시안 파일: scripts/ui/faction_drafts/<draft>.gd 의 const BODY := {land: "<svg 안쪽, viewBox 0 0 48 48>"}
 # 비교 시트: scenes/faction_sheet.tscn (FACTION_DRAFT=crest_01 같은 환경변수로 시안 선택)
 class_name FactionIcon
 extends RefCounted
 
 const LANDS := ["meadow", "desert", "forest", "cave", "swamp", "lava", "joker", "legend"]
-## 게임에 쓰는 시안 (고르기 전까지는 비교용, 화면은 아직 이모지)
-static var draft := "crest_01"
+## 사용자가 고른 후보 5개 (설정 > 화면 > 진영 아이콘에서 바꿈). 1 문장 방패 / 2 밀랍 봉인 / 5 트럼프 카드 / 6 젤리 사탕 / 10 다이컷 스티커
+const SHORTLIST := ["crest_01", "crest_02", "crest_05", "crest_06", "crest_10"]
+## 설정이 없을 때 쓰는 시안
+static var draft := "crest_06"
 static var _cache := {}
 
+## 지금 화면에 쓰는 시안: 설정값(후보 중 하나) → 없으면 draft
+static func current() -> String:
+	var ml := Engine.get_main_loop() as SceneTree
+	var st: Node = ml.root.get_node_or_null("Settings") if ml else null
+	if st:
+		var v := str(st.get_v("land_icon"))
+		if v in SHORTLIST:
+			return v
+	return draft
+
 static func body(land: String, which := "") -> String:
-	var d := which if which != "" else draft
+	var d := which if which != "" else current()
 	var path := "res://scripts/ui/faction_drafts/%s.gd" % d
 	if not ResourceLoader.exists(path):
 		return ""
@@ -19,7 +32,7 @@ static func body(land: String, which := "") -> String:
 	return str(b.get(land, ""))
 
 static func tex(land: String, px: int, which := "") -> Texture2D:
-	var d := which if which != "" else draft
+	var d := which if which != "" else current()
 	var key := "%s/%s@%d" % [d, land, px]
 	if _cache.has(key):
 		return _cache[key]

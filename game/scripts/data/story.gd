@@ -534,7 +534,7 @@ static func has_run(id: String) -> bool:
 static func goal_text(g: Dictionary) -> String:
 	match g.type:
 		"trait":
-			return TranslationServer.translate("GOAL_TRAIT") % [Defs.trait_def(g.id).icon + " " + TranslationServer.translate("TRAIT_" + g.id), Defs.TRAIT_THRESHOLDS[int(g.lv) - 1]]
+			return TranslationServer.translate("GOAL_TRAIT") % [("" if str(Defs.trait_def(g.id).icon).begins_with("land_") else Defs.trait_def(g.id).icon + " ") + TranslationServer.translate("TRAIT_" + g.id), Defs.TRAIT_THRESHOLDS[int(g.lv) - 1]]
 		"hand":
 			return TranslationServer.translate("GOAL_HAND") % TranslationServer.translate("HAND_" + g.min)
 		"survive":

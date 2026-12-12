@@ -199,7 +199,7 @@ const RAW_LAVA := [
 	["forge_master", "lava", "D", 14, "fighter", {"kind": "mint", "power": 5.0, "status": "stun", "duration": 1.5},
 		{"body": "lava", "sculpt": "forge_master", "pal": 1, "skin": "#5e5870", "accent": "#ffb347", "eyes": "glow"}],
 ]
-const LAVA_TRAIT := {"id": "lava", "kind": "sector", "color": "#ff6a3a", "icon": "🔥"}
+const LAVA_TRAIT := {"id": "lava", "kind": "sector", "color": "#ff6a3a", "icon": "land_lava"}
 var season3 := false
 ## 시즌 3을 모두에게 열지. 열 때 true 로 (개발 빌드 "dev" 에서는 늘 켜짐, --s3=0 으로 끌 수 있음)
 const SEASON3_OPEN := false
@@ -222,8 +222,8 @@ func lands() -> Array:
 
 ## 땅 바깥 무리(전설·조커)의 표시용 정의 — trait_def 가 이걸로 대신 답한다(시너지 계산에는 안 쓰임)
 const EXTRA_LANDS := {
-	"legend": {"id": "legend", "kind": "sector", "color": "#e0a020", "icon": "✦"},
-	"joker": {"id": "joker", "kind": "sector", "color": "#a35cff", "icon": "🃏"},
+	"legend": {"id": "legend", "kind": "sector", "color": "#e0a020", "icon": "land_legend"},
+	"joker": {"id": "joker", "kind": "sector", "color": "#a35cff", "icon": "land_joker"},
 }
 
 var units: Array = []          # 일반 유닛 40종 (Dictionary)
@@ -304,11 +304,11 @@ var TRAITS := [
 	{"id": "H", "kind": "suit", "color": "#e2475f", "icon": "♥"},
 	{"id": "D", "kind": "suit", "color": "#ff8a3d", "icon": "♦"},
 	{"id": "C", "kind": "suit", "color": "#2f9e6e", "icon": "♣"},
-	{"id": "meadow", "kind": "sector", "color": "#6cc04a", "icon": "🌿"},
-	{"id": "desert", "kind": "sector", "color": "#e0a03a", "icon": "🏜"},
-	{"id": "forest", "kind": "sector", "color": "#7a9a4a", "icon": "🪓"},
-	{"id": "cave", "kind": "sector", "color": "#8a7ae0", "icon": "🔮"},
-	{"id": "swamp", "kind": "sector", "color": "#3aa0a0", "icon": "🐊"},
+	{"id": "meadow", "kind": "sector", "color": "#6cc04a", "icon": "land_meadow"},
+	{"id": "desert", "kind": "sector", "color": "#e0a03a", "icon": "land_desert"},
+	{"id": "forest", "kind": "sector", "color": "#7a9a4a", "icon": "land_forest"},
+	{"id": "cave", "kind": "sector", "color": "#8a7ae0", "icon": "land_cave"},
+	{"id": "swamp", "kind": "sector", "color": "#3aa0a0", "icon": "land_swamp"},
 ]
 const TRAIT_THRESHOLDS := [2, 4, 6]
 const TRAIT_VALUES := {

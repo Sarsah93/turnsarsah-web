@@ -168,6 +168,8 @@ static func has(name: String) -> bool:
 
 ## px 크기 텍스처 (화면 배율을 따라 2배로 구워 흐림을 막는다)
 static func tex(name: String, px: int) -> Texture2D:
+	if name.begins_with("land_"):
+		return FactionIcon.tex(name.substr(5), px)
 	var key := "%s@%d" % [name, px]
 	if _cache.has(key):
 		return _cache[key]
@@ -197,7 +199,7 @@ static func row(name: String, text: String, size: int, color: Color, gap := 4) -
 	h.add_theme_constant_override("separation", gap)
 	h.alignment = BoxContainer.ALIGNMENT_CENTER
 	h.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	h.add_child(rect(name, int(size * 1.15)))
+	h.add_child(rect(name, int(size * (1.45 if name.begins_with("land_") else 1.15))))
 	if text != "":
 		h.add_child(Style.label(text, size, color))
 	return h

@@ -252,6 +252,29 @@ static func icon_chip(icon: String, text: String, bg: Color, size := 16, fg := C
 	p.add_child(GameIcon.row(icon, text, size, fg, 3))
 	return p
 
+## 특성 칩: 진영은 그린 아이콘("land_*"), 문양(♠♥♦♣)은 글자
+static func trait_chip(td: Dictionary, text: String, bg: Color, size := 16, fg := Color.WHITE, sep := " ") -> PanelContainer:
+	var ic := str(td.get("icon", ""))
+	if ic.begins_with("land_"):
+		if text == "":
+			# 아이콘만: 그림이 주인공 → 크게, 좌우 여백은 좁게
+			var p := icon_chip(ic, "", bg, int(size * 1.25), fg)
+			var sb: StyleBoxFlat = p.get_theme_stylebox("panel")
+			sb.content_margin_left = maxf(6.0, roundf(size * 0.4))
+			sb.content_margin_right = sb.content_margin_left
+			sb.content_margin_top = 1
+			sb.content_margin_bottom = 1
+			return p
+		return icon_chip(ic, text, bg, size, fg)
+	return chip(ic + (sep if text != "" else "") + text, bg, size, fg)
+
+## 특성 이름 줄 (아이콘 + 글자)
+static func trait_label(td: Dictionary, text: String, size: int, color: Color) -> Control:
+	var ic := str(td.get("icon", ""))
+	if ic.begins_with("land_"):
+		return GameIcon.row(ic, text, size, color, 6)
+	return label(ic + " " + text, size, color)
+
 ## 플레이어 얼굴 칩: 플레이어 색 바탕 + 그린 얼굴(Game.face). 얼굴은 글자보다 조금 크게
 static func avatar(p: Dictionary, size := 16) -> PanelContainer:
 	return icon_chip(Game.face(p), "", Color.html(p.color), int(size * 1.15), INK)

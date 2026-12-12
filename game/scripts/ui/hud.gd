@@ -614,7 +614,7 @@ func _build_traits() -> void:
 		for t in secs.slice(0, 5):
 			var td0: Dictionary = Defs.trait_def(t.id)
 			var on0: bool = t.level > 0
-			var ch := Style.chip("%s%d" % [td0.icon, t.count], Color.html(td0.color) if on0 else Color("#cfc6da"), 13)
+			var ch := Style.trait_chip(td0, str(t.count), Color.html(td0.color) if on0 else Color("#cfc6da"), 13, Color.WHITE, "")
 			ch.mouse_filter = Control.MOUSE_FILTER_STOP
 			_hook_trait_hover(ch, t.id, t.level)
 			line.add_child(ch)
@@ -638,7 +638,7 @@ func _build_traits() -> void:
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 6)
 		row.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var ic := Style.chip(td.icon, Color.html(td.color) if on else Color("#cfc6da"), 15 if compact else 18)
+		var ic := Style.trait_chip(td, "", Color.html(td.color) if on else Color("#cfc6da"), 15 if compact else 18)
 		ic.custom_minimum_size = Vector2(30, 27) if compact else Vector2(36, 32)
 		ic.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		row.add_child(ic)
@@ -852,7 +852,7 @@ func _show_trait_tip(id: String, level: int, brief := false) -> void:
 		tooltip.visible = true
 		return
 	var td: Dictionary = Defs.trait_def(id)
-	v.add_child(Style.label("%s %s" % [td.icon, tr("TRAIT_" + id)], 17 if compact else 20, Color.html(td.color)))
+	v.add_child(Style.trait_label(td, tr("TRAIT_" + id), 17 if compact else 20, Color.html(td.color)))
 	if not brief:
 		var d := Style.label(tr("TRAIT_" + id + "_DESC"), 14 if compact else 16, Style.INK)
 		d.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
@@ -1507,12 +1507,12 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		var t: String = up[0]
 		var n_next := _trait_count(me, t) + 1
 		var tcol := Color.html(Defs.trait_def(t).color)
-		var sc := _sticker(Style.chip("%s %s %d" % [Defs.trait_def(t).icon, tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13))
+		var sc := _sticker(Style.trait_chip(Defs.trait_def(t), "%s %d" % [tr("TRAIT_" + t), n_next], tcol, 11 if compact else 13))
 		port.add_child(sc)
 		# 카드 칸 오른쪽 위에 붙임. 왼쪽 무늬 카드와 겹칠 만큼 길면 이름을 빼고 '아이콘 + 수'만
 		if not _pin_top_right(sc, 188 * k, 6 * k, 44 * k):
 			sc.queue_free()
-			sc = _sticker(Style.chip("%s %d" % [Defs.trait_def(t).icon, n_next], tcol, 11 if compact else 13))
+			sc = _sticker(Style.trait_chip(Defs.trait_def(t), str(n_next), tcol, 11 if compact else 13))
 			port.add_child(sc)
 			_pin_top_right(sc, 188 * k, 6 * k)
 	if not afford:

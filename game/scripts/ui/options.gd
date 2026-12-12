@@ -268,6 +268,7 @@ func _settings(v: VBoxContainer) -> void:
 	_choice(body, "OPT_FPS", "fps", [[0, tr("OPT_FPS_AUTO")], [60, "60"], [30, "30"]])
 	_toggle(body, "OPT_LOW_END", "low_end", "OPT_LOW_END_HINT")
 	_toggle(body, "OPT_COLORBLIND", "colorblind", "OPT_COLORBLIND_HINT")
+	_land_icons(body)
 	_pic_slider(body, "OPT_BRIGHTNESS", "brightness", 0.5, 1.2)
 	_pic_slider(body, "OPT_CONTRAST", "contrast", 0.6, 1.3)
 	_pic_slider(body, "OPT_SATURATION", "saturation", 0.3, 1.3)
@@ -393,6 +394,32 @@ func _choice(body: VBoxContainer, key: String, sk: String, opts: Array, cur: Var
 				cb.call(val)
 			else:
 				Settings.set_v(sk, val)
+			_build())
+		flow.add_child(b)
+	row.add_child(flow)
+
+## 진영 아이콘 모양: 후보 시안마다 그 모양의 아이콘 3개를 단추에 그려 보여 준다
+func _land_icons(body: VBoxContainer) -> void:
+	var row := _row(body, "OPT_LAND_ICON", "OPT_LAND_ICON_HINT")
+	var flow := HFlowContainer.new()
+	flow.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	flow.add_theme_constant_override("h_separation", 6)
+	flow.add_theme_constant_override("v_separation", 6)
+	var cur := FactionIcon.current()
+	var px := 22 if _compact() else 26
+	for d in FactionIcon.SHORTLIST:
+		var b := Style.button("", Style.GOLD if d == cur else Style.PAPER, 16)
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 2)
+		h.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		for land in ["meadow", "cave", "lava"]:
+			h.add_child(FactionIcon.rect(land, px, d))
+		b.add_child(h)
+		b.custom_minimum_size = Vector2(px * 3 + 26, px + 16)
+		h.position = (b.custom_minimum_size - Vector2(px * 3 + 4, px)) / 2.0
+		var val: String = d
+		b.pressed.connect(func():
+			Settings.set_v("land_icon", val)
 			_build())
 		flow.add_child(b)
 	row.add_child(flow)

@@ -405,6 +405,8 @@ OPT_LOW_END,Low-end mode,저사양 모드,軽量モード,低配模式,低配模
 OPT_LOW_END_HINT,"No shadows, lower 3D resolution, 30 fps. Saves battery.","그림자 끄기, 3D 해상도 낮춤, 30프레임. 배터리 절약.",影なし・3D解像度ダウン・30fps。バッテリー節約。,关闭阴影、降低3D分辨率、30帧。省电。,關閉陰影、降低3D解析度、30幀。省電。
 OPT_COLORBLIND,Colorblind mode,색약 모드,色覚サポート,色弱模式,色弱模式
 OPT_COLORBLIND_HINT,"Colors that stay distinct for color vision deficiency, plus shape cues.",색이 아닌 밝기·모양으로도 구분되게 바꿔요.,色だけでなく明るさと形でも見分けられます。,改用明暗与形状也能区分的配色。,改用明暗與形狀也能區分的配色。
+OPT_LAND_ICON,Land icons,진영 아이콘,陣営アイコン,阵营图标,陣營圖示
+OPT_LAND_ICON_HINT,Pick the badge style for land synergies.,땅 시너지에 쓰는 아이콘 모양을 골라요.,陣営シナジーのアイコンの形を選べます。,选择阵营羁绊图标的样式。,選擇陣營羈絆圖示的樣式。
 OPT_BRIGHTNESS,Brightness,밝기,明るさ,亮度,亮度
 OPT_CONTRAST,Contrast,명암,コントラスト,对比度,對比度
 OPT_SATURATION,Color intensity,채도,彩度,饱和度,飽和度
