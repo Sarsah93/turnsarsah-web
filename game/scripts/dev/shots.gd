@@ -278,7 +278,11 @@ static func apply(id: String, main: Node) -> void:
 			base_state(2, 1)
 			Game.me().augments = []
 			Game.phase = "augment"
-			Game.augment_choices = ["chip_invest", "phase_shift", "overload"]
+			Game.augment_choices = ["chip_invest", "gear", "phase_shift"] # 실버·골드·프리즘 한 장씩 (등급 겉모습 비교)
+			Game.aug_rerolls = 1
+			for a in OS.get_cmdline_user_args():
+				if a.begins_with("--auglook="):
+					AugTier.LOOK = a.trim_prefix("--auglook=")
 			Game.changed.emit()
 		"8":
 			base_state(2, 7)

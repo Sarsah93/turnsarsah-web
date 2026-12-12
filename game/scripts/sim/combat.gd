@@ -179,6 +179,14 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 	for u in hand.scoring:
 		scoring_set[u] = true
 	var overload := 1.0 + 0.1 * mini(3, setup.get("overload", 0))
+	var deck_suits := 0 # 풀 덱: 보드 위 서로 다른 무늬 수 (조커 제외)
+	if "full_deck" in aug:
+		var seen_suits := {}
+		for p in placed:
+			var sd: String = Defs.unit(p.unit.def).suit
+			if sd != "W":
+				seen_suits[sd] = true
+		deck_suits = seen_suits.size()
 	var boss: Dictionary = setup.get("boss", {})
 	var TV := Defs.TRAIT_VALUES
 	var out: Array[Fighter] = []
@@ -241,6 +249,18 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		if "prepper" in aug: hp += 150
 		if "sharp_cards" in aug: ad *= 1.15
 		if "biorhythm" in aug: regen += 0.015
+		if "thick_hide" in aug:
+			armor += 20
+			mr += 20
+		if "quick_hands" in aug: as_ *= 1.12
+		if "mana_tea" in aug: start_mana += 20
+		if "magnifier" in aug: crit += 0.2
+		if "royal_seal" in aug and is_scoring:
+			hp *= 1.3
+			ad *= 1.3
+		if "full_deck" in aug:
+			hp *= 1.0 + 0.08 * deck_suits
+			ad *= 1.0 + 0.08 * deck_suits
 		if setup.get("creep", false):
 			hp *= 0.55
 			ad *= 0.6
@@ -289,7 +309,7 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.cd = 0.15 + ((start_id + i) % 5) * 0.07
 		var sector: String = d.sector
 		var xm := X_SECTOR_MULT
-		f.lifesteal = TV.forest.lifesteal[lv.call("forest")] * xm if sector == "forest" else 0.0
+		f.lifesteal = (TV.forest.lifesteal[lv.call("forest")] * xm if sector == "forest" else 0.0) + (0.12 if "vampire_chip" in aug else 0.0)
 		f.bleed_chance = (minf(1.0, TV.meadow.chance[lv.call("meadow")] * xm) if sector == "meadow" else 0.0) + (0.1 if "utilization" in aug else 0.0)
 		f.poison_chance = (minf(1.0, TV.desert.chance[lv.call("desert")] * xm) if sector == "desert" else 0.0) + (0.1 if "utilization" in aug else 0.0)
 		f.poison_power = TV.desert.power[lv.call("desert")] * xm if sector == "desert" else 0.01
@@ -301,7 +321,7 @@ static func _build(setup: Dictionary, team: int, start_id: int) -> Dictionary:
 		f.dmg_taken = 0.88 if "gear" in aug else 1.0
 		f.dmg_dealt = overload if "overload" in aug else 1.0
 		f.double_cast = is_scoring and hb.get("double_cast", false)
-		f.invuln_t = hb.get("invuln", 0.0) if is_scoring else 0.0
+		f.invuln_t = maxf(hb.get("invuln", 0.0) if is_scoring else 0.0, 2.0 if "opening_guard" in aug else 0.0)
 		f.is_boss = is_boss
 		f.scoring = is_scoring
 		f.execute_bonus = 0.2 if "unstable_sync" in aug else 0.0

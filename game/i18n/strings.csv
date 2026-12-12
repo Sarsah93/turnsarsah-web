@@ -177,6 +177,26 @@ AUG_overload,Overload,과부하,オーバーロード,过载,過載
 AUG_overload_DESC,Same hand in a row: +10% damage per fight (max +30%).,같은 족보로 이어서 싸우면 피해가 10%씩 쌓여요(최대 30%).,同じ役で連続して戦うと、戦闘ごとにダメージ +10%（最大 +30%）。,连续以相同牌型战斗：每场伤害 +10%（最多 +30%）。,連續以相同牌型戰鬥：每場傷害 +10%（最多 +30%）。
 AUG_unstable_sync,Finisher,불안정 동조,フィニッシャー,终结者,終結者
 AUG_unstable_sync_DESC,+20% damage to enemies below 50% HP.,체력이 절반 이하인 적에게 주는 피해가 20% 올라요.,HP50%以下の敵へのダメージ +20%。,对生命低于50%的敌人伤害 +20%。,對生命低於50%的敵人傷害 +20%。
+AUG_thick_hide,Thick Hide,두꺼운 털가죽,厚い毛皮,厚实毛皮,厚實毛皮
+AUG_thick_hide_DESC,Your pets gain +20 Armor and +20 Magic Resist.,모든 아군의 방어력과 마법 저항력이 20씩 올라요.,味方のペットの防御力と魔法耐性 +20。,友方宠物的护甲和魔抗 +20。,友方寵物的護甲和魔抗 +20。
+AUG_quick_hands,Quick Hands,재빠른 손놀림,早業,快手,快手
+AUG_quick_hands_DESC,Your pets attack 12% faster.,모든 아군의 공격 속도가 12% 올라요.,味方のペットの攻撃速度 +12%。,友方宠物的攻击速度 +12%。,友方寵物的攻擊速度 +12%。
+AUG_study_notes,Practice Log,연습 일지,練習ノート,练习笔记,練習筆記
+AUG_study_notes_DESC,Gain 8 XP now.,바로 경험치 8을 받아요.,すぐに経験値を8獲得。,立即获得8点经验。,立即獲得8點經驗。
+AUG_mana_tea,Mana Tea,마나 차,マナティー,法力茶,法力茶
+AUG_mana_tea_DESC,Your pets start each fight with +20 mana.,모든 아군이 전투를 마나 20 더 가지고 시작해요.,味方のペットは戦闘開始時にマナ +20。,友方宠物开战时法力 +20。,友方寵物開戰時法力 +20。
+AUG_vampire_chip,Vampire Chip,흡혈 칩,吸血チップ,吸血筹码,吸血籌碼
+AUG_vampire_chip_DESC,Your pets heal for 12% of the damage they deal.,모든 아군이 준 피해의 12%만큼 체력을 회복해요.,味方のペットは与えたダメージの12%を回復。,友方宠物回复造成伤害的12%。,友方寵物回復造成傷害的12%。
+AUG_magnifier,Magnifier,돋보기,虫めがね,放大镜,放大鏡
+AUG_magnifier_DESC,Your pets gain +20% critical strike chance.,모든 아군의 치명타 확률이 20% 올라요.,味方のペットのクリティカル率 +20%。,友方宠物的暴击率 +20%。,友方寵物的暴擊率 +20%。
+AUG_royal_seal,Royal Seal,왕의 인장,王の印章,王之印章,王之印章
+AUG_royal_seal_DESC,Pets in your poker hand gain +30% HP and ATK.,족보를 이룬 카드의 아군은 체력과 공격력이 30% 올라요.,役を作ったカードのペットはHPと攻撃力 +30%。,组成牌型的友方宠物生命和攻击力 +30%。,組成牌型的友方寵物生命和攻擊力 +30%。
+AUG_treasure_chest,Treasure Chest,보물 상자,宝箱,宝箱,寶箱
+AUG_treasure_chest_DESC,Gain 30 chips now.,바로 칩 30개를 받아요.,すぐにチップを30枚獲得。,立即获得30枚筹码。,立即獲得30枚籌碼。
+AUG_opening_guard,Opening Guard,개전 방어막,開戦バリア,开局护盾,開局護盾
+AUG_opening_guard_DESC,Your pets take no damage for the first 2 seconds of each fight.,전투가 시작되고 2초 동안 모든 아군이 피해를 받지 않아요.,戦闘開始から2秒間、味方のペットはダメージを受けない。,每场战斗开始后2秒内，友方宠物不受伤害。,每場戰鬥開始後2秒內，友方寵物不受傷害。
+AUG_full_deck,Full Deck,풀 덱,フルデッキ,全副牌组,全副牌組
+AUG_full_deck_DESC,+8% HP and ATK for each different suit on your board (up to +32%).,보드 위 무늬가 한 가지 다를 때마다 모든 아군의 체력과 공격력이 8%씩 올라요(최대 32%).,盤面のスートが1種類違うごとに味方のHPと攻撃力 +8%（最大32%）。,场上每多一种花色，友方生命和攻击力 +8%（最多32%）。,場上每多一種花色，友方生命和攻擊力 +8%（最多32%）。
 ITEM_dagger,Goblin Dagger,고블린 단검,ゴブリンの短剣,哥布林短剑,哥布林短劍
 ITEM_dagger_DESC,+%d%% ATK,공격력 +%d%%,攻撃力 +%d%%,攻击力 +%d%%,攻擊力 +%d%%
 ITEM_staff,Hex Staff,주술 지팡이,まじないの杖,咒术法杖,咒術法杖
@@ -341,6 +361,7 @@ LBL_TIER_1,Silver,실버,シルバー,白银,白銀
 LBL_TIER_2,Gold,골드,ゴールド,黄金,黃金
 LBL_TIER_3,Prism,프리즘,プリズム,棱彩,稜彩
 LBL_AUG_SUB,Stage %d · this boon lasts all game,스테이지 %d · 고른 은총은 이번 판이 끝날 때까지 이어져요,ステージ %d · 試合中ずっと有効,阶段 %d · 本局持续生效,階段 %d · 本局持續生效
+LBL_AUG_REROLL,Reroll (free),다시 뽑기 (무료),引き直し（無料）,重抽（免费）,重抽（免費）
 LBL_HP,HP,체력,HP,生命,生命
 LBL_AD,ATK,공격력,攻撃,攻击,攻擊
 LBL_AS,Speed,공속,攻速,攻速,攻速
@@ -623,7 +644,7 @@ VAR_classic_DESC,"8 players, 100 HP. Last one standing wins.","8명, 체력 100.
 VAR_long,Long Table,롱 테이블,ロングテーブル,长桌,長桌
 VAR_long_DESC,200 HP. A long game with room to build.,체력 200. 천천히 덱을 키우는 긴 판.,HP200。じっくりデッキを育てる長い勝負。,生命200。慢慢养成阵容的长局。,生命200。慢慢養成陣容的長局。
 VAR_crown,Triple Crown,트리플 크라운,トリプルクラウン,三冠王,三冠王
-VAR_crown_DESC,Win a set for a crown. First to 3 crowns wins.,한 판을 이기면 왕관 하나. 먼저 3개를 모으면 승리.,1セット勝つと王冠1つ。先に3つ集めたら勝利。,赢下一局得一顶王冠，先集齐3顶即获胜。,贏下一局得一頂王冠，先集齊3頂即獲勝。
+VAR_crown_DESC,Win a set for a crown. First to 2 crowns wins.,한 판을 이기면 왕관 하나. 먼저 2개를 모으면 승리.,1セット勝つと王冠1つ。先に2つ集めたら勝利。,赢下一局得一顶王冠，先集齐2顶即获胜。,贏下一局得一頂王冠，先集齊2頂即獲勝。
 VAR_endless,Endless Deal,엔드리스 딜,エンドレスディール,无尽发牌,無盡發牌
 VAR_endless_DESC,"Solo. Endless stages, 3 lives. How far can you go?","혼자서. 끝없는 스테이지, 목숨 3개. 어디까지 갈까?",ソロ。終わりのないステージ、ライフ3つ。どこまで行ける？,单人。无尽关卡，3条命。你能走多远？,單人。無盡關卡，3條命。你能走多遠？
 CROWN_SET_N,Set %d / %d,%d세트 / %d,第%dセット / %d,第%d局 / %d,第%d局 / %d

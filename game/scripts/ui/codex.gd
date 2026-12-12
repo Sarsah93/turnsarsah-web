@@ -1108,7 +1108,13 @@ func _items(body: HBoxContainer) -> void:
 		h.add_child(ic)
 		var tv := VBoxContainer.new()
 		tv.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tv.add_child(Style.label(tr("AUG_" + a.id) if seen else "???", 16 if c else 19, Style.INK))
+		var th := HBoxContainer.new()
+		th.add_theme_constant_override("separation", 6)
+		th.add_child(Style.label(tr("AUG_" + a.id) if seen else "???", 16 if c else 19, Style.INK))
+		var tch := AugTier.chip(a.tier, 11 if c else 13)
+		tch.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		th.add_child(tch)
+		tv.add_child(th)
 		tv.add_child(_wrap(tr("AUG_" + a.id + "_DESC") if seen else tr("CODEX_AUG_LOCKED"), 13 if c else 15, Style.INK if seen else Style.INK_SOFT))
 		h.add_child(tv)
 		p.add_child(h)

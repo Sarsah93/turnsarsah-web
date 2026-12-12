@@ -1875,18 +1875,17 @@ func _build_modal() -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 22)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	var tier_col := [Color.WHITE, Color("#c8d4e8"), Color("#ffd35c"), Color("#d6b8ff")]
 	for id in Game.augment_choices:
 		var a: Dictionary = Defs.augment_def(id)
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(250, 282) if compact else Vector2(280, 330)
-		var sb := Style.box(Color.WHITE, tier_col[a.tier].darkened(0.25), 24, 5, 6)
-		b.add_theme_stylebox_override("normal", sb)
-		var hv := sb.duplicate() as StyleBoxFlat
-		hv.bg_color = Color("#fffbe8")
-		b.add_theme_stylebox_override("hover", hv)
-		b.add_theme_stylebox_override("pressed", hv)
+		for k in ["normal", "hover", "pressed", "disabled"]:
+			b.add_theme_stylebox_override(k, StyleBoxEmpty.new())
+		var bg := AugTier.make(a.tier) # 등급별 카드 바탕 (실버·골드·프리즘)
+		b.add_child(bg)
+		b.mouse_entered.connect(bg.set_hot.bind(true))
+		b.mouse_exited.connect(bg.set_hot.bind(false))
 		b.pressed.connect(Game.choose_augment.bind(id))
 		var cv := VBoxContainer.new()
 		cv.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -1897,7 +1896,7 @@ func _build_modal() -> void:
 		cv.add_theme_constant_override("separation", 6 if compact else 10)
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER # 설명이 짧아도 아래가 텅 비지 않게
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var tc := Style.chip(tr("LBL_TIER_%d" % a.tier), tier_col[a.tier].darkened(0.3), 15)
+		var tc := AugTier.chip(a.tier, 15)
 		tc.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(tc)
 		var art := AugIcon.make(id, 70 if compact else 124)
@@ -1915,6 +1914,10 @@ func _build_modal() -> void:
 		b.add_child(cv)
 		row.add_child(b)
 	v.add_child(row)
+	if Game.aug_rerolls > 0: # 고를 때마다 무료 다시 뽑기 1번
+		var rb := Style.icon_button("reroll", tr("LBL_AUG_REROLL"), Color.WHITE, 16 if compact else 20, Game.reroll_augment)
+		rb.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		v.add_child(rb)
 
 ## 엔드리스 딜 선물 셋 중 하나
 func _build_gift_modal() -> void:

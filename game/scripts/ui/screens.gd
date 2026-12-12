@@ -1375,13 +1375,20 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 	nr.add_child(Style.label(tr("NET_NAME"), 16 if c else 20, Style.INK))
 	var ne := _line_edit(Net.nickname(), Net.NAME_MAX, 200 if c else 280, 16 if c else 20)
 	ne.text_changed.connect(func(t: String): Settings.set_v("nickname", t.strip_edges()))
-	ne.focus_exited.connect(func(): # 쓸 수 없는 글자는 빼고 보여 준다 (서버도 똑같이 거른다)
+	var bad_lbl := Style.label(tr("NET_NAME_BAD"), 13 if c else 16, Style.hex("#e0457b"))
+	bad_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bad_lbl.visible = false
+	ne.focus_exited.connect(func(): # 쓸 수 없는 글자·말은 빼고 보여 준다 (서버도 똑같이 거른다)
 		var cl := Net.clean_name(ne.text)
+		bad_lbl.visible = NameFilter.bad(cl)
+		if bad_lbl.visible:
+			cl = "Player%d" % (randi() % 9000 + 1000)
 		if cl != ne.text.strip_edges():
 			ne.text = cl
 			Settings.set_v("nickname", cl))
 	nr.add_child(ne)
 	v.add_child(nr)
+	v.add_child(bad_lbl)
 	var vr := HBoxContainer.new() # 어떤 모드로 할지 (빠른 대전은 같은 모드끼리만 묶인다)
 	vr.add_theme_constant_override("separation", 6 if c else 10)
 	vr.alignment = BoxContainer.ALIGNMENT_CENTER

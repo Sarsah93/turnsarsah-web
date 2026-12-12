@@ -17,6 +17,7 @@ var combat_t := 0.0
 var combat_deadline := 0.0
 var aug_choices := {}             # 자리 → [증강 id 3개]
 var aug_done := {}
+var seat_rerolls := {}            # 자리 → 남은 무료 은총 다시 뽑기
 var draft_done := {}
 var dirty_all := true             # 모두에게 전체 상태를 다시 보내야 함
 var dirty_me := {}                # 자리 → 그 사람에게 내 플레이어만 다시 보내기
@@ -86,19 +87,16 @@ func _begin_round() -> void:
 		dirty_all = true
 		return
 	if info.augment:
-		var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
+		var tier := Defs.aug_tier_for(stage)
 		aug_choices = {}
 		aug_done = {}
+		seat_rerolls = {}
 		for p in players:
 			if not p.alive:
 				continue
-			var mine: Array = p.augments
-			var a: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier == tier and not x.id in mine))
-			var b: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier != tier and not x.id in mine))
-			var ch: Array = []
-			for x in (a + b).slice(0, 3):
-				ch.append(x.id)
+			var ch := Defs.augment_offer(p.augments, tier, rng)
 			aug_choices[p.idx] = ch
+			seat_rerolls[p.idx] = 1
 			if not p.human:
 				_take_augment(p, ch[rng.randi_below(ch.size())])
 		phase = "augment"
@@ -113,9 +111,7 @@ func _take_augment(p: Dictionary, id: String) -> void:
 	if aug_done.has(p.idx):
 		return
 	aug_done[p.idx] = true
-	p.augments.append(id)
-	if id == "chip_invest": p.gold += 12
-	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
+	_gain_augment(p, id)
 
 func _to_planning() -> void:
 	for p in players:
@@ -175,6 +171,11 @@ func act(pi: int, action: String, args: Array) -> void:
 				dirty_all = true
 				if _all_humans(aug_done):
 					_to_planning()
+		"aug_reroll":
+			if phase == "augment" and args.is_empty() and not aug_done.has(pi) and int(seat_rerolls.get(pi, 0)) > 0:
+				seat_rerolls[pi] = int(seat_rerolls[pi]) - 1
+				aug_choices[pi] = Defs.augment_offer(p.augments + aug_choices.get(pi, []), Defs.aug_tier_for(stage), rng)
+				dirty_all = true
 		"draft":
 			if phase == "draft" and draft_wait < 0.0 and args.size() == 1 and args[0] is int:
 				_draft_pick(p, args[0])
@@ -478,4 +479,4 @@ func snapshot(pi: int) -> Dictionary:
 			ps.append(c)
 	return {"phase": phase, "timer": timer, "stage": stage, "round": round, "info": info, "players": ps, "ban_suit": ban_suit, "variant": variant, "set_no": set_no, "set_winner": set_winner,
 		"history": history, "draft": draft, "draft_wait": draft_wait,
-		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi)}
+		"augment_choices": aug_choices.get(pi, []) if phase == "augment" else [], "augment_done": aug_done.has(pi), "aug_rerolls": int(seat_rerolls.get(pi, 0))}

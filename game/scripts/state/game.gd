@@ -52,6 +52,7 @@ static func boss_rule_text(b: Dictionary) -> String:
 	return TranslationServer.translate("BOSS_RULE_" + rule)
 var enemy_board: Array = []
 var augment_choices: Array = []
+var aug_rerolls := 0                  # 은총 고르기: 남은 무료 다시 뽑기
 var draft: Array = []                # [{def, item, taken_by}]
 var selected := ""
 var joker_pick := ""                # 조커 합성 대체: 바꿀 대상을 고르는 중인 조커 uid
@@ -767,7 +768,7 @@ func stage_damage(st: int) -> int:
 # 전투 중에 끊기면 그 전투 직전 준비 단계로 돌아온다. 판이 끝나면 지운다.
 const RUN_SAVE_VERSION := 1
 const RUN_KEYS := ["variant", "set_no", "set_winner", "seed", "stage", "round", "info", "players", "pool", "ban_suit",
-	"lives", "gift_choices", "endless_new_best", "history", "unit_dmg", "unit_taken", "augment_choices", "draft", "phase"]
+	"lives", "gift_choices", "endless_new_best", "history", "unit_dmg", "unit_taken", "augment_choices", "aug_rerolls", "draft", "phase"]
 static var run_save_enabled := true
 
 ## 지금 판을 저장용 사전으로 (phase 를 주면 그 단계로 저장: 전투 직전 저장은 "planning")
@@ -1029,17 +1030,17 @@ func choose_gift(id: String) -> void:
 		"items":
 			for i in 2:
 				_gain_item(p, Defs.ITEMS[rng.randi_below(Defs.ITEMS.size())].id)
-		"augment":
-			var opts: Array = Defs.AUGMENTS.filter(func(x): return x.tier == 3 and not x.id in p.augments)
-			if opts.is_empty():
-				opts = Defs.AUGMENTS.filter(func(x): return not x.id in p.augments)
-			if not opts.is_empty():
-				var a: String = opts[rng.randi_below(opts.size())].id
-				p.augments.append(a)
-				Records.see("augment", a)
-				if a == "chip_invest": p.gold += 12
-				if a == "bottom_deal": _add_unit(p, Defs.WILD_ID)
-				show_banner(tr("AUG_" + a), tr("AUG_" + a + "_DESC"), "#8a7aff", "info", 2.4)
+		"augment": # 프리즘 은총 셋 중 하나를 고르게 (다시 뽑기 1번). 고르면 choose_augment 가 준비 시간으로 넘긴다
+			var offer := Defs.augment_offer(p.augments, 3, rng)
+			if not offer.is_empty():
+				gift_choices = []
+				info.gift = false
+				augment_choices = offer
+				aug_rerolls = 1
+				phase = "augment"
+				_autosave()
+				changed.emit()
+				return
 		"merge": # 가장 값진 유닛 하나의 별 하나 올리기
 			var best: Dictionary = {}
 			var bv := -1.0
@@ -1611,9 +1612,7 @@ func _sim_bots_round(living: Array) -> Array:
 		return living
 	for q in living:
 		if info.augment:
-			var a := BotBrain.pick_augment(q, stage, rng)
-			q.augments.append(a)
-			if a == "chip_invest": q.gold += 12
+			_gain_augment(q, BotBrain.pick_augment(q, stage, rng))
 		_return_shop(q.shop)
 		q.shop = _roll_shop(q)
 		_bot_turn(q)
@@ -1621,6 +1620,31 @@ func _sim_bots_round(living: Array) -> Array:
 	living = _eliminate()
 	_track_history()
 	return living
+
+## 은총을 얻는다: 목록에 넣고, 고를 때 한 번 받는 것(칩·경험치·와일드 봇)을 준다 (서버도 이것을 쓴다)
+func _gain_augment(p: Dictionary, id: String) -> void:
+	p.augments.append(id)
+	var g: Dictionary = Defs.AUG_ON_GAIN.get(id, {})
+	p.gold += int(g.get("gold", 0))
+	if g.has("xp"):
+		_gain_xp(p, int(g.xp))
+	for i in int(g.get("wild", 0)):
+		_add_unit(p, Defs.WILD_ID)
+
+## 은총 다시 뽑기 (고를 때마다 무료 1번): 방금 본 셋은 빼고 새로 셋
+func reroll_augment() -> void:
+	if phase != "augment" or aug_rerolls <= 0 or augment_wait:
+		return
+	Audio.sfx("reroll")
+	if is_online():
+		aug_rerolls = 0 # 서버 답이 올 때까지 두 번 누르지 않게
+		Net.act("aug_reroll", [])
+		changed.emit()
+		return
+	aug_rerolls -= 1
+	augment_choices = Defs.augment_offer(me().augments + augment_choices, Defs.aug_tier_for(stage), rng)
+	_autosave()
+	changed.emit()
 
 func choose_augment(id: String) -> void:
 	if is_online():
@@ -1634,15 +1658,11 @@ func choose_augment(id: String) -> void:
 		return
 	var p := me()
 	Audio.sfx("augment")
-	p.augments.append(id)
+	_gain_augment(p, id)
 	Records.see("augment", id)
-	if id == "chip_invest": p.gold += 12
-	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
 	for q in players:
 		if not q.human and q.alive:
-			var a := BotBrain.pick_augment(q, stage, rng)
-			q.augments.append(a)
-			if a == "chip_invest": q.gold += 12
+			_gain_augment(q, BotBrain.pick_augment(q, stage, rng))
 	augment_choices = []
 	_to_planning()
 
@@ -1757,13 +1777,8 @@ func _begin_round() -> void:
 		Audio.sfx("round_start")
 		return
 	if info.augment:
-		var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
-		var mine: Array = me().augments
-		var a: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier == tier and not x.id in mine))
-		var b: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier != tier and not x.id in mine))
-		augment_choices = []
-		for x in (a + b).slice(0, 3):
-			augment_choices.append(x.id)
+		augment_choices = Defs.augment_offer(me().augments, Defs.aug_tier_for(stage), rng)
+		aug_rerolls = 1
 		phase = "augment"
 		_autosave()
 		changed.emit()
@@ -2173,6 +2188,7 @@ func net_state(s: Dictionary) -> void:
 	draft = s.get("draft", [])
 	draft_wait = float(s.get("draft_wait", -1.0))
 	augment_choices = s.get("augment_choices", [])
+	aug_rerolls = int(s.get("aug_rerolls", 0))
 	augment_wait = bool(s.get("augment_done", false))
 	timer = float(s.timer)
 	var now_round := "%d-%d" % [stage, round]

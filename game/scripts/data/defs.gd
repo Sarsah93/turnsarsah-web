@@ -355,17 +355,41 @@ const AUGMENTS := [
 	{"id": "sharp_cards", "tier": 1},
 	{"id": "chip_invest", "tier": 1},
 	{"id": "utilization", "tier": 1},
+	{"id": "thick_hide", "tier": 1},
+	{"id": "quick_hands", "tier": 1},
+	{"id": "study_notes", "tier": 1},
+	{"id": "mana_tea", "tier": 1},
 	{"id": "oneness", "tier": 2},
 	{"id": "biorhythm", "tier": 2},
 	{"id": "gear", "tier": 2},
 	{"id": "dyschromatopsia", "tier": 2},
 	{"id": "bottom_deal", "tier": 2},
 	{"id": "prob_warp", "tier": 2},
+	{"id": "vampire_chip", "tier": 2},
+	{"id": "magnifier", "tier": 2},
 	{"id": "phase_shift", "tier": 3},
 	{"id": "pattern_jam", "tier": 3},
 	{"id": "overload", "tier": 3},
 	{"id": "unstable_sync", "tier": 3},
+	{"id": "royal_seal", "tier": 3},
+	{"id": "treasure_chest", "tier": 3},
+	{"id": "opening_guard", "tier": 3},
+	{"id": "full_deck", "tier": 3},
 ]
+## 스테이지별 은총 등급 (2-1 실버, 3-2 골드, 4-2 프리즘)
+static func aug_tier_for(stage: int) -> int:
+	return 1 if stage <= 2 else (2 if stage == 3 else 3)
+
+## 은총 셋 고르기: 그 등급에서 skip(이미 가진 것·방금 본 것)을 빼고 셋. 모자라면 다른 등급으로 채운다
+static func augment_offer(skip: Array, tier: int, rng: Rng) -> Array:
+	var a: Array = rng.shuffle(AUGMENTS.filter(func(x): return x.tier == tier and not x.id in skip))
+	var b: Array = rng.shuffle(AUGMENTS.filter(func(x): return x.tier != tier and not x.id in skip))
+	return (a + b).slice(0, 3).map(func(x): return x.id)
+
+## 고를 때 한 번 받는 것 (칩·경험치·와일드 봇). Game._gain_augment 가 쓴다
+const AUG_ON_GAIN := {
+	"chip_invest": {"gold": 12}, "treasure_chest": {"gold": 30}, "study_notes": {"xp": 8}, "bottom_deal": {"wild": 1},
+}
 ## 아이템: 같은 아이템(같은 단계) 두 개가 모이면 한 단계 위로 합쳐진다. id = "dagger"(1단계) / "dagger@2" / "dagger@3"
 const ITEM_MAX_TIER := 3
 const ITEM_TIER_MULT := [0.0, 1.0, 2.2, 4.5] # 단계별 능력치 배율 (두 개를 합치면 따로 끼는 것보다 조금 더 세고 칸도 아낀다)
@@ -472,7 +496,7 @@ const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150] # 마지막 칸(8스테�
 const VARIANTS := {
 	"classic": {"hp": 100, "icon": "card"},
 	"long": {"hp": 200, "icon": "candle"},
-	"crown": {"hp": 100, "icon": "crown", "crowns": 3, "sets": 5},
+	"crown": {"hp": 100, "icon": "crown", "crowns": 2, "sets": 3},
 	"endless": {"hp": 100, "icon": "infinity", "solo": true, "lives": 3, "cap": 12},
 }
 const ONLINE_VARIANTS := ["classic", "long", "crown"]

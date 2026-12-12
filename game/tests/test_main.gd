@@ -124,15 +124,15 @@ func _ready() -> void:
 	Game.next_set()
 	eq("next set", [Game.set_no, Game.screen, Game.stage, Game.me().alive, Game.me().hp, Game.crowns(Game.players[champ_idx])], [2, "game", 1, true, 100, 1])
 	var k3: int = (champ_idx + 1) % 8
-	Game.players[k3].crowns = 2
-	eq("third crown ends", Game._crown_award(Game.players[k3]), true)
+	Game.players[k3].crowns = int(Defs.VARIANTS.crown.crowns) - 1
+	eq("last crown ends", Game._crown_award(Game.players[k3]), true)
 	for q in Game.players:
 		q.place = 8 - q.idx
 	Game._crown_rank()
 	eq("crown rank", [Game.players[k3].place, Game.players[champ_idx].place], [1, 2])
 	Game.players[k3].crowns = 0
-	Game.set_no = 5
-	eq("fifth set ends", Game._crown_award(Game.players[5]), true)
+	Game.set_no = int(Defs.VARIANTS.crown.sets)
+	eq("last set ends", Game._crown_award(Game.players[5]), true)
 	# ── 엔드리스 딜: 혼자, 목숨 3, 최대 12레벨, 떠돌이 패거리·선물 라운드 ──
 	Game.start_variant("endless")
 	eq("endless solo", [Game.players.size(), Game.lives, Game.max_level(Game.me()), Game.screen], [1, 3, 12, "game"])
@@ -421,6 +421,42 @@ func _ready() -> void:
 	eq("difficulty strings", (BotBrain.DIFFS + ["mixed"]).all(func(d): return tr("DIFF_" + d) != "DIFF_" + d and tr("DIFF_%s_DESC" % d) != "DIFF_%s_DESC" % d), true)
 	eq("style strings", BotBrain.STYLES.all(func(st): return tr("STYLE_" + st) != "STYLE_" + st and PlayerPeek.STYLE_ICON.has(st)), true)
 	Records.reload()
+	# ── 은총: 등급마다 8개, 다시 뽑기, 고를 때 받는 것, 개전 방어막 ──
+	var ag_n := [0, 0, 0, 0]
+	for a in Defs.AUGMENTS:
+		ag_n[a.tier] += 1
+	eq("augments per tier", ag_n.slice(1), [8, 8, 8])
+	eq("augment strings, icons, bot values", Defs.AUGMENTS.filter(func(a): return tr("AUG_" + a.id) == "AUG_" + a.id or tr("AUG_%s_DESC" % a.id) == "AUG_%s_DESC" % a.id or not BotBrain.AUG_VALUE.has(a.id) or not FileAccess.get_file_as_string("res://scripts/ui/aug_icon.gd").contains('"%s": _' % a.id)).map(func(a): return a.id), [])
+	Game.new_game(4242)
+	Game.me().augments = []
+	Game.phase = "augment"
+	Game.stage = 2
+	Game.augment_choices = Defs.augment_offer([], 1, Game.rng)
+	Game.aug_rerolls = 1
+	var ag_first: Array = Game.augment_choices.duplicate()
+	Game.reroll_augment()
+	eq("augment reroll: new silver three", [Game.augment_choices.size(), Game.augment_choices.all(func(id): return not id in ag_first and Defs.augment_def(id).tier == 1), Game.aug_rerolls], [3, true, 0])
+	var ag_second: Array = Game.augment_choices.duplicate()
+	Game.reroll_augment()
+	eq("augment reroll only once", Game.augment_choices, ag_second)
+	var ag_p := Game.me()
+	var ag_gold: int = ag_p.gold
+	var ag_lv: int = ag_p.level * 1000 + ag_p.xp
+	Game._gain_augment(ag_p, "treasure_chest")
+	Game._gain_augment(ag_p, "study_notes")
+	eq("augment gains", [ag_p.gold - ag_gold, ag_p.level * 1000 + ag_p.xp > ag_lv, ag_p.augments.slice(-2)], [30, true, ["treasure_chest", "study_notes"]])
+	var ag_a := [{"unit": Game.make_unit("troll"), "hex": Vector2i(3, 0)}, {"unit": Game.make_unit("goblin"), "hex": Vector2i(2, 0)}]
+	var ag_b := [{"unit": Game.make_unit("orc_warrior", 2), "hex": Vector2i(3, 0)}, {"unit": Game.make_unit("goblin_archer", 2), "hex": Vector2i(3, 3)}]
+	var ag_c := Combat.create({"placed": ag_a, "augments": ["opening_guard"]}, {"placed": ag_b, "augments": []}, 31)
+	while ag_c.time < 1.9 and ag_c.winner < 0:
+		ag_c.step()
+	eq("opening guard: no damage in first 2s", ag_c.fighters.filter(func(f): return f.team == 0).all(func(f): return f.hp >= f.max_hp), true)
+	# 엔드리스 선물 '은총' → 프리즘 셋 중 고르기
+	Game.new_game(77, "endless")
+	Game.phase = "gift"
+	Game.gift_choices = ["augment", "gold", "items"]
+	Game.choose_gift("augment")
+	eq("endless gift opens prism pick", [Game.phase, Game.augment_choices.size(), Game.augment_choices.all(func(id): return Defs.augment_def(id).tier == 3), Game.aug_rerolls], ["augment", 3, true, 1])
 	# ── 꾸미기(스킨) ──
 	Cosmetics.reload()
 	Story.reload()
@@ -459,6 +495,7 @@ func _ready() -> void:
 	eq("server humans", sg.humans().size(), 2)
 	eq("server skin filtered", sg.players[0].skins, {"goblin": "goblin_festival"})
 	var replay_bad := 0
+	var sg_reroll_ok := true
 	var replays := 0
 	var flips := 0
 	var g2 := 0
@@ -482,6 +519,10 @@ func _ready() -> void:
 				sg.tick(1.5)
 			"augment":
 				for q in sg.humans():
+					var sg_before: Array = sg.aug_choices[q.idx].duplicate()
+					sg.act(q.idx, "aug_reroll", [])
+					sg.act(q.idx, "aug_reroll", [])
+					sg_reroll_ok = sg_reroll_ok and sg.aug_choices[q.idx].all(func(id): return not id in sg_before) and int(sg.seat_rerolls[q.idx]) == 0
 					sg.act(q.idx, "augment", [sg.aug_choices[q.idx][0]])
 			"draft":
 				for q in sg.humans():
@@ -496,6 +537,7 @@ func _ready() -> void:
 	splaces.sort()
 	eq("server places 1..8", splaces, [1, 2, 3, 4, 5, 6, 7, 8])
 	eq("server combat replays match", replay_bad, 0)
+	eq("server augment reroll once, new three", sg_reroll_ok, true)
 	eq("server replays seen", replays > 5, true)
 	var snap: Dictionary = sg.snapshot(0)
 	eq("snapshot has players", snap.players.size(), 8)
@@ -541,7 +583,7 @@ func _ready() -> void:
 	var top_crowns: int = sgc.players.map(func(q): return Game.crowns(q)).max()
 	eq("crown match over", sgc.over, true)
 	eq("crown sets happened", saw_gap and max_set >= 2, true)
-	eq("crown finish rule", top_crowns >= 3 or max_set == 5, true)
+	eq("crown finish rule", top_crowns >= int(Defs.VARIANTS.crown.crowns) or max_set == int(Defs.VARIANTS.crown.sets), true)
 	var cplaces: Array = sgc.players.map(func(q): return q.place)
 	cplaces.sort()
 	eq("crown places 1..8", cplaces, [1, 2, 3, 4, 5, 6, 7, 8])
@@ -556,6 +598,8 @@ func _ready() -> void:
 	eq("name length", Net.clean_name("abcdefghijklmnopqrstuv").length(), 12)
 	eq("name korean ok", Net.clean_name("  슈틀링  짱 "), "슈틀링 짱")
 	eq("name zero-width removed", Net.clean_name("A\u200bB\u2060C"), "ABC")
+	eq("name filter blocks", ["Fu ck", "sh1t_lord", "ass", "big.ASS", "병신왕", "傻逼"].map(func(x): return NameFilter.bad(x)), [true, true, true, true, true, true])
+	eq("name filter allows", ["Classic", "Peacock", "Sussex", "슈틀링 짱", "Player1234", "Cassie"].map(func(x): return NameFilter.bad(Net.clean_name(x))), [false, false, false, false, false, false])
 	eq("font has other-locale glyphs", Style.font().has_char("简".unicode_at(0)) and Style.font().has_char("體".unicode_at(0)), true)
 	eq("url wss ok", Net.url_ok("wss://play.example.com"), true)
 	eq("url ws remote refused", Net.url_ok("ws://play.example.com"), false)

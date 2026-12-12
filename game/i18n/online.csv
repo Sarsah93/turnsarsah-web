@@ -6,6 +6,7 @@ NET_ONLINE,Connected,연결됨,接続済み,已连接,已連線
 NET_OFFLINE,Offline,연결 안 됨,未接続,未连接,未連線
 NET_RETRY,Retry,다시 시도,再試行,重试,重試
 NET_NAME,Name,이름,名前,名字,名字
+NET_NAME_BAD,That name can't be used. Please pick another.,쓸 수 없는 이름이라 바꿨어요. 다른 이름을 골라 주세요.,使えない名前なので変更しました。別の名前にしてください。,该名字无法使用，已替换。请换一个名字。,該名字無法使用，已替換。請換一個名字。
 NET_QUICK,Quick match,빠른 대전,クイック対戦,快速对战,快速對戰
 NET_QUICK_DESC,Jump into the next table,바로 다음 판에 들어가요,すぐに次の卓へ,立即加入下一桌,立即加入下一桌
 NET_CREATE,Create room,방 만들기,ルームを作る,创建房间,建立房間

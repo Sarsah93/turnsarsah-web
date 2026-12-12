@@ -7,7 +7,7 @@ class_name Telemetry
 extends RefCounted
 
 const ENDPOINT := ""             # 예: https://stats.example.com/gapday (정해지면)
-const POLICY_URL := ""           # 개인정보 처리방침 웹 주소 (정해지면). 게임 안에서는 늘 같은 글을 보여 준다
+const POLICY_URL := "https://github.com/Sarsah93/turnsarsah-web/blob/main/game/docs/PRIVACY.md" # 개인정보 처리방침 웹 주소 (공개 저장소의 문서). 게임 안에서는 늘 같은 글을 보여 준다
 const MAX_QUEUE := 50
 
 static var _queue: Array = []

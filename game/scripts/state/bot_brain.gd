@@ -34,6 +34,8 @@ const AUG_VALUE := {
 	"pattern_jam": 10.0, "phase_shift": 8.0, "gear": 8.0, "sharp_cards": 7.0, "overload": 6.0, "unstable_sync": 6.0,
 	"biorhythm": 6.0, "oneness": 6.0, "prepper": 5.0, "utilization": 5.0, "dyschromatopsia": 5.0, "chip_invest": 5.0,
 	"bottom_deal": 4.0, "prob_warp": 3.0,
+	"royal_seal": 9.0, "opening_guard": 8.0, "full_deck": 8.0, "treasure_chest": 6.0, "vampire_chip": 6.0, "magnifier": 6.0,
+	"quick_hands": 6.0, "thick_hide": 5.0, "mana_tea": 5.0, "study_notes": 4.0,
 }
 const AUG_STYLE := {"suit": "dyschromatopsia", "reroll": "prob_warp", "fast": "chip_invest"}
 
@@ -344,18 +346,18 @@ static func counter_side(p: Dictionary, units: Array, scout: Array, seed: int) -
 
 ## 봇 증강. 보통·쉬움은 예전처럼 아무거나, 어려움 이상은 사람과 같은 방식으로 받은 셋 중 가장 좋은 것.
 static func pick_augment(p: Dictionary, stage: int, rng: Rng) -> String:
-	if not brain(p).get("augs", false):
-		return Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
-	var tier := 1 if stage == 2 else (2 if stage == 3 else 3)
-	var a: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier == tier and not x.id in p.augments))
-	var b: Array = rng.shuffle(Defs.AUGMENTS.filter(func(x): return x.tier != tier and not x.id in p.augments))
+	var offer := Defs.augment_offer(p.augments, Defs.aug_tier_for(stage), rng)
+	if offer.is_empty():
+		return Defs.AUGMENTS[0].id
+	if not brain(p).get("augs", false): # 셋 중 아무거나 (사람과 같은 등급에서)
+		return offer[rng.randi_below(offer.size())]
 	var best := ""
 	var bv := -1.0
-	for x in (a + b).slice(0, 3):
-		var v: float = AUG_VALUE.get(x.id, 4.0)
-		if AUG_STYLE.get(str(ai(p).get("style", "")), "") == x.id:
+	for id in offer:
+		var v: float = AUG_VALUE.get(id, 4.0)
+		if AUG_STYLE.get(str(ai(p).get("style", "")), "") == id:
 			v += 3.0
 		if v > bv:
 			bv = v
-			best = x.id
-	return best if best != "" else Defs.AUGMENTS[0].id
+			best = id
+	return best

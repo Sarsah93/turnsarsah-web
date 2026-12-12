@@ -116,6 +116,9 @@ func nickname() -> String:
 		n = "Player%d" % (randi() % 9000 + 1000)
 		Settings.set_v("nickname", n)
 	n = clean_name(n)
+	if NameFilter.bad(n): # 이전 판에서 저장된 이름도 걸러 둔다
+		n = "Player%d" % (randi() % 9000 + 1000)
+		Settings.set_v("nickname", n)
 	return n if n != "" else "Player"
 
 # ───────────────────────── 클라이언트 ─────────────────────────
@@ -428,7 +431,7 @@ func c_hello(proto: int, name: String, skins: Dictionary) -> void:
 		s_error.rpc_id(id, "NET_ERR_VERSION")
 		return
 	var n := clean_name(name)
-	if n == "":
+	if n == "" or NameFilter.bad(n):
 		n = "Player%d" % (randi() % 9000 + 1000)
 	# 꾸미기 목록: 크기 제한 + 문자열만 (실제 스킨인지는 판을 만들 때 다시 거른다)
 	var sk := {}
@@ -539,7 +542,7 @@ func c_act(action: String, args: Array) -> void:
 	if r != null and _allow(id) and action in ACTIONS and _args_ok(args):
 		r.act(id, action, args)
 
-const ACTIONS := ["buy", "reroll", "buy_xp", "lock", "sell", "move", "equip", "augment", "draft", "joker"]
+const ACTIONS := ["buy", "reroll", "buy_xp", "lock", "sell", "move", "equip", "augment", "aug_reroll", "draft", "joker"]
 
 ## 행동 인자: 개수·크기·자료형 제한 (자세한 규칙 검사는 ServerGame.act)
 static func _args_ok(args: Array) -> bool:
