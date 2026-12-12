@@ -685,3 +685,126 @@ ONB_GO_ARENA,Jump into a match,바로 대전하기,すぐに対戦,直接对战,
 ONB_ARENA_SUB,Quick tips on what's different,다른 점만 짧게 안내,違うところだけ手短に案内,只简短提示不同之处,只簡短提示不同之處
 ONB_REWARD,Training reward: %s,훈련장 보상: %s,訓練場の報酬：%s,训练场奖励：%s,訓練場獎勵：%s
 ONB_SKIP,Start without guidance,안내 없이 시작할래요,案内なしで始める,不要引导，直接开始,不要引導，直接開始
+LBL_DIFFICULTY,Bot difficulty,봇 난이도,ボットの強さ,机器人难度,機器人難度
+DIFF_easy,Easy,쉬움,かんたん,简单,簡單
+DIFF_normal,Normal,보통,ふつう,普通,普通
+DIFF_hard,Hard,어려움,むずかしい,困难,困難
+DIFF_nightmare,Nightmare,악몽,悪夢,噩梦,噩夢
+DIFF_mixed,Mixed,골고루,ミックス,混合,混合
+DIFF_easy_DESC,Bots level slowly and buy whatever catches their eye.,"봇이 천천히 크고, 눈에 띄는 대로 사요.",ボットはゆっくり育ち、目についたものを買うよ。,机器人成长缓慢，看到什么就买什么。,機器人成長緩慢，看到什麼就買什麼。
+DIFF_normal_DESC,Bots collect their favorite suit and land.,봇이 좋아하는 문양과 땅을 모아요.,ボットは好きなマークと土地を集めるよ。,机器人会收集喜欢的花色和地区。,機器人會收集喜歡的花色和地區。
+DIFF_hard_DESC,"Bots chase hands and synergies, and hide their carry in the back.","봇이 족보와 시너지를 노리고, 센 유닛을 뒤에 숨겨요.",ボットは役とシナジーを狙い、強いペットを後ろに隠すよ。,机器人会追求牌型和羁绊，还会把主力藏在后排。,機器人會追求牌型和羈絆，還會把主力藏在後排。
+DIFF_nightmare_DESC,Not just hands and item combos: they play interest and streaks too!,"족보, 아이템 조합뿐 아니라 이자 및 연승 운영도 해요!",役とアイテムの組み合わせだけでなく、利子や連勝の運営もするよ！,不只牌型和道具组合，还会经营利息和连胜！,不只牌型和道具組合，還會經營利息和連勝！
+DIFF_mixed_DESC,Easy to Nightmare bots share the table.,쉬움부터 악몽까지 여러 봇이 함께 앉아요.,かんたんから悪夢まで、いろんなボットが同じテーブルに。,从简单到噩梦，各种机器人同桌。,從簡單到噩夢，各種機器人同桌。
+STYLE_flex,Flexible,만능형,万能タイプ,全能型,全能型
+STYLE_reroll,Reroller,리롤형,リロールタイプ,刷新型,刷新型
+STYLE_fast,Fast leveler,빠른 레벨형,速攻レベルタイプ,速升型,速升型
+STYLE_suit,Suit hunter,문양 수집가,マーク集め,花色收集家,花色收集家
+STYLE_land,Land loyalist,땅 지킴이,土地の守り手,地区守护者,地區守護者
+STYLE_flex_DESC,Takes whatever is strong right now.,지금 센 걸 골라요.,今強いものを選ぶよ。,挑当下最强的。,挑當下最強的。
+STYLE_reroll_DESC,Rerolls early to merge cheap Suitlings.,일찍 새로고침해 싼 슈틀링을 합쳐요.,早めにリロールして安いスートリングを合成するよ。,早早刷新，合成便宜的花色灵。,早早刷新，合成便宜的花色靈。
+STYLE_fast_DESC,Levels up early for pricey Suitlings.,레벨을 일찍 올려 비싼 슈틀링을 노려요.,早くレベルを上げて高いスートリングを狙うよ。,提早升级，瞄准昂贵的花色灵。,提早升級，瞄準昂貴的花色靈。
+STYLE_suit_DESC,Gathers one suit for a flush.,한 문양을 모아 플러시를 노려요.,ひとつのマークを集めてフラッシュを狙うよ。,收集同一花色，瞄准同花。,收集同一花色，瞄準同花。
+STYLE_land_DESC,Gathers Suitlings from one land.,한 땅의 슈틀링을 모아요.,ひとつの土地のスートリングを集めるよ。,收集同一地区的花色灵。,收集同一地區的花色靈。
+LBL_STYLE_HIDDEN,Play style revealed after you face them,맞붙어 보면 운영 스타일이 보여요,対戦すると運営スタイルがわかるよ,交手后就能看到运营风格,交手後就能看到運營風格
+STAT_BY_DIFF,Records by difficulty,난이도별 기록,難易度別の記録,各难度记录,各難度紀錄
+ACH_champ_hard,Hard Table Champion,어려움 우승,むずかしい優勝,困难冠军,困難冠軍
+ACH_champ_hard_DESC,Finish 1st against Hard bots or tougher.,어려움 이상 봇을 상대로 1등 하기,むずかしい以上のボット相手に1位になる,在困难或更高难度下获得第1名,在困難或更高難度下獲得第1名
+ACH_champ_nightmare,Nightmare Slayer,악몽을 깨운 자,悪夢を破る者,噩梦终结者,噩夢終結者
+ACH_champ_nightmare_DESC,Finish 1st against Nightmare bots.,악몽 봇을 상대로 1등 하기,悪夢ボット相手に1位になる,在噩梦难度下获得第1名,在噩夢難度下獲得第1名
+ACH_top4_nightmare,Sleepless Dealer,잠 못 드는 딜러,眠れないディーラー,失眠荷官,失眠荷官
+ACH_top4_nightmare_DESC,Finish in the top 4 against Nightmare bots.,악몽 봇을 상대로 4등 안에 들기,悪夢ボット相手に4位以内に入る,在噩梦难度下进入前4名,在噩夢難度下進入前4名
+ACH_crown_hard,Crown Under Pressure,가시밭길 왕관,いばらの王冠,荆棘王冠,荊棘王冠
+ACH_crown_hard_DESC,Win Triple Crown against Hard bots or tougher.,어려움 이상으로 트리플 크라운 우승하기,むずかしい以上でトリプルクラウンに優勝する,在困难或更高难度下赢得三冠王,在困難或更高難度下贏得三冠王
+ACH_endless_nightmare,Deep Night Deal,한밤의 딜,真夜中のディール,深夜发牌,深夜發牌
+ACH_endless_nightmare_DESC,Reach stage 10 of Endless Deal on Nightmare.,악몽 난이도 엔드리스 딜에서 10스테이지 도달하기,悪夢のエンドレスディールでステージ10に到達する,在噩梦难度的无尽发牌中到达第10阶段,在噩夢難度的無盡發牌中到達第10階段
+LBL_NEXT_OPP,Next,다음,次,下个,下個
+RATING_PENDING,Rating pending,등급 심의 전,レーティング審査前,分级审核前,分級審核前
+RATING_ALL,All ages,전체 이용가,全年齢,全年龄,全年齡
+RATING_AGE,Ages %d+,%d세 이용가,%d才以上,%d岁以上,%d歲以上
+RATING_D_violence,Fantasy violence,폭력성,ファンタジー暴力,幻想暴力,幻想暴力
+OPT_ANALYTICS,Anonymous stats,익명 통계 보내기,匿名統計を送る,发送匿名统计,傳送匿名統計
+OPT_ANALYTICS_HINT,Off by default. Helps balance the game. No name or device ID.,기본은 꺼짐. 밸런스 조정에 써요. 이름·기기 ID는 보내지 않아요.,初期設定はオフ。バランス調整に使います。名前や端末IDは送りません。,默认关闭。用于平衡调整。不发送姓名或设备ID。,預設關閉。用於平衡調整。不傳送姓名或裝置ID。
+OPT_PRIVACY,Privacy policy,개인정보 처리방침,プライバシーポリシー,隐私政策,隱私權政策
+OPT_PRIVACY_WEB,Open on the web,웹에서 보기,ウェブで見る,在网页上查看,在網頁上查看
+PRIVACY_TEXT,"1. Stored on your device
+Settings, progress (codex, achievements, story) and your saved run stay on this device (in the browser's storage on the web). You can erase them with Reset data in Settings.
+
+2. Online play
+To run a match, your nickname, outfit choices and in-game actions are sent to the server. Nothing is kept on the server after the match ends. Server logs may briefly contain your nickname for troubleshooting.
+
+3. Anonymous statistics (optional, off by default)
+Only if you turn this on in Settings, we send match results (mode, difficulty, place, rounds, duration), story results, and the game version, platform and language, together with a random anonymous number. We never collect your name, email, device ID, advertising ID, location or contacts. Turning it off deletes the anonymous number and stops sending.
+
+4. Ads and payments
+This version has no ads and no in-app purchases.
+
+5. Children
+We do not collect information that identifies anyone, at any age.
+
+6. Contact and changes
+Please contact us through the developer contact on the store page. If this policy changes, we will tell you with a game update.","1. 기기에 저장하는 것
+설정, 진행 기록(도감·업적·원정), 이어하기 판은 이 기기(웹은 브라우저 저장소)에만 저장돼요. 설정의 데이터 초기화로 지울 수 있어요.
+
+2. 온라인 대전
+판을 진행하려고 닉네임, 꾸미기 선택, 게임 안 행동을 서버로 보내요. 판이 끝나면 서버에 남기지 않아요. 문제를 고치려고 서버 기록에 닉네임이 잠깐 남을 수 있어요.
+
+3. 익명 통계 (선택, 기본 꺼짐)
+설정에서 직접 켠 경우에만 판 결과(모드·난이도·등수·라운드 수·걸린 시간), 원정 결과, 게임 버전·플랫폼·언어를 무작위 익명 번호와 함께 보내요. 이름·이메일·기기 ID·광고 ID·위치·연락처는 모으지 않아요. 끄면 익명 번호를 지우고 더는 보내지 않아요.
+
+4. 광고와 결제
+지금 버전에는 광고와 인앱 결제가 없어요.
+
+5. 어린이
+나이와 관계없이 누구인지 알아볼 수 있는 정보를 모으지 않아요.
+
+6. 문의와 변경
+문의는 스토어 페이지의 개발자 연락처로 보내 주세요. 이 방침이 바뀌면 게임 업데이트와 함께 알려요.","1. 端末に保存するもの
+設定、進行記録（図鑑・実績・遠征）、続きからのデータはこの端末（ウェブではブラウザの保存領域）にだけ保存されます。設定のデータ初期化で消せます。
+
+2. オンライン対戦
+対戦を進めるために、ニックネーム、着せ替えの選択、ゲーム内の操作をサーバーに送ります。対戦が終わるとサーバーには残しません。不具合調査のため、サーバーの記録にニックネームが一時的に残ることがあります。
+
+3. 匿名統計（任意・初期設定はオフ）
+設定で自分でオンにした場合だけ、対戦結果（モード・難易度・順位・ラウンド数・かかった時間）、遠征の結果、ゲームのバージョン・プラットフォーム・言語を、ランダムな匿名番号と一緒に送ります。名前・メールアドレス・端末ID・広告ID・位置情報・連絡先は集めません。オフにすると匿名番号を消し、送信をやめます。
+
+4. 広告と課金
+現在のバージョンには広告もアプリ内課金もありません。
+
+5. 子どもについて
+年齢にかかわらず、個人を特定できる情報は集めません。
+
+6. お問い合わせと変更
+お問い合わせはストアページの開発者連絡先へお願いします。この方針が変わるときは、ゲームのアップデートでお知らせします。","1. 保存在设备上的内容
+设置、进度记录（图鉴、成就、远征）和可继续的对局只保存在这台设备上（网页版保存在浏览器存储中）。可以在设置里用""重置数据""删除。
+
+2. 在线对战
+为了进行对局，你的昵称、装扮选择和游戏内操作会发送到服务器。对局结束后服务器不会保留。为了排查问题，服务器日志中可能会短暂留有你的昵称。
+
+3. 匿名统计（可选，默认关闭）
+只有在你于设置中主动开启时，才会把对局结果（模式、难度、名次、回合数、用时）、远征结果，以及游戏版本、平台和语言，连同一个随机匿名编号一起发送。我们不会收集姓名、邮箱、设备ID、广告ID、位置或联系人。关闭后会删除匿名编号并停止发送。
+
+4. 广告与付费
+当前版本没有广告，也没有应用内购买。
+
+5. 儿童
+无论年龄，我们都不收集可识别个人身份的信息。
+
+6. 联系与变更
+如有疑问，请通过商店页面上的开发者联系方式联系我们。本方针如有变更，会随游戏更新告知。","1. 儲存在裝置上的內容
+設定、進度紀錄（圖鑑、成就、遠征）和可繼續的對局只儲存在這台裝置上（網頁版儲存在瀏覽器儲存空間中）。可以在設定裡用「重置資料」刪除。
+
+2. 線上對戰
+為了進行對局，你的暱稱、裝扮選擇和遊戲內操作會傳送到伺服器。對局結束後伺服器不會保留。為了排查問題，伺服器紀錄中可能會短暫留有你的暱稱。
+
+3. 匿名統計（可選，預設關閉）
+只有在你於設定中主動開啟時，才會把對局結果（模式、難度、名次、回合數、用時）、遠征結果，以及遊戲版本、平台和語言，連同一個隨機匿名編號一起傳送。我們不會收集姓名、電子郵件、裝置ID、廣告ID、位置或聯絡人。關閉後會刪除匿名編號並停止傳送。
+
+4. 廣告與付費
+目前版本沒有廣告，也沒有應用程式內購買。
+
+5. 兒童
+無論年齡，我們都不收集可識別個人身分的資訊。
+
+6. 聯絡與變更
+如有疑問，請透過商店頁面上的開發者聯絡方式聯絡我們。本方針如有變更，會隨遊戲更新告知。"

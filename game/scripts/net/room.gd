@@ -20,6 +20,8 @@ var _lobby_t := 0.0
 var _done_t := 0.0
 var _combat_sent := false
 var _life := 0.0
+var tokens := {}                 # 자리 → 다시 들어오기 열쇠(판 시작 때 그 사람에게만 보냄)
+var away := {}                   # 자리 → 끊긴 시각(_life). Net.REJOIN_SECS 안에 같은 열쇠로 오면 그 자리로 돌아온다
 
 func _init(p_net: Node, p_code: String, p_private: bool, p_host: int) -> void:
 	net = p_net
@@ -48,10 +50,11 @@ func remove(peer: int) -> void:
 		_send_lobby()
 	elif state == "game":
 		if seat.has(peer):
-			g.drop(seat[peer])
+			g.drop(seat[peer]) # 돌아올 때까지 봇이 대신 둔다
+			away[seat[peer]] = _life
 			seat.erase(peer)
 		members = members.filter(func(m): return m.peer != peer)
-		if seat.is_empty():
+		if seat.is_empty() and away.is_empty():
 			_close()
 	else: # 끝난 방(결과 보는 중): 나간 사람은 명단에서만 뺀다
 		members = members.filter(func(m): return m.peer != peer)
@@ -66,14 +69,32 @@ func start() -> void:
 	state = "game"
 	g = ServerGame.new()
 	var humans: Array = []
+	var crypto := Crypto.new()
 	for i in members.size():
 		seat[members[i].peer] = i
+		tokens[i] = crypto.generate_random_bytes(16).hex_encode()
 		humans.append({"name": members[i].name, "skins": members[i].skins})
 	g.setup(humans, randi(), variant)
 	print("[room %s] start %s with %d humans" % [code, variant, humans.size()])
 	for m in members:
-		net.s_start.rpc_id(m.peer, seat[m.peer])
+		net.s_start.rpc_id(m.peer, seat[m.peer], tokens[seat[m.peer]], code)
 	_flush(true)
+
+## 끊겼던 자리로 돌아오기. 열쇠가 맞고 시간 안이면 그 자리를 다시 사람이 맡는다.
+func rejoin(peer: int, token: String, info: Dictionary) -> bool:
+	if state != "game":
+		return false
+	for si in away.keys():
+		if tokens.get(si, "") == token and _life - float(away[si]) <= Net.REJOIN_SECS:
+			away.erase(si)
+			seat[peer] = si
+			members.append({"peer": peer, "name": info.name, "skins": info.get("skins", {})})
+			g.undrop(si)
+			print("[room %s] seat %d rejoined" % [code, si])
+			net.s_start.rpc_id(peer, si, token, code)
+			_flush(true)
+			return true
+	return false
 
 func act(peer: int, action: String, args: Array) -> void:
 	if state == "game" and seat.has(peer):
@@ -113,6 +134,12 @@ func tick(dt: float) -> void:
 			elif private and _life > 1800.0: # 30분 동안 시작 안 한 방은 닫음
 				_close()
 		"game":
+			for si in away.keys(): # 돌아오지 않은 자리는 이제 봇 자리
+				if _life - float(away[si]) > Net.REJOIN_SECS:
+					away.erase(si)
+			if seat.is_empty() and away.is_empty():
+				_close()
+				return
 			var phase0: String = g.phase
 			g.tick(dt)
 			_send_t -= dt

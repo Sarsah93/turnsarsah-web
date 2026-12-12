@@ -147,6 +147,11 @@ func _version_tag(vp: Vector2) -> void:
 	add_child(v)
 	v.reset_size()
 	v.position = Vector2(vp.x - v.size.x - 20, vp.y - v.size.y - 16)
+	if RatingBadge.visible_now(): # 연령 등급(심의 받은 뒤 RatingBadge.AGE)
+		var rb := RatingBadge.make(13)
+		add_child(rb)
+		rb.reset_size()
+		rb.position = Vector2(v.position.x - rb.size.x - 10, vp.y - rb.size.y - 14)
 
 func _map() -> void:
 	var top := HBoxContainer.new()
@@ -284,9 +289,44 @@ func _variant_pick() -> void:
 		b.add_child(cv)
 		grid.add_child(b)
 	v.add_child(grid)
+	v.add_child(_difficulty_row(c, func():
+		pan.reset_size()
+		pan.position = (_area() - pan.size) / 2))
 	veil.add_child(pan)
 	pan.reset_size()
 	pan.position = (_area() - pan.size) / 2
+
+const DIFF_COLORS := {"easy": "#7ad1a8", "normal": "#5ac8e0", "hard": "#ff8a3d", "nightmare": "#7a5cff", "mixed": "#ffb21e"}
+
+## 봇 난이도: 칩 다섯 개(쉬움·보통·어려움·악몽·골고루) + 고른 난이도 설명. 고르면 설정에 저장.
+func _difficulty_row(c: bool, relayout: Callable) -> VBoxContainer:
+	var box := VBoxContainer.new()
+	box.add_theme_constant_override("separation", 4)
+	var fill := func(self_ref: Callable) -> void:
+		for ch in box.get_children():
+			ch.queue_free()
+		var cur := str(Settings.get_v("difficulty"))
+		var h := HBoxContainer.new()
+		h.add_theme_constant_override("separation", 6)
+		var lbl := Style.label(tr("LBL_DIFFICULTY"), 15 if c else 18, Style.INK)
+		lbl.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(lbl)
+		for d in BotBrain.DIFFS + ["mixed"]:
+			var dk: String = d
+			var on := dk == cur
+			var b := Style.button(tr("DIFF_" + dk), Style.hex(DIFF_COLORS[dk]) if on else Style.PAPER, 14 if c else 17)
+			b.custom_minimum_size = Vector2(0, 34 if c else 42)
+			b.pressed.connect(func():
+				Audio.sfx("ui_click")
+				Settings.set_v("difficulty", dk)
+				self_ref.call(self_ref))
+			h.add_child(b)
+		box.add_child(h)
+		var desc := Style.label(tr("DIFF_%s_DESC" % cur), 13 if c else 15, Style.INK_SOFT)
+		box.add_child(desc)
+		relayout.call_deferred()
+	fill.call(fill)
+	return box
 
 ## 트리플 크라운: 세트가 끝남(또는 이번 세트에서 탈락해 기다리는 중) → 왕관 현황 + 다음 세트
 func _crown() -> void:

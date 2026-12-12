@@ -28,6 +28,9 @@ const DEFAULTS := {
 	"saturation": 1.0,       # 3D 화면 채도
 	"dmg_meter": true,       # 전투 중 피해량 막대
 	"speed": 1.0,            # 기본 전투 속도
+	"analytics": false,      # 익명 통계 보내기(직접 켠 사람만, 기본 꺼짐)
+	"anon_id": "",           # 익명 통계 번호(켤 때 무작위로 만들고 끄면 지움)
+	"difficulty": "normal",  # 봇 난이도: easy / normal / hard / nightmare / mixed(골고루)
 	"exp": "",               # 첫 실행 질문 "오토배틀러 해 봤어?" 답: "" 아직 / new 처음 / vet 해 봄 / skip 건너뜀
 	"land_icon": "crest_06", # 진영 아이콘 모양 (FactionIcon.SHORTLIST 중 하나, 시안 비교용)
 	"lang": "",              # "" = 기기 언어

@@ -23,6 +23,8 @@ jobs:
           X=$(ls -d /Applications/Xcode_*.app | sort -V | tail -1)
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
+      - name: 빌드 번호 새기기
+        run: sed -i '' "s/^const BUILD := .*/const BUILD := \"${GITHUB_SHA::7}\"/" game/scripts/build_info.gd # macOS sed
       - name: Xcode 프로젝트 내보내기 + 컴파일 확인
         run: game/tools/ios/mac_setup.sh XXXXXXXXXX --check
       - name: 프로젝트 압축

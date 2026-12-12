@@ -102,7 +102,7 @@ func _build() -> void:
 	dim.mouse_filter = Control.MOUSE_FILTER_STOP
 	# 바깥(어두운 막)을 누르면 닫기 = 게임 재개 (확인 창은 실수 방지로 제외)
 	dim.gui_input.connect(func(e: InputEvent):
-		if _mode in ["pause", "settings", "credits", "guide"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
+		if _mode in ["pause", "settings", "credits", "guide", "privacy"] and e is InputEventMouseButton and e.pressed and e.button_index == MOUSE_BUTTON_LEFT:
 			close())
 	add_child(dim)
 	var c := _compact()
@@ -120,6 +120,7 @@ func _build() -> void:
 			_toast = tr("OPT_RESET_DONE")
 			_open("settings"))
 		"credits": _credits(v)
+		"privacy": _privacy(v)
 		"guide": _guide(v)
 	pan.reset_size()
 	var maxh := size.y - 24
@@ -181,6 +182,26 @@ func _credits(v: VBoxContainer) -> void:
 	t.custom_minimum_size.x = 420
 	v.add_child(t)
 	v.add_child(_big(tr("BTN_BACK"), Style.PAPER, func(): _open("settings")))
+
+## 개인정보 처리방침(게임 안에서 늘 같은 글). 웹 주소가 정해지면 아래에 열기 단추.
+func _privacy(v: VBoxContainer) -> void:
+	var c := _compact()
+	_head(v, tr("OPT_PRIVACY"))
+	var sc := ScrollContainer.new()
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.custom_minimum_size = Vector2(560 if c else 680, minf(size.y - (150 if c else 200), 560))
+	var t := Style.label(tr("PRIVACY_TEXT"), 14 if c else 16, Style.INK)
+	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	t.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sc.add_child(t)
+	v.add_child(sc)
+	var row := HBoxContainer.new()
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	if Telemetry.POLICY_URL != "":
+		row.add_child(Style.button(tr("OPT_PRIVACY_WEB"), Style.PAPER, 18, func(): OS.shell_open(Telemetry.POLICY_URL)))
+	row.add_child(_big(tr("BTN_BACK"), Style.PAPER, func(): _open("settings")))
+	v.add_child(row)
 
 func _guide(v: VBoxContainer) -> void:
 	var c := _compact()
@@ -260,6 +281,7 @@ func _settings(v: VBoxContainer) -> void:
 		Settings.set_v("lang", val)
 		locale_requested.emit(val))
 	_choice(body, "OPT_SPEED", "speed", [[1.0, "x1"], [2.0, "x2"], [4.0, "x4"]], null, Callable(), "OPT_SPEED_ONLINE")
+	_choice(body, "LBL_DIFFICULTY", "difficulty", [["easy", tr("DIFF_easy")], ["normal", tr("DIFF_normal")], ["hard", tr("DIFF_hard")], ["nightmare", tr("DIFF_nightmare")], ["mixed", tr("DIFF_mixed")]])
 	_toggle(body, "OPT_DMG_METER", "dmg_meter")
 	_toggle(body, "OPT_VIBRATION", "vibration")
 	_choice(body, "OPT_FX", "fx_reduced", [[false, tr("OPT_FX_FULL")], [true, tr("OPT_FX_REDUCED")]])
@@ -274,6 +296,9 @@ func _settings(v: VBoxContainer) -> void:
 	_pic_slider(body, "OPT_SATURATION", "saturation", 0.3, 1.3)
 	# 기록
 	_section(body, tr("OPT_DATA"))
+	_choice(body, "OPT_ANALYTICS", "analytics", [[true, tr("OPT_ON")], [false, tr("OPT_OFF")]], null, func(val):
+		Telemetry.set_enabled(val)
+		_build(), "OPT_ANALYTICS_HINT")
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 8)
 	row.add_child(Style.button(tr("OPT_TUT_RESET"), Style.PAPER, 16, func():
@@ -282,6 +307,7 @@ func _settings(v: VBoxContainer) -> void:
 		_build()))
 	row.add_child(Style.button(tr("OPT_DATA_RESET"), Color("#ffe1e5"), 16, func(): _open("confirm_reset")))
 	row.add_child(Style.button(tr("OPT_CREDITS"), Style.PAPER, 16, func(): _open("credits")))
+	row.add_child(Style.button(tr("OPT_PRIVACY"), Style.PAPER, 16, func(): _open("privacy")))
 	row.add_child(Style.button(tr("BTN_GUIDE"), Style.PAPER, 16, func(): open_guide("settings")))
 	body.add_child(row)
 

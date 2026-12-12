@@ -114,7 +114,9 @@ static func fake_records() -> void:
 	Records.stats.merge({"games": 23, "wins": 4, "top4": 13, "place_sum": 82, "best_place": 1, "best_hand": 6, "max_star": 3,
 		"damage": 412800, "max_gold": 61, "max_streak": 4, "joker_games": 3,
 		"unit_use": {"saurus": 14, "goblin_lord": 9, "sphinx": 8, "wild_bot": 6, "bat": 5, "slime": 3},
-		"bosses_beaten": {"meadow": true, "desert": true}}, true)
+		"bosses_beaten": {"meadow": true, "desert": true},
+		"games_easy": 3, "wins_easy": 2, "top4_easy": 3, "best_place_easy": 1, "games_normal": 15, "wins_normal": 2, "top4_normal": 8, "best_place_normal": 1,
+		"games_hard": 5, "top4_hard": 2, "best_place_hard": 3, "endless_best_normal": 1104, "endless_best_hard": 803}, true)
 	Records.check_achievements()
 	Records.fresh = []
 
@@ -621,6 +623,21 @@ static func apply(id: String, main: Node) -> void:
 			if id == "91":
 				await main.get_tree().create_timer(0.3).timeout
 				Game.continue_run()
+		"d0", "d1": # 봇 난이도: 순위표의 다음 상대 강조 + 성격 배지 / d1 = 상대 보드 엿보기
+			base_state(3, 2)
+			var me := Game.me()
+			me.met = [1, 2, 3]
+			me.next_opp = 2
+			var styles := ["flex", "suit", "reroll", "fast", "land", "flex", "suit", "flex"]
+			for q in Game.players:
+				if not q.human:
+					q.ai = {"diff": "hard", "style": styles[q.idx], "side": 0}
+					Game._add_unit(q, "goblin")
+			Game.changed.emit()
+			main.hud.hide_banner()
+			if id == "d1":
+				await main.get_tree().process_frame
+				PlayerPeek.open(main.hud, Game.players[2], main.hud.compact)
 		"82": # 그랜드 테이블 모드 고르기
 			Game.set_screen("map")
 			await main.get_tree().process_frame
@@ -709,6 +726,11 @@ static func apply(id: String, main: Node) -> void:
 			Settings.values["brightness"] = 0.75
 			Settings.values["contrast"] = 0.9
 			Settings.picture_changed.emit()
+		"p1": # 개인정보 처리방침 창
+			Game.set_screen("title")
+			main.options.open_settings()
+			await main.get_tree().process_frame
+			main.options._open("privacy")
 		"62": # 설정 창의 화면·성능 구역 (밝기·명암·채도 슬라이더)
 			base_state(3, 2)
 			main.options.open_settings()

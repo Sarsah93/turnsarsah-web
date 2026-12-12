@@ -39,3 +39,7 @@ NET_ERR_INSECURE,This server address isn't secure. Use a wss:// address.,안전�
 NET_ERR_SLOW,Too many wrong codes. Try again in a minute.,틀린 코드를 너무 많이 넣었어요. 1분 뒤에 다시 해 주세요.,間違ったコードが多すぎます。1分後にもう一度お試しください。,错误的房间码太多了，请一分钟后再试。,錯誤的房間碼太多了，請一分鐘後再試。
 LBL_SPEED_LOCKED,fixed online,온라인 고정,オンライン固定,联机固定,連線固定
 OPT_SPEED_ONLINE,Online matches always run at x2 and cannot be paused.,"온라인 대전은 모두 x2로 고정되고, 멈출 수 없어요.",オンライン対戦は全員x2固定で、一時停止できません。,联机对战统一为x2，且无法暂停。,連線對戰統一為x2，且無法暫停。
+NET_RECONNECTING,Reconnecting… %ds,다시 연결하는 중… %d초,再接続中… %d秒,正在重新连接… %d秒,正在重新連線… %d秒
+NET_RECONNECTING_SUB,A bot keeps your seat warm until you're back.,돌아올 때까지 봇이 자리를 지켜요.,戻るまでボットが席を守るよ。,回来之前，机器人会替你守着座位。,回來之前，機器人會替你守著座位。
+NET_REJOINED,Back at your seat!,자리로 돌아왔어요!,席に戻ったよ！,回到座位了！,回到座位了！
+NET_ERR_REJOIN,Your seat is gone (the game ended or time ran out).,자리가 사라졌어요. 판이 끝났거나 시간이 지났어요.,席がなくなりました。ゲームが終わったか、時間切れです。,座位已经没有了。对局已结束或超时。,座位已經沒有了。對局已結束或逾時。

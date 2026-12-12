@@ -971,7 +971,12 @@ func _build_players() -> void:
 		sb.content_margin_right = 14
 		sb.content_margin_top = 3
 		sb.content_margin_bottom = 3
+		if Game.phase == "planning" and not Game.is_me(p) and int(Game.me().get("next_opp", -1)) == p.idx:
+			sb.bg_color = Color("#fff1e0")
+			sb.border_color = Style.hex("#ff8a3d")
+			sb.set_border_width_all(2)
 		cell.add_theme_stylebox_override("panel", sb)
+		cell.set_meta("pidx", p.idx)
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
@@ -984,6 +989,11 @@ func _build_players() -> void:
 		# 1줄: 이름(+VS) ……… 체력 숫자 / 2줄: 체력 바 (줄 높이를 아껴 8명이 한 패널에 들어가게)
 		var nm := HBoxContainer.new()
 		nm.add_theme_constant_override("separation", 4)
+		# 한 번 맞붙은 봇: 운영 스타일 배지
+		if not p.human and PlayerPeek.style_id(p) != "" and PlayerPeek.style_known(p):
+			var si := GameIcon.rect(PlayerPeek.STYLE_ICON.get(PlayerPeek.style_id(p), "star"), 13 if compact else 15)
+			si.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			nm.add_child(si)
 		var nl := Style.label(Game.pname(p), 14 if compact else 16, Style.INK if p.alive else Style.INK_SOFT)
 		nl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		nl.clip_text = true
@@ -991,8 +1001,11 @@ func _build_players() -> void:
 		if Game.variant == "crown" and Game.crowns(p) > 0:
 			for _c in Game.crowns(p):
 				nm.add_child(GameIcon.rect("crown", 14 if compact else 17))
+		var next_opp: bool = Game.phase == "planning" and p.alive and int(Game.me().get("next_opp", -1)) == p.idx
 		if Game.opponent is int and Game.opponent == p.idx:
 			nm.add_child(Style.chip("VS", Style.RED, 13))
+		elif next_opp:
+			nm.add_child(Style.chip(tr("LBL_NEXT_OPP"), Style.hex("#ff8a3d"), 12))
 		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 13 if compact else 15, Style.INK if p.alive else Style.INK_SOFT)
 		n.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		nm.add_child(n)
@@ -1028,7 +1041,22 @@ func _lb_target() -> float:
 	var t := (_lb_me + 0.5) * _lb_row_h - h / 2.0
 	return clampf(t, 0.0, maxf(0.0, _lb_list.size.y - h))
 
+var _lb_press := Vector2.INF # 순위표를 누른 자리(끌지 않고 떼면 그 사람의 보드 엿보기)
+
 func _lb_input(e: InputEvent) -> void:
+	if e is InputEventMouseButton and e.button_index == MOUSE_BUTTON_LEFT:
+		if e.pressed:
+			_lb_press = e.global_position
+		elif _lb_press != Vector2.INF and e.global_position.distance_to(_lb_press) < 10.0:
+			_lb_press = Vector2.INF
+			for idx in _rows:
+				var cell: Control = _rows[idx]
+				if is_instance_valid(cell) and cell.get_global_rect().has_point(e.global_position) and idx < Game.players.size():
+					Audio.sfx("ui_open")
+					PlayerPeek.open(self, Game.players[idx], compact)
+					break
+	if e is InputEventMouseMotion and _lb_press != Vector2.INF and e.global_position.distance_to(_lb_press) >= 10.0:
+		_lb_press = Vector2.INF
 	var dy := 0.0
 	if e is InputEventMouseMotion and (e.button_mask & MOUSE_BUTTON_MASK_LEFT) != 0:
 		dy = -e.relative.y

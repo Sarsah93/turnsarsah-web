@@ -68,6 +68,7 @@ var hitstop := 0.0                   # 치명타 순간 아주 짧게 멈춤(타
 var combat_end_wait := -1.0
 # 이번 판 기록 (결과 화면 MVP·등수 그래프)
 var history: Array = []              # 라운드마다 {label, place[8], hp[8]}
+var game_t0 := 0                     # 이번 판을 시작한 시각(ms) — 판 길이 통계용
 var unit_dmg := {}                   # 내 유닛 종류 → 이번 판 준 피해 합
 var unit_taken := {}                 # 내 유닛 종류 → 받은 피해 합
 var draft_wait := -1.0
@@ -476,8 +477,6 @@ static func _is_front(def_id: String) -> bool:
 	return role == "tank" or role == "fighter"
 
 # ───────────────────────── 봇 AI ─────────────────────────
-const TARGET_LEVEL := [0, 3, 5, 6, 7, 8, 9, 9, 9]
-
 static func _bot_value(p: Dictionary, def_id: String) -> float:
 	var d: Dictionary = Defs.unit(def_id)
 	var v: float = d.cost
@@ -493,23 +492,33 @@ static func _bot_value(p: Dictionary, def_id: String) -> float:
 	return v
 
 static func _bot_arrange(p: Dictionary) -> void:
-	var all: Array = []
-	for b in p.board: all.append(b.unit)
-	for u in p.bench:
-		if u != null: all.append(u)
-	var score := func(u): return Defs.unit(u.def).cost * u.star * u.star + _bot_value(p, u.def) * 0.1
-	all.sort_custom(func(a, b): return score.call(a) > score.call(b))
-	var on_board: Array = all.slice(0, p.level)
-	var rest: Array = all.slice(p.level)
-	p.board = []
-	for u in on_board:
-		var hx = _free_hex(p, _is_front(u.def))
-		if hx != null:
-			p.board.append({"unit": u, "hex": hx})
+	var all := _owned_units(p)
+	var br := BotBrain.brain(p)
+	var k := mini(int(p.level), all.size())
+	var on: Array
+	if br.smart and br.get("board", true):
+		on = BotBrain.choose_board(all, k, p.get("augments", []))
+	else:
+		var score := func(u): return Defs.unit(u.def).cost * u.star * u.star + _bot_value(p, u.def) * 0.1
+		all.sort_custom(func(a, b): return score.call(a) > score.call(b))
+		on = all.slice(0, k)
+	var rest: Array = all.filter(func(u): return not u in on)
+	if br.smart and br.get("place", true):
+		p.board = BotBrain.place_smart(on, int(BotBrain.ai(p).get("side", 0)))
+	else:
+		var loose: bool = BotBrain.diff(p) == "easy" # 쉬움: 역할 생각 없이 앞에서부터 채운다
+		p.board = []
+		for u in on:
+			var hx = _free_hex(p, loose or _is_front(u.def))
+			if hx != null:
+				p.board.append({"unit": u, "hex": hx})
 	p.bench = []
 	for i in Defs.BENCH_SIZE:
 		p.bench.append(rest[i] if i < rest.size() else null)
 	merge_items(p.items)
+	if br.smart and br.get("items", true):
+		BotBrain.give_items_smart(p)
+		return
 	while p.items.size() > 0 and p.board.size() > 0:
 		var id: String = p.items[0]
 		var carriers: Array = p.board.filter(func(b): return can_equip(b.unit, id))
@@ -542,37 +551,76 @@ func _bot_joker(p: Dictionary) -> void:
 			return
 
 func _bot_turn(p: Dictionary) -> void:
-	var target: int = TARGET_LEVEL[mini(stage, TARGET_LEVEL.size() - 1)]
-	while p.level < target and p.level < max_level(p) and p.gold >= Defs.XP_COST + 2:
-		p.gold -= Defs.XP_COST
-		_gain_xp(p, 4)
-	for rolls in 6:
+	var br := BotBrain.brain(p)
+	var smart: bool = br.smart
+	var target := BotBrain.target_level(p, stage)
+	var keep := BotBrain.reserve(p, stage) if smart else 0
+	if not BotBrain.hold_level(p, stage):
+		while p.level < target and p.level < max_level(p) and p.gold >= Defs.XP_COST + maxi(2, keep):
+			p.gold -= Defs.XP_COST
+			_gain_xp(p, 4)
+			keep = BotBrain.reserve(p, stage) if smart else 0
+	var base_units: Array = []
+	var base_score := 0.0
+	var gains := {}
+	var dirty := true # 산 게 없으면 지금 고를 수 있는 최선의 보드도 그대로
+	for rolls in int(br.rolls) + 1:
 		var buyable: Array = []
 		for i in p.shop.size():
 			var id = p.shop[i]
 			if id != null and Defs.unit(id).cost <= p.gold:
 				buyable.append({"id": id, "i": i})
-		buyable.sort_custom(func(a, b): return _bot_value(p, a.id) > _bot_value(p, b.id))
+		# 어려움 이상: 지금 고를 수 있는 최선의 보드에 이 유닛이 들어가면 얼마나 세지나도 따진다
+		if smart and dirty and not buyable.is_empty():
+			dirty = false
+			gains = {}
+			base_units = BotBrain.choose_board(_owned_units(p), p.level, p.augments)
+			base_score = BotBrain.board_score(base_units, p.augments)
+		var vals := {}
+		for x in buyable:
+			if not gains.has(x.id):
+				gains[x.id] = BotBrain.buy_gain(p, x.id, base_units, base_score)
+			vals[x.i] = BotBrain.value(p, x.id, gains[x.id])
+		buyable.sort_custom(func(a, b): return vals[a.i] > vals[b.i])
 		for x in buyable:
 			var d: Dictionary = Defs.unit(x.id)
 			var count: int = p.board.size() + p.bench.filter(func(u): return u != null).size()
 			if p.gold < d.cost:
 				continue
-			if count >= p.level + 4 and _bot_value(p, d.id) < 6:
+			if count >= p.level + 4 and vals[x.i] < 6:
+				continue
+			# 이자 구간을 지킨다: 합성이 되거나 보드가 비었거나 크게 세지는 유닛만 예외
+			if smart and p.gold - d.cost < BotBrain.reserve(p, stage) and BotBrain._owned(p, x.id) == 0 and count >= p.level and vals[x.i] < 12:
 				continue
 			if _add_unit(p, d.id):
 				p.gold -= d.cost
 				p.shop[x.i] = null
-		var reserve := 10 if stage >= 4 else 30
-		if p.gold >= reserve + Defs.REROLL_COST and stage >= 3:
+				dirty = true
+		if rolls >= int(br.rolls):
+			break
+		var reserve := BotBrain.reserve(p, stage)
+		if p.gold >= reserve + Defs.REROLL_COST and stage >= int(BotBrain.style(p).roll_from):
 			p.gold -= Defs.REROLL_COST
 			p.rerolls = int(p.get("rerolls", 0)) + 1
 			_return_shop(p.shop)
 			p.shop = _roll_shop(p)
 		else:
 			break
-	_bot_joker(p)
+	if br.joker:
+		_bot_joker(p)
 	_bot_arrange(p)
+	if br.counter and p.get("scout", []).size() > 0 and me().get("next_opp", -1) == p.idx:
+		var units: Array = p.board.map(func(b): return b.unit)
+		var side := BotBrain.counter_side(p, units, p.scout, seed + stage * 100 + round)
+		p.board = BotBrain.place_smart(units, side)
+	p.erase("scout")
+
+static func _owned_units(p: Dictionary) -> Array:
+	var all: Array = []
+	for b in p.board: all.append(b.unit)
+	for u in p.bench:
+		if u != null: all.append(u)
+	return all
 
 ## 최대 레벨 (엔드리스 딜은 12, 선물로 더 올릴 수 있음)
 static func max_level(p: Dictionary) -> int:
@@ -631,7 +679,25 @@ func _make_player(idx: int) -> Dictionary:
 		"favor_suit": Defs.SUITS[rng.randi_below(4)], "favor_sector": Defs.SECTORS[rng.randi_below(5)],
 		"last_hand": "", "overload": 0, "last_result": "",
 		"skins": Cosmetics.loadout() if idx == 0 else {},
+		"ai": {} if idx == 0 else _bot_ai(idx),
+		"lobby": lobby_diff(),
 	}
+
+## 이번 판 봇 난이도: 스토리는 늘 보통(스테이지 균형이 보통 봇 기준), 그 밖에는 설정값
+func lobby_diff() -> String:
+	if mode == "story":
+		return "normal"
+	var d := str(Settings.get_v("difficulty"))
+	return d if d in BotBrain.DIFFS or d == "mixed" else "normal"
+
+## 봇 머리(난이도·성격). 판 rng를 건드리지 않게 씨앗에서 정한다(같은 씨앗 = 같은 성격).
+func _bot_ai(idx: int) -> Dictionary:
+	if mode == "story":
+		return BotBrain.DEFAULT.duplicate()
+	var r := Rng.new(seed * 31 + idx * 1009 + set_no)
+	var a := BotBrain.make(idx, lobby_diff(), r)
+	a["side"] = 0 if r.randi_below(2) == 0 else 6
+	return a
 
 static func team_of(p: Dictionary, opposing_boss: Dictionary = {}) -> Dictionary:
 	return {"placed": p.board, "augments": p.augments, "opposing_boss": opposing_boss, "overload": p.overload}
@@ -800,6 +866,7 @@ func new_game(p_seed: int = -1, p_variant := "") -> void:
 	unit_dmg = {}
 	unit_taken = {}
 	Records.fresh = []
+	game_t0 = Time.get_ticks_msec()
 	speed = float(Settings.get_v("speed"))
 	set_screen("game")
 	_begin_round()
@@ -851,7 +918,10 @@ func _crown_rank() -> void:
 
 ## 다음 세트로 넘어가도 남는 것 (온라인 서버는 이름·스킨·사람 여부도)
 func _keep_between_sets(p: Dictionary) -> Dictionary:
-	return {"crowns": crowns(p)}
+	var k := {"crowns": crowns(p), "lobby": p.get("lobby", "normal")}
+	if p.has("ai"):
+		k["ai"] = p.ai
+	return k
 
 ## 다음 세트: 체력·덱·골드는 처음부터, 왕관만 그대로
 func next_set() -> void:
@@ -897,6 +967,9 @@ func round_at(st: int, r: int) -> Dictionary:
 	return inf
 
 ## 엔드리스 딜 적 세기 배율 (스테이지가 오를수록 한없이)
+## 엔드리스 딜에는 봇이 없어서 난이도가 떠돌이 패거리의 힘을 바꾼다
+const ENDLESS_DIFF := {"easy": 0.85, "normal": 1.0, "hard": 1.15, "nightmare": 1.3, "mixed": 1.0}
+
 static func endless_power(st: int) -> float:
 	var k := maxi(0, st - 3)
 	return 1.0 + 0.05 * k + 0.0025 * k * k
@@ -1019,7 +1092,11 @@ func _endless_end_combat(c: Combat, my_win: bool) -> void:
 		var best_before := int(Records.stat("endless_best", 0))
 		endless_new_best = stage * 100 + round > best_before
 		Records.high("endless_best", float(stage * 100 + round))
+		Records.high("endless_best_" + str(p.get("lobby", "normal")), float(stage * 100 + round))
 		Records.add("endless_runs")
+		Records.check_achievements()
+		Telemetry.track("endless_end", {"diff": str(p.get("lobby", "normal")), "reached": stage * 100 + round, "secs": _game_secs()})
+		Telemetry.flush(self)
 		Records.flush()
 		clear_saved_run()
 		Audio.sfx("game_over")
@@ -1300,9 +1377,10 @@ func start_combat() -> void:
 			changed.emit()
 		return
 	_autosave("planning") # 전투 중에 끊기면 이 준비 단계로 돌아온다(내가 놓은 배치 그대로)
-	for p in players:
-		if not p.human and p.alive:
-			_bot_turn(p)
+	for q in players:
+		if not q.human and q.alive and not q.get("acted", false):
+			_bot_turn(q)
+		q.erase("acted")
 	var p := me()
 	# 보드가 비면 벤치에서 자동 배치
 	while p.board.size() < p.level and p.bench.any(func(u): return u != null):
@@ -1336,7 +1414,7 @@ func start_combat() -> void:
 	elif info.kind == "endless":
 		enemy_board = endless_board(stage, round)
 		opponent = "endless"
-		enemy_setup = {"placed": enemy_board, "augments": [], "power": endless_power(stage)}
+		enemy_setup = {"placed": enemy_board, "augments": [], "power": endless_power(stage) * float(ENDLESS_DIFF.get(p.get("lobby", "normal"), 1.0))}
 	elif info.kind == "boss":
 		boss = boss_at(stage)
 		enemy_board = boss_board(boss)
@@ -1344,8 +1422,13 @@ func start_combat() -> void:
 		enemy_setup = {"placed": enemy_board, "augments": [], "boss": boss}
 	else:
 		var others: Array = players.filter(func(q): return q.alive and not q.human)
-		var opp: Dictionary = others[rng.randi_below(others.size())]
+		var nxt := int(p.get("next_opp", -1))
+		var opp: Dictionary = players[nxt] if nxt >= 0 and nxt < players.size() and players[nxt].alive and not players[nxt].human else others[rng.randi_below(others.size())]
 		opponent = opp.idx
+		var met: Array = p.get("met", [])
+		if not opp.idx in met:
+			met.append(opp.idx)
+		p.met = met
 		enemy_board = opp.board
 		enemy_setup = team_of(opp)
 	combat = Combat.create(team_of(p, boss), enemy_setup, rng.randi_below(1000000000))
@@ -1528,7 +1611,7 @@ func _sim_bots_round(living: Array) -> Array:
 		return living
 	for q in living:
 		if info.augment:
-			var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
+			var a := BotBrain.pick_augment(q, stage, rng)
 			q.augments.append(a)
 			if a == "chip_invest": q.gold += 12
 		_return_shop(q.shop)
@@ -1557,7 +1640,7 @@ func choose_augment(id: String) -> void:
 	if id == "bottom_deal": _add_unit(p, Defs.WILD_ID)
 	for q in players:
 		if not q.human and q.alive:
-			var a: String = Defs.AUGMENTS[rng.randi_below(Defs.AUGMENTS.size())].id
+			var a := BotBrain.pick_augment(q, stage, rng)
 			q.augments.append(a)
 			if a == "chip_invest": q.gold += 12
 	augment_choices = []
@@ -1591,7 +1674,7 @@ func pick_draft(i: int) -> void:
 		var free: Array = draft.filter(func(d): return d.taken_by == null)
 		if free.is_empty():
 			break
-		free.sort_custom(func(x, y): return _bot_value(b, x.def) > _bot_value(b, y.def))
+		free.sort_custom(func(x, y): return BotBrain.value(b, x.def) > BotBrain.value(b, y.def))
 		free[0].taken_by = b.idx
 		_add_unit(b, free[0].def)
 		give_item(b, free[0].item)
@@ -1614,6 +1697,7 @@ func _to_planning() -> void:
 		p.shop = _roll_shop(p)
 	me().locked = false
 	_see_shop()
+	_pick_next_opp()
 	phase = "planning"
 	timer = 30.0 if stage == 1 else 40.0
 	_autosave()
@@ -1621,6 +1705,31 @@ func _to_planning() -> void:
 	Audio.sfx("round_start")
 	var label := tr("ROUND_BOSS") if info.kind == "boss" else (tr("ROUND_CREEP") if info.kind == "creep" else tr("ROUND_PVP"))
 	show_banner(tr("ROUND_N") % ["%d-%d" % [stage, round]], label, "#ff5f6d" if info.kind == "boss" else "#5ac8e0", "round", 1.6)
+
+## 봇은 준비 시간 동안 한 프레임에 한 명씩 둔다(전투 시작 순간 일곱 봇을 한꺼번에 계산하면 폰에서 멈칫해서).
+## 다 못 둔 봇은 start_combat 이 마저 둔다.
+func _bot_step() -> void:
+	if not mode in ["arena", "story"]:
+		return
+	for q in players:
+		if not q.human and q.alive and not q.get("acted", false):
+			_bot_turn(q)
+			q.acted = true
+			return
+
+## 다음 대전 상대를 준비 단계가 시작될 때 미리 정한다(순위표에 강조). 악몽 봇은 이때 내 보드를 봐 둔다.
+func _pick_next_opp() -> void:
+	var p := me()
+	p.erase("next_opp")
+	if info.kind != "pvp" or not mode in ["arena", "story"] or players.size() < 2:
+		return
+	var others: Array = players.filter(func(q): return q.alive and not q.human)
+	if others.is_empty():
+		return
+	var opp: Dictionary = others[rng.randi_below(others.size())]
+	p.next_opp = opp.idx
+	if BotBrain.brain(opp).counter and not p.board.is_empty():
+		opp.scout = p.board.duplicate(true)
 
 func _begin_round() -> void:
 	for p in players: # 지난 라운드에 합성한 유닛도 이제 판매 보너스를 받는다 + 합성 보너스 골드
@@ -1730,7 +1839,12 @@ func _record_game() -> void:
 	var total := 0.0
 	for k in unit_dmg:
 		total += unit_dmg[k]
-	Records.record_game({"place": p.place, "units": defs, "damage": total, "round_n": history.size()})
+	Records.record_game({"place": p.place, "units": defs, "damage": total, "round_n": history.size(), "diff": str(p.get("lobby", "normal")), "variant": variant, "crown": variant == "crown" and p.place == 1})
+	Telemetry.track("game_end", {"variant": variant, "diff": str(p.get("lobby", "normal")), "place": int(p.place), "rounds": history.size(), "secs": _game_secs()})
+	Telemetry.flush(self)
+
+func _game_secs() -> int:
+	return int((Time.get_ticks_msec() - game_t0) / 1000) if game_t0 > 0 else 0
 
 # ───────────────────────── 프레임 진행 ─────────────────────────
 func _process(dt: float) -> void:
@@ -1746,6 +1860,8 @@ func advance(dt: float) -> void:
 	timer_held = maxf(0.0, timer_held - dt)
 	if talking:
 		return
+	if phase == "planning":
+		_bot_step()
 	if phase == "planning" and is_story():
 		pass # 스토리: 준비 시간 제한 없음 (직접 [전투!])
 	elif phase == "planning":
@@ -1969,6 +2085,8 @@ func _story_finish(cleared: bool) -> void:
 		for u in fresh:
 			Records.see("unit", u)
 		Records.add("story_clears")
+		Telemetry.track("story_clear", {"stage": str(story.id), "stars": n})
+		Telemetry.flush(self)
 		var chs := 0
 		for chd in Story.CHAPTERS:
 			if Story.cleared(chd.stages[-1].id):

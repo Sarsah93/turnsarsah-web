@@ -373,6 +373,54 @@ func _ready() -> void:
 	Cosmetics.reload()
 	Game.mode = "arena"
 	Game.story = {}
+	# ── 봇 난이도 ──
+	# 빠른 족보 = 정식 족보 (와일드 없는 무작위 보드 300개)
+	var fh_rng := Rng.new(77)
+	var fh_bad := 0
+	var bd_plain: Array = Defs.units.filter(func(d): return d.rank != 0)
+	for t in 300:
+		var bd_us: Array = []
+		for k in 1 + fh_rng.randi_below(9):
+			bd_us.append({"uid": "f%d" % k, "def": bd_plain[fh_rng.randi_below(bd_plain.size())].id, "star": 1, "items": []})
+		var bd_merge := t % 3 == 0
+		var fh_want := Defs.HAND_ORDER.find(Synergy.compute_hand(bd_us.map(func(u): return {"unit": u, "hex": Vector2i.ZERO}), {"merge_suits": bd_merge}).type)
+		if BotBrain.fast_hand(bd_us, bd_merge) != fh_want:
+			fh_bad += 1
+	eq("bot fast hand matches poker", fh_bad, 0)
+	eq("fast hand defers wild", BotBrain.fast_hand([{"uid": "w", "def": Defs.WILD_ID, "star": 1, "items": []}], false), -1)
+	Settings.values["difficulty"] = "hard"
+	Game.new_game(321, "classic")
+	eq("lobby difficulty from settings", [Game.players[3].ai.diff, Game.me().lobby], ["hard", "hard"])
+	eq("bot style set", Game.players[3].ai.style in BotBrain.STYLES, true)
+	Settings.values["difficulty"] = "mixed"
+	Game.new_game(321, "classic")
+	var bd_mixed_d := {}
+	for q in Game.players.slice(1):
+		bd_mixed_d[q.ai.diff] = true
+	eq("mixed lobby has all difficulties", bd_mixed_d.size(), 4)
+	Settings.values["difficulty"] = "normal"
+	# 똑똑한 봇: 보드 고르기가 힘 순 채우기보다 약하지 않다 + 배치가 보드 칸 안
+	var bd_sb_units: Array = []
+	for k in 14:
+		bd_sb_units.append({"uid": "s%d" % k, "def": bd_plain[fh_rng.randi_below(bd_plain.size())].id, "star": 1 + fh_rng.randi_below(2), "items": []})
+	var bd_greedy: Array = bd_sb_units.duplicate()
+	bd_greedy.sort_custom(func(a, b): return BotBrain.unit_power(a) > BotBrain.unit_power(b))
+	var bd_picked := BotBrain.choose_board(bd_sb_units, 7, [])
+	eq("smart board not weaker", BotBrain.board_score(bd_picked, []) >= BotBrain.board_score(bd_greedy.slice(0, 7), []), true)
+	var bd_placed := BotBrain.place_smart(bd_picked, 6)
+	var bd_hexes := {}
+	for b in bd_placed:
+		bd_hexes[b.hex] = true
+	eq("smart placement fills distinct bd_hexes", [bd_placed.size(), bd_hexes.size(), bd_placed.all(func(b): return b.hex.x >= 0 and b.hex.x <= 6 and b.hex.y >= 0 and b.hex.y <= 3)], [7, 7, true])
+	# 난이도별 기록과 업적
+	var bd_rec_before := int(Records.stat("wins_nightmare", 0))
+	Records.record_game({"place": 1, "units": [], "diff": "nightmare", "crown": true})
+	eq("per-difficulty win recorded", int(Records.stat("wins_nightmare", 0)), bd_rec_before + 1)
+	eq("nightmare achievements", [Records.achieved.has("champ_hard"), Records.achieved.has("champ_nightmare"), Records.achieved.has("crown_hard")], [true, true, true])
+	eq("achievement strings", Records.ACHIEVEMENTS.all(func(a): return tr("ACH_" + a.id) != "ACH_" + a.id and tr("ACH_%s_DESC" % a.id) != "ACH_%s_DESC" % a.id), true)
+	eq("difficulty strings", (BotBrain.DIFFS + ["mixed"]).all(func(d): return tr("DIFF_" + d) != "DIFF_" + d and tr("DIFF_%s_DESC" % d) != "DIFF_%s_DESC" % d), true)
+	eq("style strings", BotBrain.STYLES.all(func(st): return tr("STYLE_" + st) != "STYLE_" + st and PlayerPeek.STYLE_ICON.has(st)), true)
+	Records.reload()
 	# ── 꾸미기(스킨) ──
 	Cosmetics.reload()
 	Story.reload()

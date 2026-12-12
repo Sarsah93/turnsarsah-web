@@ -1187,6 +1187,7 @@ func _stats(body: HBoxContainer) -> void:
 		p.add_child(cv)
 		grid.add_child(p)
 	left.add_child(grid)
+	_diff_table(left, c)
 	# 많이 쓴 유닛
 	left.add_child(_wrap(tr("STAT_FAVORITES"), 16 if c else 19))
 	var use: Dictionary = Records.stat("unit_use", {})
@@ -1213,6 +1214,28 @@ func _stats(body: HBoxContainer) -> void:
 	right.add_child(rh)
 	for a in Records.ACHIEVEMENTS:
 		right.add_child(achievement_row(a, c))
+
+## 난이도별 기록: 판 수 · 1등 · 4등 안 · 최고 등수 · 엔드리스 딜 최고 (한 번도 안 한 난이도는 줄째 흐리게)
+func _diff_table(parent: Control, c: bool) -> void:
+	parent.add_child(_wrap(tr("STAT_BY_DIFF"), 16 if c else 19))
+	var g := GridContainer.new()
+	g.columns = 6
+	g.add_theme_constant_override("h_separation", 12 if c else 18)
+	g.add_theme_constant_override("v_separation", 4)
+	var fs := 12 if c else 14
+	for h in ["", "STAT_GAMES", "STAT_WINS", "STAT_TOP4", "STAT_BEST_PLACE", "VAR_endless"]:
+		g.add_child(Style.label(tr(h) if h != "" else "", fs, Style.INK_SOFT))
+	for d in BotBrain.DIFFS:
+		var games := int(Records.stat("games_" + d, 0))
+		var eb := int(Records.stat("endless_best_" + d, 0))
+		var col := Style.INK if games > 0 or eb > 0 else Style.INK_SOFT
+		g.add_child(Style.chip(tr("DIFF_" + d), Style.hex(Screens.DIFF_COLORS[d]), fs, Style.INK))
+		g.add_child(Style.label(str(games), fs + 2, col))
+		g.add_child(Style.label(str(int(Records.stat("wins_" + d, 0))), fs + 2, col))
+		g.add_child(Style.label(str(int(Records.stat("top4_" + d, 0))), fs + 2, col))
+		g.add_child(Style.label("-" if not Records.stats.has("best_place_" + d) else tr("LBL_PLACE") % int(Records.stat("best_place_" + d)), fs + 2, col))
+		g.add_child(Style.label("-" if eb == 0 else Game.endless_label(eb), fs + 2, col))
+	parent.add_child(g)
 
 static func achievement_row(a: Dictionary, c: bool, w := 0.0) -> PanelContainer:
 	var done: bool = Records.achieved.has(a.id)

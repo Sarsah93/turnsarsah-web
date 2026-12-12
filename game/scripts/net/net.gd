@@ -7,7 +7,7 @@ extends Node
 signal status_changed            # 연결·대기실이 바뀜 → 온라인 화면 다시 그리기
 signal emote_received(pidx: int, e: String)
 
-const PROTO := 2                 # 주고받는 약속 버전 (서버와 다르면 접속 거절)
+const PROTO := 3                 # 주고받는 약속 버전 (서버와 다르면 접속 거절)
 const DEFAULT_PORT := 8910
 const DEFAULT_URL := ""          # 배포 서버 주소가 정해지면 여기에 (예: wss://gapday.example.com)
 const LOCAL_URL := "ws://127.0.0.1:8910"
@@ -25,12 +25,18 @@ const STRIKES_MAX := 5           # 요청 폭주를 이만큼 되풀이하면 �
 const JOIN_FAILS_MAX := 6        # 1분에 틀린 방 코드 → 넘으면 잠깐 막음(코드 맞히기 방지)
 const NAME_MAX := 12
 const NET_EXTRA_POLLS := 4
+const REJOIN_SECS := 60.0        # 판 중에 끊기면 이 안에 같은 자리로 돌아올 수 있다(그동안은 봇이 대신 둔다)
+const REJOIN_GAP_MS := 2000      # 다시 붙어 보는 간격
 
 var role := ""                   # "" | client | server
 var status := "offline"          # offline | connecting | online | error
 var error_key := ""
 var lobby := {}                  # 대기실: {code, private, host, players:[{name}], countdown, started}
 var url := ""
+var rejoin := {}                 # 클라이언트: 지금 판의 자리 열쇠 {code, token}
+var _retry_until := 0            # 클라이언트: >0 = 끊겨서 다시 붙는 중(이 시각까지, ms)
+var _retry_next := 0
+var _retry_banner := -1
 
 # 서버 쪽
 var rooms := {}                  # code → Room
@@ -137,6 +143,8 @@ func disconnect_client() -> void:
 	if role == "client":
 		multiplayer.multiplayer_peer = null
 	role = ""
+	rejoin = {}
+	_retry_until = 0
 	lobby = {}
 	_restore_seasons()
 	_set_status("offline")
@@ -149,13 +157,21 @@ func _on_connected() -> void:
 func _on_failed() -> void:
 	if role == "client":
 		multiplayer.multiplayer_peer = null
-		_set_status("error", "NET_ERR_CONNECT")
+		_set_status("reconnecting" if _retry_until > 0 else "error", "NET_ERR_CONNECT")
 
 func _on_server_gone() -> void:
 	if role != "client":
 		return
 	multiplayer.multiplayer_peer = null
 	lobby = {}
+	# 판 중에 끊김(앱을 내렸다 올림, 와이파이 바뀜…): 화면은 그대로 두고 REJOIN_SECS 동안 같은 자리로 다시 붙어 본다
+	if Game.is_online() and Game.screen == "game" and not rejoin.is_empty():
+		if _retry_until == 0:
+			_retry_until = Time.get_ticks_msec() + int(REJOIN_SECS * 1000.0)
+			_retry_next = Time.get_ticks_msec() + 500
+		_set_status("reconnecting", "NET_RECONNECTING")
+		return
+	_retry_until = 0
 	_set_status("error", "NET_ERR_LOST")
 	if Game.is_online() and Game.screen == "game":
 		Game.net_leave()
@@ -205,6 +221,8 @@ func emote(e: String) -> void:
 func s_welcome(info: Dictionary) -> void:
 	_adopt_seasons(info)
 	_set_status("online")
+	if _retry_until > 0 and not rejoin.is_empty():
+		c_rejoin.rpc_id(1, String(rejoin.code), String(rejoin.token))
 
 ## 온라인 동안은 서버의 시즌 설정을 따른다 (서버가 보내는 유닛을 클라이언트도 알아야 한다). 나가면 원래대로
 var _local_seasons = null # [season2, season3] 온라인에 들어오기 전 값
@@ -226,6 +244,9 @@ func _restore_seasons() -> void:
 
 @rpc("authority", "call_remote", "reliable")
 func s_error(key: String) -> void:
+	if _retry_until > 0 and key == "NET_ERR_REJOIN": # 자리가 이미 사라짐(판이 끝났거나 시간 초과)
+		_give_up_rejoin()
+		return
 	error_key = key
 	if key == "NET_ERR_VERSION":
 		status = "error"
@@ -238,9 +259,39 @@ func s_lobby(info: Dictionary) -> void:
 	status_changed.emit()
 
 @rpc("authority", "call_remote", "reliable")
-func s_start(seat: int) -> void:
+func s_start(seat: int, token := "", code := "") -> void:
 	lobby["started"] = true
+	if token != "":
+		rejoin = {"code": code, "token": token}
+	if _retry_until > 0:
+		_retry_until = 0
+		Game.show_banner(tr("NET_REJOINED"), "", "#3fbf7f", "info", 1.6)
 	Game.net_begin(seat)
+
+## 클라이언트: 끊긴 판에 다시 붙기(2초마다), 시간이 다 되면 포기
+func _client_tick() -> void:
+	if _retry_until <= 0:
+		return
+	var now := Time.get_ticks_msec()
+	if now >= _retry_until or not Game.is_online():
+		_give_up_rejoin()
+		return
+	var left := ceili((_retry_until - now) / 1000.0)
+	if left != _retry_banner:
+		_retry_banner = left
+		Game.show_banner(tr("NET_RECONNECTING") % left, tr("NET_RECONNECTING_SUB"), "#ffb21e", "info", 1.2)
+	if status == "reconnecting" and now >= _retry_next:
+		_retry_next = now + REJOIN_GAP_MS
+		connect_client(url)
+
+func _give_up_rejoin() -> void:
+	_retry_until = 0
+	rejoin = {}
+	multiplayer.multiplayer_peer = null
+	_set_status("error", "NET_ERR_LOST")
+	if Game.is_online() and Game.screen == "game":
+		Game.net_leave()
+	_restore_seasons()
 
 @rpc("authority", "call_remote", "reliable")
 func s_state(snap: Dictionary) -> void:
@@ -275,6 +326,8 @@ func start_server(port := DEFAULT_PORT) -> int:
 	return OK
 
 func _process(dt: float) -> void:
+	if role == "client":
+		_client_tick()
 	if role != "server":
 		return
 	# 서버는 30프레임으로 돈다. 접속 받기·인사(핸드셰이크)는 한 번 돌 때 조금씩만 진행돼서, 한꺼번에 몰리면(서버 재시작 직후 등)
@@ -443,6 +496,29 @@ func c_join(code: String) -> void:
 		return
 	_leave(id)
 	r.add(id, peer_info[id])
+	peer_room[id] = code
+
+## 끊겼던 사람이 같은 판의 자리로 돌아오기: 방 코드 + 그 자리 열쇠(판 시작 때 그 사람에게만 보낸 것)
+@rpc("any_peer", "call_remote", "reliable")
+func c_rejoin(code: String, token: String) -> void:
+	var id := _sender()
+	if role != "server" or not _ok(id):
+		return
+	var now := Time.get_ticks_msec()
+	var jf: Array = _join_fail.get(id, [now, 0])
+	if now - int(jf[0]) > 60000:
+		jf = [now, 0]
+	if int(jf[1]) >= JOIN_FAILS_MAX:
+		s_error.rpc_id(id, "NET_ERR_SLOW")
+		return
+	code = code.left(8)
+	var r = rooms.get(code)
+	if r == null or token.length() != 32 or not r.rejoin(id, token, peer_info[id]):
+		jf[1] = int(jf[1]) + 1
+		_join_fail[id] = jf
+		s_error.rpc_id(id, "NET_ERR_REJOIN")
+		return
+	_leave(id)
 	peer_room[id] = code
 
 @rpc("any_peer", "call_remote", "reliable")

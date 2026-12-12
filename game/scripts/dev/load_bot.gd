@@ -66,7 +66,7 @@ func s_lobby(_info: Dictionary) -> void:
 	stats.lobby_msgs += 1
 
 @rpc("authority", "call_remote", "reliable")
-func s_start(p_seat: int) -> void:
+func s_start(p_seat: int, _token := "", _code := "") -> void:
 	seat = p_seat
 	stats.started += 1
 

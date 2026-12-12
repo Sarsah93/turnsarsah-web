@@ -209,6 +209,13 @@ func drop(pi: int) -> void:
 		players[pi].human = false
 		dirty_all = true
 
+## 끊겼던 사람이 돌아옴: 다시 사람 자리(준비는 새로)
+func undrop(pi: int) -> void:
+	if pi >= 0 and pi < players.size():
+		players[pi].human = true
+		players[pi].ready = false
+		dirty_all = true
+
 # ───────────────────────── 셔플 게이트 ─────────────────────────
 func _draft_pick(p: Dictionary, i: int) -> void:
 	if draft_done.has(p.idx) or i < 0 or i >= draft.size() or draft[i].taken_by != null:
