@@ -236,7 +236,7 @@ func _unit_detail(v: VBoxContainer, id: String) -> void:
 			tags.add_child(Style.chip(tr("LBL_WILD"), Color("#a35cff"), 13))
 		hv.add_child(tags)
 		var meta := HBoxContainer.new()
-		meta.add_child(Style.chip("🪙 %d" % d.cost, Color.html(Defs.COST_COLOR[d.cost]), 13))
+		meta.add_child(Style.icon_chip("coin", str(d.cost), Color.html(Defs.COST_COLOR[d.cost]), 13))
 		meta.add_child(Style.chip(tr("ROLE_" + d.role), Style.INK_SOFT, 13))
 		hv.add_child(meta)
 	else:
@@ -616,7 +616,7 @@ func _tale_land(right: VBoxContainer, c: bool) -> void:
 	var ch := tale_chapter(_land)
 	if ch > 0:
 		var open := Story.cleared("c%ds4" % ch)
-		secs.append([("🔓 " if open else "🔒 ") + tr("TALE_SEC_SECRET"), tr("TALE_%s_SECRET" % _land) if open else tr("TALE_LOCK_SECRET") % ch, not open])
+		secs.append([tr("TALE_SEC_SECRET"), tr("TALE_%s_SECRET" % _land) if open else tr("TALE_LOCK_SECRET") % ch, not open])
 	var cols := _columns(body, _tale_cols())
 	for i in secs.size():
 		var s: Array = secs[i]
@@ -988,7 +988,12 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 		nh.add_child(mc)
 	hv.add_child(nh)
 	if st > 0:
-		hv.add_child(Style.label("%s %s · 🪙 %d" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role), d.cost], 14 if c else 16, Style.INK_SOFT))
+		var rh := HBoxContainer.new()
+		rh.add_theme_constant_override("separation", 4)
+		rh.add_child(GameIcon.rect(Defs.ROLE_ICON.get(d.role, "sword"), 15 if c else 18))
+		rh.add_child(Style.label(tr("ROLE_" + d.role) + "  ·", 14 if c else 16, Style.INK_SOFT))
+		rh.add_child(GameIcon.row("coin", str(d.cost), 14 if c else 16, Style.INK_SOFT, 2))
+		hv.add_child(rh)
 	head.add_child(hv)
 	v.add_child(head)
 	if st == 0:
@@ -1006,7 +1011,7 @@ func _tale_unit(d: Dictionary, c: bool) -> PanelContainer:
 	var s3 := _card(Color("#fff6e0") if st == 2 else Color("#f4eff6"), Color("#ffd98a") if st == 2 else Color(0, 0, 0, 0))
 	var s3v := VBoxContainer.new()
 	s3v.add_child(Style.label(tr("TALE_SEC_STAR3"), 14 if c else 16, Color("#c08a1a") if st == 2 else Style.INK_SOFT))
-	s3v.add_child(_para(_star3_text(d.id) if st == 2 else "🔒 " + tr("TALE_LOCK_STAR3"), 15 if c else 17, Style.INK if st == 2 else Style.INK_SOFT, st == 2))
+	s3v.add_child(_para(_star3_text(d.id) if st == 2 else tr("TALE_LOCK_STAR3"), 15 if c else 17, Style.INK if st == 2 else Style.INK_SOFT, st == 2))
 	s3.add_child(s3v)
 	more.add_child(s3)
 	_fold(v, more, Color("#7a4fd0"))
@@ -1232,7 +1237,7 @@ static func achievement_row(a: Dictionary, c: bool, w := 0.0) -> PanelContainer:
 	if done:
 		h.add_child(Style.chip("✓", Style.GOLD, 14))
 	elif a.get("once", false):
-		h.add_child(Style.label("🔒", 14 if c else 18, Style.INK_SOFT))
+		h.add_child(GameIcon.rect("lock", 16 if c else 20))
 	else:
 		var cur: float = minf(float(Records.stat(a.stat, 0)), float(a.goal))
 		h.add_child(Hud.bar(Records.progress(a), Style.SKY, 70 if c else 90, 14, ""))

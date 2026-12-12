@@ -228,6 +228,24 @@ static func panel(bg := PAPER, radius := 18) -> PanelContainer:
 	p.add_theme_stylebox_override("panel", box(bg, INK, radius))
 	return p
 
+## 아이콘(GameIcon 이름) + 글자 칩. 글자가 비면 아이콘만.
+static func icon_chip(icon: String, text: String, bg: Color, size := 16, fg := Color.WHITE) -> PanelContainer:
+	var p := chip("", bg, size, fg)
+	var old := p.get_child(0)
+	p.remove_child(old)
+	old.free()
+	p.add_child(GameIcon.row(icon, text, size, fg, 3))
+	return p
+
+## 아이콘 버튼: 아이콘은 글자 앞(right 면 글자 뒤 오른쪽 끝)
+static func icon_button(icon: String, text: String, bg := PAPER, size := 20, cb: Callable = Callable(), right := false) -> Button:
+	var b := button(text, bg, size, cb)
+	b.icon = GameIcon.tex(icon, int(size * 1.15))
+	b.add_theme_constant_override("h_separation", 6)
+	if right:
+		b.icon_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	return b
+
 static func chip(text: String, bg: Color, size := 16, fg := Color.WHITE) -> PanelContainer:
 	var p := PanelContainer.new()
 	var s := box(bg, INK, 10, 2, 0)

@@ -14,7 +14,7 @@ const START_UNLOCKED := ["goblin", "goblin_archer", "wolf_rider", "golden_goblin
 static func npc_share(spec: Dictionary) -> float:
 	return 0.0 if spec.get("kind", "") in ["boss", "final"] else 0.5
 
-const KIND_ICON := {"puzzle": "🧩", "event": "🧩", "run": "🎪", "boss": "👑", "final": "🃏"}
+const KIND_ICON := {"puzzle": "puzzle", "event": "puzzle", "run": "tent", "boss": "crown", "final": "card"} # GameIcon 이름
 
 const CHAPTERS := [
 	{"n": 1, "sector": "meadow", "boss": "goblin_lord", "stages": [

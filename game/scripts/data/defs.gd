@@ -10,7 +10,7 @@ extends Node
 const SUITS := ["S", "H", "D", "C"]
 const SECTORS := ["meadow", "desert", "forest", "cave", "swamp"]
 const SUIT_GLYPH := {"S": "♠", "H": "♥", "D": "♦", "C": "♣", "W": "✦"}
-const ROLE_ICON := {"tank": "🛡", "fighter": "⚔", "assassin": "🗡", "ranged": "🏹", "caster": "🔮"}
+const ROLE_ICON := {"tank": "shield", "fighter": "sword", "assassin": "dagger", "ranged": "bow", "caster": "orb"} # GameIcon 이름
 # 색: 기본 / 색약 모드(오카베-이토 계열, 빨강·초록을 서로 구분되는 주황·청록·파랑으로). apply_palette() 가 아래 var 들을 바꿔 끼운다.
 var SUIT_COLOR := {"S": "#3b4a6b", "H": "#e2475f", "D": "#ff8a3d", "C": "#2f9e6e", "W": "#a35cff"}
 var COST_COLOR := {1: "#9aa5b8", 2: "#3fbf7f", 3: "#3a9bff", 4: "#c157ff", 5: "#ffb21e"}

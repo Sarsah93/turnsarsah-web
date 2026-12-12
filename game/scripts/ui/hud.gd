@@ -382,13 +382,13 @@ func _build_tracker() -> void:
 			inf = {"kind": "boss" if Game.story.spec.rounds[i].has("boss") else "pvp"}
 		else:
 			inf = Game.round_at(Game.stage, i + 1)
-		var icon: String = {"pvp": "⚔", "creep": "🐾", "boss": "👑", "draft": "🎁", "endless": "🃏"}[inf.kind]
+		var icon: String = {"pvp": "swords", "creep": "paw", "boss": "crown", "draft": "gift", "endless": "card"}[inf.kind]
 		var now := i + 1 == Game.round
 		var done := i + 1 < Game.round
 		var bg := Style.GOLD if now else (Color("#e8e0ee") if done else Color.WHITE)
 		if inf.kind == "boss" and not done:
 			bg = Color("#ffd0d6") if not now else Style.RED
-		var p := Style.chip(icon, bg, 18 if now else 15, Style.INK)
+		var p := Style.icon_chip(icon, "", bg, 18 if now else 15, Style.INK)
 		if done:
 			p.modulate.a = 0.5
 		pips.add_child(p)
@@ -982,7 +982,8 @@ func _build_players() -> void:
 		nl.clip_text = true
 		nm.add_child(nl)
 		if Game.variant == "crown" and Game.crowns(p) > 0:
-			nm.add_child(Style.label("👑".repeat(Game.crowns(p)), 13 if compact else 16, Color.WHITE))
+			for _c in Game.crowns(p):
+				nm.add_child(GameIcon.rect("crown", 14 if compact else 17))
 		if Game.opponent is int and Game.opponent == p.idx:
 			nm.add_child(Style.chip("VS", Style.RED, 13))
 		var n := Style.label(str(maxi(0, p.hp)) if p.alive else tr("LBL_PLACE") % p.place, 13 if compact else 15, Style.INK if p.alive else Style.INK_SOFT)
@@ -1150,7 +1151,7 @@ func _build_endless_panel() -> void:
 	lv.add_theme_constant_override("separation", 2)
 	lv.add_child(Style.label(tr("LBL_LIVES"), 13 if compact else 15, Style.INK_SOFT))
 	for i in int(Defs.VARIANTS.endless.lives):
-		lv.add_child(Style.label("❤" if i < Game.lives else "🤍", 15 if compact else 18, Style.RED))
+		lv.add_child(GameIcon.rect("heart" if i < Game.lives else "heart_empty", 16 if compact else 19))
 	v.add_child(lv)
 	var best := int(Records.stat("endless_best", 0))
 	for row in [["LBL_ENDLESS_NOW", "%d-%d" % [Game.stage, Game.round]], ["LBL_ENDLESS_BEST", Game.endless_label(best)]]:
@@ -1175,7 +1176,7 @@ func _build_story_panel() -> void:
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 2 if compact else 4)
 	players_panel.add_child(v)
-	var t := title(Story.KIND_ICON.get(spec.kind, "") + " " + tr("STG_" + st.id), 15 if compact else 18)
+	var t := title(tr("STG_" + st.id), 15 if compact else 18)
 	t.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(t)
 	if not Story.is_battle_only(spec):
@@ -1183,7 +1184,7 @@ func _build_story_panel() -> void:
 		lv.add_theme_constant_override("separation", 2)
 		lv.add_child(Style.label(tr("LBL_LIVES"), 13 if compact else 15, Style.INK_SOFT))
 		for i in int(spec.get("lives", 1)):
-			lv.add_child(Style.label("❤" if i < st.lives else "🤍", 15 if compact else 18, Style.RED))
+			lv.add_child(GameIcon.rect("heart" if i < st.lives else "heart_empty", 16 if compact else 19))
 		v.add_child(lv)
 	var me := Game.me()
 	var defs: Array = []
@@ -1280,13 +1281,13 @@ func _build_shop() -> void:
 	var xw := maxf(70.0, left.custom_minimum_size.x - lvl.get_combined_minimum_size().x - 6.0)
 	lv.add_child(bar(1.0 if maxed else me.xp / float(maxi(1, need)), Style.SKY, xw, 20 if compact else 24, "MAX" if maxed else "%d/%d" % [me.xp, need]))
 	left.add_child(lv)
-	var xb := Style.button("%s  🪙%d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 16 if compact else 18, Game.buy_xp)
+	var xb := Style.icon_button("coin", "%s  %d" % [tr("BTN_XP"), Defs.XP_COST], Color("#d9f2ff"), 16 if compact else 18, Game.buy_xp, true)
 	xb.disabled = me.gold < Defs.XP_COST or maxed
 	xb.tooltip_text = "F"
 	xb.custom_minimum_size.y = 38 if compact else 44
 	left.add_child(xb)
 	var free_rr := int(me.get("free_rerolls", 0))
-	var rb := Style.button(("%s  🔄%d" % [tr("BTN_REROLL"), free_rr]) if free_rr > 0 else ("%s  🪙%d" % [tr("BTN_REROLL"), Defs.REROLL_COST]), Color("#ffe6f1"), 16 if compact else 18, Game.reroll)
+	var rb := Style.icon_button("gift" if free_rr > 0 else "coin", "%s  %d" % [tr("BTN_REROLL"), free_rr if free_rr > 0 else Defs.REROLL_COST], Color("#ffe6f1"), 16 if compact else 18, Game.reroll, true)
 	rb.disabled = me.gold < Defs.REROLL_COST and free_rr <= 0
 	rb.tooltip_text = "D"
 	rb.custom_minimum_size.y = 38 if compact else 44
@@ -1325,18 +1326,20 @@ func _build_shop() -> void:
 	right.custom_minimum_size.x = 112 if compact else 150
 	right.alignment = BoxContainer.ALIGNMENT_CENTER
 	var g := HBoxContainer.new()
-	g.add_child(Style.label("🪙", 24 if compact else 30, Style.GOLD))
+	var gi := GameIcon.rect("coin", 26 if compact else 32)
+	gi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	g.add_child(gi)
 	g.add_child(Style.label(str(me.gold), 32 if compact else 40, Style.INK, 0))
 	right.add_child(g)
 	right.add_child(Style.label(tr("LBL_INTEREST") % mini(5, int(me.gold / 10)), 13 if compact else 15, Style.INK_SOFT))
-	var lk := Style.button(("🔒 " + tr("BTN_UNLOCK")) if me.locked else ("🔓 " + tr("BTN_LOCK")), Style.GOLD if me.locked else Style.PAPER, 14 if compact else 16, Game.toggle_lock)
+	var lk := Style.icon_button("lock" if me.locked else "unlock", tr("BTN_UNLOCK") if me.locked else tr("BTN_LOCK"), Style.GOLD if me.locked else Style.PAPER, 14 if compact else 16, Game.toggle_lock)
 	lk.tooltip_text = tr("LBL_LOCK_TIP").replace(". ", ".\n").replace("。", "。\n").strip_edges() # 기본 툴팁은 줄바꿈을 안 해서 문장마다 끊음
 	right.add_child(lk)
 	var st: int = me.streak
 	if st > 1:
-		right.add_child(Style.label("🔥 " + tr("LBL_STREAK_WIN") % st, 15, Style.RED))
+		right.add_child(GameIcon.row("fire", tr("LBL_STREAK_WIN") % st, 15, Style.RED))
 	elif st < -1:
-		right.add_child(Style.label("💧 " + tr("LBL_STREAK_LOSS") % -st, 15, Style.SKY))
+		right.add_child(GameIcon.row("drop", tr("LBL_STREAK_LOSS") % -st, 15, Style.SKY))
 	h.add_child(right)
 	shop_right = right
 
@@ -1424,7 +1427,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 		oc.offset_left = oc.offset_right - osz.x
 		oc.offset_top = oc.offset_bottom - osz.y
 	# 역할(탱커·전사…): 초상화 왼쪽 아래
-	var rc := Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Color(Style.INK, 0.72), 10 if compact else 12)
+	var rc := Style.icon_chip(Defs.ROLE_ICON.get(d.role, "sword"), tr("ROLE_" + d.role), Color(1, 1, 1, 0.88), 10 if compact else 12, Style.INK)
 	rc.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	port.add_child(rc)
 	rc.reset_size()
@@ -1438,7 +1441,7 @@ func _shop_card(me: Dictionary, i: int) -> Control:
 	rc.offset_bottom = -5 * k
 	rc.offset_top = rc.offset_bottom - rsz.y
 	# 코스트: 초상화 오른쪽 아래 모서리에 걸쳐 붙임 → 아래 이름·특성 줄은 카드 폭을 온전히 쓴다
-	var cost := Style.chip("🪙%d" % d.cost, cc, 13 if compact else 16)
+	var cost := Style.icon_chip("coin", str(d.cost), cc, 13 if compact else 16)
 	b.add_child(cost)
 	cost.reset_size()
 	var csz := cost.size # 앵커를 바꾸면 size 가 다시 계산되므로 먼저 잡아 둔다
@@ -1682,9 +1685,11 @@ func _build_unit_info() -> void:
 		tags.add_child(Style.chip(tr("TRAIT_" + d.sector), Color.html(Defs.trait_def(d.sector).color), 14))
 	else:
 		tags.add_child(Style.chip(tr("LBL_WILD"), Color("#a35cff"), 14))
-	tags.add_child(Style.chip("%s %s" % [Defs.ROLE_ICON.get(d.role, ""), tr("ROLE_" + d.role)], Style.INK_SOFT, 14))
+	tags.add_child(Style.icon_chip(Defs.ROLE_ICON.get(d.role, "sword"), tr("ROLE_" + d.role), Color("#ece4f3"), 14, Style.INK))
 	hv.add_child(tags)
-	hv.add_child(Style.label("🪙 " + tr("LBL_COST") % d.cost, 15, Style.INK_SOFT))
+	var cr := GameIcon.row("coin", tr("LBL_COST") % d.cost, 15, Style.INK_SOFT)
+	cr.alignment = BoxContainer.ALIGNMENT_BEGIN
+	hv.add_child(cr)
 	head.add_child(hv)
 	var close := Style.button("✕", Style.PAPER, 16, Game.select_draft.bind(-1) if draft_pick else Game.select.bind(""))
 	close.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -1734,7 +1739,7 @@ func _build_unit_info() -> void:
 		take.custom_minimum_size.y = 48
 		v.add_child(take)
 	elif not (Game.phase == "combat" and f.where == "board"):
-		v.add_child(Style.button(tr("LBL_SELL_FOR") % Game.sell_value(u) + " 🪙", Color("#ffe1e5"), 17, Game.sell.bind(u.uid)))
+		v.add_child(Style.icon_button("coin", tr("LBL_SELL_FOR") % Game.sell_value(u), Color("#ffe1e5"), 17, Game.sell.bind(u.uid), true))
 		if u.star >= 2:
 			var note := tr("LBL_SELL_BONUS_NEXT") if u.get("fresh", false) else tr("LBL_SELL_BONUS") % Game.merge_bonus(u)
 			var nl := Style.label(note, 13, Style.INK_SOFT)

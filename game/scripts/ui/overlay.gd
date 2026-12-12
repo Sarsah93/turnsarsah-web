@@ -97,7 +97,7 @@ func _draw() -> void:
 				var dd: Dictionary = Defs.unit(uv.def_id)
 				_cost_pill(font, Vector2(sp.x, y + 6), dd.cost)
 				# 셔플 게이트: 코스트 아래에 역할(탱커·전사…)
-				var rs := "%s %s" % [Defs.ROLE_ICON.get(dd.role, ""), tr("ROLE_" + dd.role)]
+				var rs := tr("ROLE_" + dd.role)
 				var rw := font.get_string_size(rs, HORIZONTAL_ALIGNMENT_LEFT, -1, 13).x + 12.0
 				draw_style_box(Style.box(Color(Style.INK, 0.72), Color(0, 0, 0, 0), 8, 0, 0), Rect2(sp.x - rw / 2, y + 9, rw, 18))
 				_text(font, Vector2(sp.x, y + 23), rs, 13, Color.WHITE)

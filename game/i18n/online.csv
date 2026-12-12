@@ -19,6 +19,7 @@ NET_STARTS_IN,Starts in %d s,%d초 뒤 시작,あと%d秒で開始,%d秒后开�
 NET_START_NOW,Start now,지금 시작,今すぐ開始,立即开始,立即開始
 NET_WAIT_HOST,Waiting for the host to start,방장이 시작하기를 기다리는 중,ホストの開始を待っています,等待房主开始,等待房主開始
 NET_EMPTY_SEAT,Empty (bot),빈자리 (봇),空き席（ボット）,空位（机器人）,空位（機器人）
+NET_HOST,host,방장,ホスト,房主,房主
 NET_HOST,Host,방장,ホスト,房主,房主
 NET_LEAVE,Leave,나가기,退出,退出,退出
 NET_ERR_CONNECT,Couldn't reach the server.,서버에 연결할 수 없어요.,サーバーに接続できません。,无法连接服务器。,無法連線伺服器。

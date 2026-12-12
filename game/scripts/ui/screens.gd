@@ -171,9 +171,9 @@ func _map() -> void:
 	row.add_theme_constant_override("separation", 14 if c else 18)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	# 원정을 맨 앞에: 처음 하는 사람이 튜토리얼과 함께 가장 먼저 만나도록
-	var modes := [["MODE_STORY", "MODE_STORY_DESC", "🧭", Style.SKY, true],
-		["MODE_ARENA", "MODE_ARENA_DESC", "🃏", Style.PINK, true],
-		["MODE_ONLINE", "MODE_ONLINE_DESC", "🌐", Style.GREEN, true]]
+	var modes := [["MODE_STORY", "MODE_STORY_DESC", "compass", Style.SKY, true],
+		["MODE_ARENA", "MODE_ARENA_DESC", "card", Style.PINK, true],
+		["MODE_ONLINE", "MODE_ONLINE_DESC", "globe", Style.GREEN, true]]
 	for m in modes:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
@@ -203,7 +203,8 @@ func _map() -> void:
 		cv.offset_right = -18
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := HBoxContainer.new()
-		h.add_child(Style.label(m[2], 30 if c else 40, Style.INK, 0))
+		h.add_theme_constant_override("separation", 8)
+		h.add_child(GameIcon.rect(m[2], 30 if c else 38))
 		h.add_child(Style.label(tr(m[0]), 24 if c else 30, Style.INK))
 		cv.add_child(h)
 		var d := Style.label(tr(m[1]), 15 if c else 17, Style.INK_SOFT)
@@ -292,7 +293,7 @@ func _crown() -> void:
 	var waiting: bool = Game.is_online() and Game.phase != "set_over"
 	var v := VBoxContainer.new()
 	v.add_theme_constant_override("separation", 4 if c else 10)
-	var head := Style.label("👑 " + tr("CROWN_SET_N") % [Game.set_no, max_sets], 22 if c else 32, Color.WHITE, 10)
+	var head := Style.label(tr("CROWN_SET_N") % [Game.set_no, max_sets], 22 if c else 32, Color.WHITE, 10)
 	head.add_theme_color_override("font_outline_color", Style.INK)
 	head.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	v.add_child(head)
@@ -332,7 +333,7 @@ func _crown() -> void:
 		cr.add_theme_constant_override("separation", 0)
 		for i in need:
 			var got: bool = i < Game.crowns(p)
-			var cl := Style.label("👑", 15 if c else 22, Style.INK)
+			var cl := GameIcon.rect("crown", 17 if c else 24)
 			if not got:
 				cl.modulate = Color(1, 1, 1, 0.18)
 			elif p.idx == Game.set_winner and i == Game.crowns(p) - 1 and not waiting:
@@ -422,7 +423,7 @@ func _result() -> void:
 	ps.sort_custom(func(a, b): return a.place < b.place)
 	if endless: # 엔드리스 딜: 순위 대신 기록
 		ps = []
-		for row in [["♾ " + tr("LBL_ENDLESS_NOW"), "%d-%d" % [Game.stage, Game.round]], ["🏆 " + tr("LBL_ENDLESS_BEST"), Game.endless_label(int(Records.stat("endless_best", 0)))], ["🎲 " + tr("LBL_ENDLESS_RUNS"), str(int(Records.stat("endless_runs", 0)))]]:
+		for row in [[tr("LBL_ENDLESS_NOW"), "%d-%d" % [Game.stage, Game.round]], [tr("LBL_ENDLESS_BEST"), Game.endless_label(int(Records.stat("endless_best", 0)))], ["🎲 " + tr("LBL_ENDLESS_RUNS"), str(int(Records.stat("endless_runs", 0)))]]:
 			var er := HBoxContainer.new()
 			er.add_theme_constant_override("separation", 10)
 			var k := Style.label(row[0], 14 if c else 19, Style.INK_SOFT)
@@ -436,7 +437,7 @@ func _result() -> void:
 		r.add_child(Style.chip(p.icon, Color.html(p.color), 12 if c else 18))
 		r.add_child(Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK))
 		if Game.variant == "crown" and Game.crowns(p) > 0:
-			r.add_child(Style.label(" 👑×%d" % Game.crowns(p), 13 if c else 18, Style.GOLD.darkened(0.25)))
+			r.add_child(GameIcon.row("crown", "×%d" % Game.crowns(p), 13 if c else 18, Style.GOLD.darkened(0.25), 2))
 		bv.add_child(r)
 	if Game.history.size() >= 2 and not endless:
 		var gl := Style.label(tr("LBL_PLACE_GRAPH"), 13 if c else 16, Style.INK_SOFT)
@@ -469,7 +470,11 @@ func _result() -> void:
 		mv.add_theme_constant_override("separation", -2)
 		mv.add_child(Style.chip("MVP", Style.GOLD, 12 if c else 15, Style.INK))
 		mv.add_child(Style.label(Defs.unit_name(mvp.def), 15 if c else 20, Style.INK))
-		mv.add_child(Style.label("⚔ %s   🛡 %s" % [Hud._short_num(mvp.dmg), Hud._short_num(mvp.taken)], 12 if c else 15, Style.INK_SOFT))
+		var mvs := HBoxContainer.new()
+		mvs.add_theme_constant_override("separation", 10)
+		mvs.add_child(GameIcon.row("sword", Hud._short_num(mvp.dmg), 12 if c else 15, Style.INK_SOFT, 2))
+		mvs.add_child(GameIcon.row("shield", Hud._short_num(mvp.taken), 12 if c else 15, Style.INK_SOFT, 2))
+		mv.add_child(mvs)
 		mh.add_child(mv)
 		lv.add_child(mh)
 	lv.add_child(Hud.title(tr("LBL_FINAL_BOARD"), 15 if c else 18))
@@ -651,7 +656,7 @@ func _story() -> void:
 	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 17 if c else 20, Game.set_screen.bind("map")))
 	top.add_child(Style.chip(tr("LBL_STORY"), Style.INK, 18 if c else 22))
 	top.add_child(Style.chip("★ %d / %d" % [Story.total_stars(), Story.max_stars()], Style.GOLD, 16 if c else 20, Style.INK))
-	top.add_child(Style.chip("🐾 " + tr("LBL_STORY_UNITS") % [Story.unlocked.size(), Defs.all_units.size()], Color.WHITE, 14 if c else 18, Style.INK))
+	top.add_child(Style.icon_chip("paw", tr("LBL_STORY_UNITS") % [Story.unlocked.size(), Defs.all_units.size()], Color.WHITE, 14 if c else 18, Style.INK))
 	add_child(top)
 	top.reset_size()
 	var y0 := top.position.y + top.size.y + (8 if c else 14)
@@ -664,7 +669,7 @@ func _story() -> void:
 		var open := Story.chapter_open(n)
 		var nm: String = tr("CH_%d_NAME" % n) if n >= 6 else tr("SECTOR_" + chd.sector)
 		var head := _chapter_head(n)
-		var tail := ("🔒" if not open else "★%d" % Story.chapter_stars(n))
+		var tail := ("" if not open else "★%d" % Story.chapter_stars(n))
 		var col: Color = Style.PINK if n == 6 else Color.html(Defs.EXTRA_LANDS.legend.color if int(chd.get("season", 0)) == 2 else Defs.SECTOR_INFO[chd.sector].color)
 		var on := n == _story_ch
 		var b := Style.button("%s · %s  %s" % [head, nm, tail], col if on else Color.WHITE, 14 if c else 18, func():
@@ -694,7 +699,7 @@ func _story() -> void:
 	var ch_open := Story.chapter_open(_story_ch)
 	var tl := Style.label(_chapter_head(_story_ch) + ". " + tr("CH_%d_TITLE" % _story_ch), 20 if c else 30, Style.INK)
 	v.add_child(tl)
-	var dl := Style.label(tr("CH_%d_DESC" % _story_ch) if ch_open else "🔒 " + tr("LBL_CHAPTER_LOCKED"), 13 if c else 17, Style.INK_SOFT)
+	var dl := Style.label(tr("CH_%d_DESC" % _story_ch) if ch_open else tr("LBL_CHAPTER_LOCKED"), 13 if c else 17, Style.INK_SOFT)
 	dl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	v.add_child(dl)
 	var row := HBoxContainer.new()
@@ -742,10 +747,10 @@ func _stage_card(st: Dictionary, c: bool) -> Button:
 	cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 4)
-	h.add_child(Style.label(Story.KIND_ICON.get(st.kind, ""), 15 if c else 20, Style.INK))
+	h.add_child(GameIcon.rect(Story.KIND_ICON.get(st.kind, "puzzle"), 17 if c else 22))
 	h.add_child(Style.label("%d-%d" % [Story.chapter_of(st.id), Story.index_of(st.id)], 13 if c else 17, Style.INK_SOFT))
 	if Story.has_run(st.id):
-		h.add_child(Style.label("💾", 12 if c else 15, Style.INK))
+		h.add_child(GameIcon.rect("bookmark", 13 if c else 17))
 	cv.add_child(h)
 	var nm := Style.label(tr("STG_" + st.id) if open else "🔒", 14 if c else 19, Style.INK)
 	nm.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
@@ -1019,10 +1024,9 @@ func _ward_filter_bar(c: bool, n: int) -> Control:
 	r1.add_child(_ward_chip(tr("WARD_F_ALL"), "sector", "", fs, Style.INK))
 	for se in secs:
 		var t: Dictionary = Defs.trait_def(se) if se != "joker" else {}
-		var icon: String = t.get("icon", "🃏")
 		var col := Color.html(t.get("color", "#7f5aa8"))
 		var nm: String = tr("TRAIT_" + se) if se != "joker" else tr("SECTOR_joker")
-		r1.add_child(_ward_chip(icon + " " + nm, "sector", se, fs, col))
+		r1.add_child(_ward_chip(nm, "sector", se, fs, col))
 	box.add_child(r1)
 	# 얻는 곳 (+이벤트면 시즌) · 보유 — 묶음째로만 줄바꿈 (칩 하나만 다음 줄로 떨어지지 않게)
 	var r2 := HFlowContainer.new()
@@ -1033,9 +1037,9 @@ func _ward_filter_bar(c: bool, n: int) -> Control:
 	for sk in Cosmetics.SKINS:
 		kinds[ward_src_kind(sk)] = true
 	g_src.add_child(_ward_chip(tr("WARD_F_ALL"), "src", "", fs, Style.INK))
-	for k in [["story", "🗺"], ["ach", "🏆"], ["event", "🎉"], ["premium", "💎"]]:
+	for k in [["story"], ["ach"], ["event"], ["premium"]]:
 		if kinds.has(k[0]):
-			g_src.add_child(_ward_chip(k[1] + " " + tr("WARD_F_" + k[0].to_upper()), "src", k[0], fs, Style.PINK if k[0] == "event" else Style.SKY))
+			g_src.add_child(_ward_chip(tr("WARD_F_" + k[0].to_upper()), "src", k[0], fs, Style.PINK if k[0] == "event" else Style.SKY))
 	r2.add_child(g_src)
 	if _ward_f.src == "event":
 		var g_sea := _ward_group()
@@ -1045,11 +1049,11 @@ func _ward_filter_bar(c: bool, n: int) -> Control:
 			if sn != "" and not seasons.has(sn):
 				seasons.append(sn)
 		for sn in seasons:
-			g_sea.add_child(_ward_chip(SEASON_ICON.get(sn, "🎉") + " " + tr("SEASON_" + sn), "season", sn, fs, Style.PINK))
+			g_sea.add_child(_ward_chip(tr("SEASON_" + sn), "season", sn, fs, Style.PINK))
 		r2.add_child(g_sea)
 	var g_own := _ward_group()
-	for o in [["", "WARD_F_ALL", ""], ["owned", "WARD_F_OWNED", "✓"], ["locked", "WARD_F_LOCKED", "🔒"], ["wearing", "WARD_F_WEARING", "👕"]]:
-		g_own.add_child(_ward_chip(("" if o[0] == "" else o[2] + " ") + tr(o[1]), "own", o[0], fs, Style.GREEN))
+	for o in [["", "WARD_F_ALL"], ["owned", "WARD_F_OWNED"], ["locked", "WARD_F_LOCKED"], ["wearing", "WARD_F_WEARING"]]:
+		g_own.add_child(_ward_chip(tr(o[1]), "own", o[0], fs, Style.GREEN))
 	r2.add_child(g_own)
 	var g_sort := _ward_group()
 	g_sort.add_child(_ward_chip("⇅ " + tr("WARD_SORT_OWNED"), "sort", "" if _ward_f.get("sort", "") == "owned" else "owned", fs, Style.GOLD, _ward_f.get("sort", "") == "owned"))
@@ -1063,7 +1067,6 @@ func _ward_group() -> HBoxContainer:
 	g.add_theme_constant_override("separation", 5)
 	return g
 
-const SEASON_ICON := {"christmas": "🎄", "halloween": "🎃", "valentine": "💝", "whiteday": "🍬"}
 
 ## 누르면 켜지는 필터 칩. 켜진 칩은 색이 차고, 꺼진 칩은 흰 바탕
 func _ward_chip(text: String, key: String, val: String, fs: int, col: Color, force_on = null) -> Button:
@@ -1110,7 +1113,7 @@ func _wardrobe() -> void:
 	top.position = Vector2(14 if c else 20, 10 if c else 18)
 	top.add_child(Style.button("◀ " + tr("BTN_BACK"), Style.PAPER, 17 if c else 20, Game.set_screen.bind("map")))
 	top.add_child(Style.chip(tr("BTN_WARDROBE"), Style.INK, 18 if c else 22))
-	top.add_child(Style.chip("👕 %d / %d" % [owned_n, Cosmetics.SKINS.size()], Style.GOLD, 16 if c else 20, Style.INK))
+	top.add_child(Style.icon_chip("shirt", "%d / %d" % [owned_n, Cosmetics.SKINS.size()], Style.GOLD, 16 if c else 20, Style.INK))
 	add_child(top)
 	top.reset_size()
 	var y0 := top.position.y + top.size.y + (8 if c else 14)
@@ -1172,7 +1175,7 @@ func _wardrobe() -> void:
 	v.add_child(un)
 	var wearing: bool = Cosmetics.equipped_of(sk.unit) == sk.id
 	if own:
-		var b := Style.button(("✓ " + tr("LBL_WEARING") + " · " + tr("BTN_TAKE_OFF")) if wearing else ("👕 " + tr("BTN_WEAR")), Style.GREEN if not wearing else Style.PAPER, 16 if c else 22, func():
+		var b := Style.button(("✓ " + tr("LBL_WEARING") + " · " + tr("BTN_TAKE_OFF")) if wearing else tr("BTN_WEAR"), Style.GREEN if not wearing else Style.PAPER, 16 if c else 22, func():
 			Cosmetics.equip(sk.unit, "" if wearing else sk.id)
 			Audio.sfx("item_up" if not wearing else "ui_click")
 			Audio.babble(sk.unit, "happy")
@@ -1180,7 +1183,7 @@ func _wardrobe() -> void:
 		b.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		v.add_child(b)
 	else:
-		var how := Style.label("🔒 " + Cosmetics.source_text(sk.id), 13 if c else 18, Style.PINK)
+		var how := Style.label(Cosmetics.source_text(sk.id), 13 if c else 18, Style.PINK)
 		how.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		how.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		v.add_child(how)
@@ -1223,7 +1226,7 @@ func _skin_cell(sk: Dictionary, cw: float, c: bool) -> Button:
 	var tag := ""
 	var tag_col := Style.INK
 	if not own:
-		tag = "🔒"
+		tag = "lock"
 		tag_col = Style.INK_SOFT
 	elif wearing:
 		tag = "✓"
@@ -1232,7 +1235,7 @@ func _skin_cell(sk: Dictionary, cw: float, c: bool) -> Button:
 		tag = tr("LBL_SKIN_NEW")
 		tag_col = Style.PINK
 	if tag != "":
-		var ch := Style.chip(tag, tag_col, 11 if c else 13)
+		var ch := Style.icon_chip("lock", "", tag_col, 11 if c else 13) if tag == "lock" else Style.chip(tag, tag_col, 11 if c else 13)
 		b.add_child(ch)
 		ch.position = Vector2(4, 4)
 	return b
@@ -1252,9 +1255,9 @@ func _online() -> void:
 		Net.disconnect_client()
 		Game.set_screen("map")))
 	top.add_child(Style.chip(tr("MODE_ONLINE"), Style.INK, 18 if c else 22))
-	var st: Array = {"online": ["🟢 " + tr("NET_ONLINE"), Style.GREEN], "connecting": ["🟡 " + tr("NET_CONNECTING"), Style.GOLD],
-		"error": ["🔴 " + tr("NET_OFFLINE"), Style.RED], "offline": ["⚪ " + tr("NET_OFFLINE"), Style.INK_SOFT]}.get(Net.status, ["", Style.INK_SOFT])
-	top.add_child(Style.chip(st[0], Color.WHITE, 14 if c else 18, Style.INK))
+	var st: Array = {"online": ["dot_green", tr("NET_ONLINE")], "connecting": ["dot_yellow", tr("NET_CONNECTING")],
+		"error": ["dot_red", tr("NET_OFFLINE")], "offline": ["dot_grey", tr("NET_OFFLINE")]}.get(Net.status, ["dot_grey", ""])
+	top.add_child(Style.icon_chip(st[0], st[1], Color.WHITE, 14 if c else 18, Style.INK))
 	if Net.status in ["error", "offline"]:
 		top.add_child(Style.button("↻ " + tr("NET_RETRY"), Style.GOLD, 15 if c else 18, func(): Net.connect_client()))
 	add_child(top)
@@ -1335,8 +1338,8 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 	var row := HBoxContainer.new()
 	row.add_theme_constant_override("separation", 12 if c else 20)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
-	for it in [["⚡", "NET_QUICK", "NET_QUICK_DESC", Style.PINK, func(): Net.quick_match()],
-			["🏠", "NET_CREATE", "NET_CREATE_DESC", Style.SKY, func(): Net.create_room()]]:
+	for it in [["bolt", "NET_QUICK", "NET_QUICK_DESC", Style.PINK, func(): Net.quick_match()],
+			["house", "NET_CREATE", "NET_CREATE_DESC", Style.SKY, func(): Net.create_room()]]:
 		var b := Button.new()
 		b.focus_mode = Control.FOCUS_NONE
 		b.custom_minimum_size = Vector2(250, 92) if c else Vector2(340, 130)
@@ -1354,7 +1357,8 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 		cv.offset_right = -16
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := HBoxContainer.new()
-		h.add_child(Style.label(it[0], 26 if c else 34, Style.INK, 0))
+		h.add_theme_constant_override("separation", 8)
+		h.add_child(GameIcon.rect(it[0], 26 if c else 34))
 		h.add_child(Style.label(tr(it[1]), 22 if c else 28, Style.INK))
 		cv.add_child(h)
 		var d := Style.label(tr(it[2]), 13 if c else 16, Style.INK_SOFT)
@@ -1407,7 +1411,7 @@ func _online_lobby(v: VBoxContainer, c: bool) -> void:
 	var ps: Array = lb.get("players", [])
 	for i in 8:
 		var filled := i < ps.size()
-		var txt: String = ("👑 " if filled and ps[i].get("host", false) and priv else "") + (String(ps[i].name) if filled else "🤖 " + tr("NET_EMPTY_SEAT"))
+		var txt: String = (String(ps[i].name) + ("  (%s)" % tr("NET_HOST") if ps[i].get("host", false) and priv else "")) if filled else tr("NET_EMPTY_SEAT")
 		var chip := PanelContainer.new()
 		chip.add_theme_stylebox_override("panel", Style.box(Color.WHITE if filled else Color("#f1ecf5"), Style.INK if filled else Color(Style.INK, 0.3), 14, 3 if filled else 2, 0))
 		chip.custom_minimum_size = Vector2(150 if c else 210, 34 if c else 48)
