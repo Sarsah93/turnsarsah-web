@@ -252,6 +252,10 @@ static func icon_chip(icon: String, text: String, bg: Color, size := 16, fg := C
 	p.add_child(GameIcon.row(icon, text, size, fg, 3))
 	return p
 
+## 플레이어 얼굴 칩: 플레이어 색 바탕 + 그린 얼굴(Game.face). 얼굴은 글자보다 조금 크게
+static func avatar(p: Dictionary, size := 16) -> PanelContainer:
+	return icon_chip(Game.face(p), "", Color.html(p.color), int(size * 1.15), INK)
+
 ## 아이콘 버튼: 아이콘은 글자 앞(right 면 글자 뒤 오른쪽 끝)
 static func icon_button(icon: String, text: String, bg := PAPER, size := 20, cb: Callable = Callable(), right := false) -> Button:
 	var b := button(text, bg, size, cb)

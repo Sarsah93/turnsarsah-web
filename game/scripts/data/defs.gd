@@ -468,12 +468,12 @@ const BOARD_ROWS := 4
 const STAGE_DAMAGE := [0, 0, 2, 5, 8, 10, 12, 17, 150] # 마지막 칸(8스테이지~)은 판을 끝내는 큰 피해: 시작 체력 × 1.5 로 바꿔 쓴다
 
 # ───────────────────────── 그랜드 테이블 모드 ─────────────────────────
-# classic 기본 / long 롱 테이블(체력 200) / crown 트리플 크라운(👑 3개 먼저) / endless 엔드리스 딜(혼자, 끝없는 스테이지)
+# classic 기본 / long 롱 테이블(체력 200) / crown 트리플 크라운(왕관 3개 먼저) / endless 엔드리스 딜(혼자, 끝없는 스테이지)
 const VARIANTS := {
-	"classic": {"hp": 100, "icon": "🃏"},
-	"long": {"hp": 200, "icon": "🕯"},
-	"crown": {"hp": 100, "icon": "👑", "crowns": 3, "sets": 5},
-	"endless": {"hp": 100, "icon": "♾", "solo": true, "lives": 3, "cap": 12},
+	"classic": {"hp": 100, "icon": "card"},
+	"long": {"hp": 200, "icon": "candle"},
+	"crown": {"hp": 100, "icon": "crown", "crowns": 3, "sets": 5},
+	"endless": {"hp": 100, "icon": "infinity", "solo": true, "lives": 3, "cap": 12},
 }
 const ONLINE_VARIANTS := ["classic", "long", "crown"]
 
@@ -590,11 +590,11 @@ static func sector_for_stage(stage: int) -> String:
 
 # 라이벌 7명 (이름은 번역 키 RIVAL_<n>)
 const RIVALS := [
-	{"key": "RIVAL_1", "icon": "🦊", "color": "#ff8a3d"},
-	{"key": "RIVAL_2", "icon": "🐰", "color": "#e2475f"},
-	{"key": "RIVAL_3", "icon": "🐻", "color": "#b5835a"},
-	{"key": "RIVAL_4", "icon": "🐸", "color": "#3fbf7f"},
-	{"key": "RIVAL_5", "icon": "🦄", "color": "#c157ff"},
-	{"key": "RIVAL_6", "icon": "🐧", "color": "#3a9bff"},
-	{"key": "RIVAL_7", "icon": "🐱", "color": "#ffb21e"},
+	{"key": "RIVAL_1", "icon": "face_fox", "color": "#ff8a3d"},
+	{"key": "RIVAL_2", "icon": "face_rabbit", "color": "#e2475f"},
+	{"key": "RIVAL_3", "icon": "face_bear", "color": "#b5835a"},
+	{"key": "RIVAL_4", "icon": "face_frog", "color": "#3fbf7f"},
+	{"key": "RIVAL_5", "icon": "face_unicorn", "color": "#c157ff"},
+	{"key": "RIVAL_6", "icon": "face_penguin", "color": "#3a9bff"},
+	{"key": "RIVAL_7", "icon": "face_cat", "color": "#ffb21e"},
 ]

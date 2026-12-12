@@ -314,7 +314,7 @@ func _tales(body: HBoxContainer) -> void:
 			var slots := _deck_slots()
 			var shown := slots.filter(func(x): return not x.hidden)
 			var n_seen := shown.filter(func(x): return Records.seen("unit", x.id)).size()
-			b.text = "🃏 %s\n%d/%d" % [tr("TALE_DECK_NAME"), n_seen, shown.size()]
+			b.text = "%s\n%d/%d" % [tr("TALE_DECK_NAME"), n_seen, shown.size()]
 		else:
 			var defs := _land_defs(land)
 			var n_seen := defs.filter(func(d): return Records.seen("unit", d.id)).size()
@@ -746,7 +746,7 @@ func _deck_card(x: Dictionary, w: float, c: bool) -> Control:
 
 func _tale_deck(right: VBoxContainer, c: bool) -> void:
 	var head := HBoxContainer.new()
-	head.add_child(Style.chip("🃏 " + tr("TALE_DECK_NAME"), DECK_FELT, 20 if c else 24))
+	head.add_child(Style.chip(tr("TALE_DECK_NAME"), DECK_FELT, 20 if c else 24))
 	right.add_child(head)
 	right.add_child(_wrap(tr("TALE_DECK_HINT"), 14 if c else 16, Style.INK_SOFT))
 	var slots := _deck_slots()
@@ -1099,7 +1099,11 @@ func _items(body: HBoxContainer) -> void:
 		var h := HBoxContainer.new()
 		h.add_theme_constant_override("separation", 8)
 		var tcol: Color = [Style.INK_SOFT, Color("#9aa5b8"), Style.GOLD, Color("#c157ff")][a.tier]
-		var ic := Style.chip(a.icon if seen else "?", tcol if seen else Color("#c9bfd4"), 18 if c else 22)
+		var ic: Control
+		if seen and AugIcon.has(a.id): # 그린 은총 그림이 있으면 그것으로
+			ic = AugIcon.make(a.id, 44 if c else 56)
+		else:
+			ic = Style.chip(a.icon if seen else "?", tcol if seen else Color("#c9bfd4"), 18 if c else 22)
 		ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		h.add_child(ic)
 		var tv := VBoxContainer.new()
@@ -1223,7 +1227,8 @@ static func achievement_row(a: Dictionary, c: bool, w := 0.0) -> PanelContainer:
 		p.custom_minimum_size.x = w
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 8)
-	var ic := Style.label(a.icon, 24 if c else 30, Style.INK)
+	var ic := GameIcon.rect(a.icon, 28 if c else 34)
+	ic.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	if not done:
 		ic.modulate = Color(1, 1, 1, 0.35)
 	h.add_child(ic)

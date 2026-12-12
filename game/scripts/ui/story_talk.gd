@@ -112,7 +112,7 @@ func _show_line() -> void:
 	add_child(_arrow)
 	_arrow.reset_size()
 	_arrow.position = _box.position + _box.size - Vector2(34, 30)
-	var skip := Style.button(tr("BTN_SKIP") + " ⏭", Style.PAPER, 15 if c else 18, _finish)
+	var skip := Style.button(tr("BTN_SKIP"), Style.PAPER, 15 if c else 18, _finish)
 	add_child(skip)
 	skip.reset_size()
 	# 상자 오른쪽 위에 [건너뛰기] + 몇 번째 줄인지

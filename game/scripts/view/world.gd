@@ -442,7 +442,7 @@ func _update_combat() -> void:
 		_over_seen = true
 		for f in c.fighters:
 			if f.alive and f.team == c.winner:
-				_emote(f, "♪" if f.team == Game.my_team else "💢")
+				_emote(f, "note" if f.team == Game.my_team else "anger")
 	for f in c.fighters:
 		var v: UnitView = fviews.get(f.id)
 		if v == null:
@@ -486,8 +486,9 @@ func _slowmo(secs := 0.75, scale := 0.3) -> void:
 	await get_tree().create_timer(secs, true, false, true).timeout
 	Engine.time_scale = 1.0
 
-func _emote(f: Combat.Fighter, s: String) -> void:
-	if overlay: overlay.floater(s, _fpos(f, 1.9), Color.WHITE, 26, 1.0)
+## 감정 표현은 얼굴 그림 대신 효과 아이콘(GameIcon): note 신남 · anger 분함 · tears 눈물 · exclaim 놀람
+func _emote(f: Combat.Fighter, icon: String, side := 0.0) -> void:
+	if overlay: overlay.floater("", _fpos(f, 1.9), Color.WHITE, 22, 1.0, icon, side)
 
 ## 스킬 종류별 모양: 때리기·베기 = 휘두르기 호, 방패 = 반구, 회복 = 초록 반짝이, 기절 = 도는 별, 도약 = 착지 충격 …
 func _skill_fx(c: Combat, a: Combat.Fighter, b: Combat.Fighter, kind: String, radius: int, col: String) -> void:
@@ -503,7 +504,9 @@ func _skill_fx(c: Combat, a: Combat.Fighter, b: Combat.Fighter, kind: String, ra
 		"bolt":
 			if b: fx.sparkles(_fpos(b, 0.6), col, 7, 0.35, 0.5, 0.6)
 		"leap":
-			if b: fx.shock(_fpos(b, 0.12), 1.1)
+			if b:
+				fx.shock(_fpos(b, 0.12), 1.1)
+				if b.team == Game.my_team: _emote(b, "exclaim", -24.0) # 등 뒤로 뛰어든 적에 깜짝(느낌표)
 		"shield":
 			fx.dome(_fpos(a, 0.4), 0.9 + radius * 0.6, "#bfe8ff")
 		"heal":
@@ -601,7 +604,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if v: v.die()
 			Audio.sfx("death", randf_range(0.9, 1.1))
 			Audio.babble(f.def, "hurt")
-			if f.team == Game.my_team: _emote(f, "💧")
+			if f.team == Game.my_team: _emote(f, "tears", 26.0) # 눈물: 얼굴 옆에
 			# 마지막 한 방: 그 팀이 전멸했으면 잠깐 느리게 + 그쪽으로 살짝 확대
 			if not c.fighters.any(func(x): return x.team == f.team and x.alive):
 				_zoom(_fpos(f, 0.4), 1.1)
@@ -651,7 +654,7 @@ func _play_event(c: Combat, ev: Dictionary) -> void:
 			if overlay and n > 0: overlay.floater("✦ " + tr("FX_REUNION"), mid / n + Vector3(0, 2.3, 0), Color("#ffd65c"), 26, 2.0)
 		"gold":
 			var f := c.by_id(ev.src)
-			if f and overlay: overlay.floater("+1🪙", _fpos(f, 1.5), Color("#ffd35c"), 24)
+			if f and overlay: overlay.floater("+1", _fpos(f, 1.5), Color("#ffd35c"), 24, 0.9, "coin")
 			if f and ev.get("mint", false): # 화로장 살라: 쓰러뜨린 자리에서 칩을 찍어 냄
 				Audio.sfx("sk_gold")
 				fx.burst(_fpos(f, 1.0), ["#ffd35c", "#ffe9a0"], 8, 1.2, 2.4, 6.0, 0.09, 1.0, "coin")

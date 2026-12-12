@@ -337,7 +337,9 @@ func _process(dt: float) -> void:
 	if timer_bar and is_instance_valid(timer_bar):
 		var total := 30.0 if Game.stage == 1 else 40.0
 		timer_bar.value = Game.timer / total * 100.0
-		timer_lbl.text = ("⏸" if Game.timer_held > 0.0 else "") + str(ceili(maxf(0.0, Game.timer)))
+		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
+		# 안내 말풍선이 준비 시간을 붙잡는 동안: 숫자를 흐린 하늘색으로(멈춤 표시)
+		timer_lbl.add_theme_color_override("font_color", Color("#5aa9d6") if Game.timer_held > 0.0 else Style.INK)
 	elif timer_lbl and is_instance_valid(timer_lbl) and Game.is_online():
 		timer_lbl.text = str(ceili(maxf(0.0, Game.timer)))
 	if banner_box.visible:
@@ -364,14 +366,15 @@ func _process(dt: float) -> void:
 func _build_tracker() -> void:
 	clear(tracker_box)
 	var story := Game.is_story()
-	var vtag: String = "" if story or Game.variant == "classic" else Defs.VARIANTS.get(Game.variant, {}).get("icon", "") + " "
-	var chip := Style.chip(("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else (vtag + "%d-%d" % [Game.stage, Game.round]), Style.PINK, 24)
+	var vtag: String = "" if story or Game.variant == "classic" else str(Defs.VARIANTS.get(Game.variant, {}).get("icon", ""))
+	var rtxt: String = ("%d-%d" % [Game.story.ch, Story.index_of(Game.story.id)]) if story else ("%d-%d" % [Game.stage, Game.round])
+	var chip := Style.icon_chip(vtag, rtxt, Style.PINK, 24) if vtag != "" else Style.chip(rtxt, Style.PINK, 24)
 	if vtag != "":
 		chip.tooltip_text = tr("VAR_" + Game.variant) + "\n" + tr("VAR_%s_DESC" % Game.variant)
 	tracker_box.add_child(chip)
 	# 첫 보스의 금지 문양은 판마다 바뀌므로 판 시작부터 미리 알려 준다(보스를 넘기면 사라짐)
 	if not story and Game.stage <= 2 and Defs.boss_for_stage(2).get("rule", "") == "BAN_SUIT":
-		var bc := Style.chip(tr("LBL_BOSS_BAN") % Defs.SUIT_GLYPH[Game.ban_suit], Style.RED, 15)
+		var bc := Style.icon_chip("crown", tr("LBL_BOSS_BAN") % Defs.SUIT_GLYPH[Game.ban_suit], Style.RED, 15)
 		bc.tooltip_text = Game.boss_rule_text(Game.boss_at(2))
 		bc.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		tracker_box.add_child(bc)
@@ -427,20 +430,21 @@ func _build_tracker() -> void:
 		timer_lbl.custom_minimum_size.x = 30
 		tracker_box.add_child(timer_lbl)
 	if Game.is_online(): # 이모트: 누르면 6개가 펼쳐짐
-		var eb := Style.button("😊", Style.PAPER, 18, func():
+		var eb := Style.icon_button("chat", "", Style.PAPER, 18, func():
 			_emote_open = not _emote_open
 			refresh())
 		eb.custom_minimum_size = Vector2(40, 36)
 		tracker_box.add_child(eb)
 		if _emote_open:
 			for e in Net.EMOTES:
-				var b := Style.button(e, Color.WHITE, 18, func():
+				var b := Style.icon_button(e, "", Color.WHITE, 18, func():
 					_emote_open = false
 					Net.emote(e)
 					refresh())
 				b.custom_minimum_size = Vector2(38, 36)
 				tracker_box.add_child(b)
-	var pb := Style.button("☰" if Game.is_online() else "⏸", Style.PAPER, 18, func(): pause_requested.emit())
+	var pb := Style.icon_button("menu" if Game.is_online() else "pause", "", Style.PAPER, 18, func(): pause_requested.emit())
+	pb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	pb.custom_minimum_size = Vector2(40, 36)
 	pb.tooltip_text = "Esc"
 	tracker_box.add_child(pb)
@@ -468,7 +472,7 @@ func _build_combat_bar() -> void:
 	if not Game.boss.is_empty():
 		combat_bar.add_child(Style.chip(Game.boss_rule_text(Game.boss), Style.RED, 16))
 	if Game.is_online(): # 온라인은 모두 x2 고정
-		combat_bar.add_child(Style.chip("⏩ x%d · %s" % [int(Game.ONLINE_SPEED), tr("LBL_SPEED_LOCKED")], Style.INK_SOFT, 15))
+		combat_bar.add_child(Style.icon_chip("fast", "x%d · %s" % [int(Game.ONLINE_SPEED), tr("LBL_SPEED_LOCKED")], Style.INK_SOFT, 15))
 	else:
 		for sp in [1.0, 2.0, 4.0]:
 			var b := Style.button("x%d" % int(sp), Style.GOLD if Game.speed == sp else Style.PAPER, 16, Game.set_speed.bind(sp))
@@ -971,7 +975,7 @@ func _build_players() -> void:
 		cell.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var row := HBoxContainer.new()
 		row.add_theme_constant_override("separation", 8)
-		var av := Style.chip(p.icon, Color.html(p.color), 16 if compact else 19)
+		var av := Style.avatar(p, 16 if compact else 19)
 		av.custom_minimum_size = Vector2(32, 27) if compact else Vector2(38, 32)
 		row.add_child(av)
 		var info := VBoxContainer.new()
@@ -1758,7 +1762,7 @@ func _build_unit_info() -> void:
 			# 조커 합성 대체: 코스트 3 이하 유닛과 같은 유닛(별 그대로)으로 바뀐다
 			var picking: bool = Game.joker_pick == u.uid
 			var n_t := Game.joker_targets(Game.me(), u.uid).size()
-			var jb := Style.button(("✕ " + tr("BTN_CANCEL")) if picking else ("🃏 " + tr("BTN_JOKER_SUB")), Style.PAPER if picking else Color("#e9dcff"), 17, Game.start_joker_pick.bind(u.uid))
+			var jb := Style.button(("✕ " + tr("BTN_CANCEL")) if picking else tr("BTN_JOKER_SUB"), Style.PAPER if picking else Color("#e9dcff"), 17, Game.start_joker_pick.bind(u.uid))
 			jb.disabled = n_t == 0 and not picking
 			v.add_child(jb)
 			var hint := tr("LBL_JOKER_PICK") if picking else (tr("LBL_JOKER_SUB_DESC") % Defs.JOKER_SUB_MAX_COST if n_t > 0 else tr("LBL_JOKER_NO_TARGET") % Defs.JOKER_SUB_MAX_COST)
@@ -1789,7 +1793,7 @@ func _build_joker_bar() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 10)
 	h.alignment = BoxContainer.ALIGNMENT_END
-	var hint := Style.label("🃏 " + tr("LBL_JOKER_PICK_COST") % Defs.JOKER_SUB_MAX_COST, 14 if compact else 16, Color("#7a4fd0"))
+	var hint := Style.label(tr("LBL_JOKER_PICK_COST") % Defs.JOKER_SUB_MAX_COST, 14 if compact else 16, Color("#7a4fd0"))
 	hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	h.add_child(hint)
 	var cb := Style.button("✕ " + tr("BTN_JOKER_CANCEL"), Style.RED, 16 if compact else 18, Game.cancel_joker_pick)
@@ -1934,8 +1938,8 @@ func _build_gift_modal() -> void:
 		cv.add_theme_constant_override("separation", 10)
 		cv.alignment = BoxContainer.ALIGNMENT_CENTER
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var icon := Style.label(Game.GIFTS[id].icon, 52 if compact else 72, Style.INK, 0)
-		icon.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		var icon := GameIcon.rect(Game.GIFTS[id].icon, 56 if compact else 84) # 그린 아이콘 (글자보다 조금 크게)
+		icon.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		cv.add_child(icon)
 		var nm := Style.label(tr("GIFT_" + id), 22 if compact else 26, Style.INK)
 		nm.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -2026,10 +2030,12 @@ func _unhandled_key_input(e: InputEvent) -> void:
 
 ## 온라인 이모트: 보낸 사람 줄 왼쪽에 이모지가 톡 튀어나왔다가 사라짐
 func show_emote(pidx: int, e: String) -> void:
+	if not GameIcon.has(e): # 모르는 이모트(예전 버전이 보낸 것)는 그리지 않음
+		return
 	var cell: Control = _rows.get(pidx)
-	var l := Style.label(e, 30 if compact else 36, Style.INK)
+	var l := GameIcon.rect(e, 34 if compact else 42)
 	add_child(l)
-	l.reset_size()
+	l.size = l.custom_minimum_size
 	var at := Vector2(size.x - 120, 80)
 	if cell != null and is_instance_valid(cell):
 		at = cell.global_position - global_position + Vector2(-l.size.x - 6, (cell.size.y - l.size.y) / 2)

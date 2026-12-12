@@ -144,6 +144,15 @@ static func body(name: String) -> String:
 			return '<path d="M3.6 9.4 H7.4 L12.4 5 V19 L7.4 14.6 H3.6 Z" fill="#fffdf8" %s/><path d="M15.6 9 A4.2 4.2 0 0 1 15.6 15 M18.2 6.4 A7.8 7.8 0 0 1 18.2 17.6" fill="none" %s/>' % [s, s]
 		"speaker_off":
 			return '<path d="M3.6 9.4 H7.4 L12.4 5 V19 L7.4 14.6 H3.6 Z" fill="#e3dcea" %s/><path d="M15.8 9.4 L21 14.6 M21 9.4 L15.8 14.6" %s/>' % [s, s]
+		# ── 조작 ──
+		"pause":
+			return '<rect x="6" y="5" width="4.4" height="14" rx="1.6" fill="#fffdf8" %s/><rect x="13.6" y="5" width="4.4" height="14" rx="1.6" fill="#fffdf8" %s/>' % [s, s]
+		"menu":
+			return '<path d="M5 7 H19 M5 12 H19 M5 17 H19" %s/>' % s
+		"fast":
+			return '<path d="M3.6 6 L11.4 12 L3.6 18 Z" fill="#7fd3ff" %s/><path d="M12 6 L19.8 12 L12 18 Z" fill="#7fd3ff" %s/>' % [s, s]
+		"hourglass":
+			return '<path d="M6.5 3.5 H17.5 M6.5 20.5 H17.5" %s/><path d="M7.5 3.5 C7.5 8.5 11 10 11 12 C11 14 7.5 15.5 7.5 20.5 H16.5 C16.5 15.5 13 14 13 12 C13 10 16.5 8.5 16.5 3.5 Z" fill="#fffdf8" %s/><path d="M9 19.4 C9.6 17.4 11 16.6 12 16.4 C13 16.6 14.4 17.4 15 19.4 Z" fill="#ffd35c"/>' % [s, s]
 		"dot_green":
 			return '<circle cx="12" cy="12" r="6" fill="#3fbf7f" %s/>' % s
 		"dot_yellow":

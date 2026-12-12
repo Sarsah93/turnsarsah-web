@@ -252,7 +252,7 @@ func _settings(v: VBoxContainer) -> void:
 	_slider(body, "OPT_VOL_SFX", "vol_sfx")
 	_slider(body, "OPT_VOL_VOICE", "vol_voice")
 	# 게임
-	_section(body, "🃏 " + tr("OPT_GAME"))
+	_section(body, tr("OPT_GAME"))
 	var langs: Array = []
 	for l in Screens.LOCALES:
 		langs.append([l[0], l[1]])
@@ -324,7 +324,8 @@ func _slider(body: VBoxContainer, key: String, sk: String) -> void:
 	# 켜기/끄기: 음량 값은 그대로 두고 소리만 끈다 → 다시 켜면 원래 크기로
 	var mk := sk.replace("vol_", "mute_")
 	var muted := bool(Settings.get_v(mk))
-	var tb := Style.button("🔇" if muted else "🔊", Style.PAPER if muted else Style.GOLD, 20, func(): Settings.set_v(mk, not bool(Settings.get_v(mk))))
+	var tb := Style.icon_button("speaker_off" if muted else "speaker", "", Style.PAPER if muted else Style.GOLD, 20, func(): Settings.set_v(mk, not bool(Settings.get_v(mk))))
+	tb.icon_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	tb.custom_minimum_size = Vector2(52, 34)
 	tb.tooltip_text = tr("OPT_SOUND_ON") if muted else tr("OPT_SOUND_OFF")
 	row.add_child(tb)

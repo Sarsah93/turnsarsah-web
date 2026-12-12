@@ -236,7 +236,7 @@ func _variant_pick() -> void:
 	v.add_theme_constant_override("separation", 8 if c else 12)
 	pan.add_child(v)
 	var head := HBoxContainer.new()
-	head.add_child(Style.label("🃏 " + tr("MODE_ARENA"), 24 if c else 30, Style.INK))
+	head.add_child(Style.label(tr("MODE_ARENA"), 24 if c else 30, Style.INK))
 	var sp := Control.new()
 	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	head.add_child(sp)
@@ -271,7 +271,9 @@ func _variant_pick() -> void:
 		cv.add_theme_constant_override("separation", 2)
 		cv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var h := HBoxContainer.new()
-		h.add_child(Style.label(Defs.VARIANTS[vk].icon, 24 if c else 30, Style.INK))
+		var vi := GameIcon.rect(Defs.VARIANTS[vk].icon, 28 if c else 34)
+		vi.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		h.add_child(vi)
 		h.add_child(Style.label(tr("VAR_" + vk), 20 if c else 24, Style.INK))
 		cv.add_child(h)
 		var d := Style.label(tr("VAR_%s_DESC" % vk), 13 if c else 15, Style.INK_SOFT)
@@ -324,7 +326,7 @@ func _crown() -> void:
 	for p in ps:
 		var r := HBoxContainer.new()
 		r.add_theme_constant_override("separation", 6)
-		r.add_child(Style.chip(p.icon, Color.html(p.color), 13 if c else 18))
+		r.add_child(Style.avatar(p, 13 if c else 18))
 		var nl := Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK)
 		nl.custom_minimum_size.x = 88 if c else 150
 		nl.clip_text = true
@@ -356,7 +358,7 @@ func _crown() -> void:
 	row.add_theme_constant_override("separation", 16)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	if Game.is_online():
-		row.add_child(Style.chip("⏳ " + tr("CROWN_NEXT_SOON" if not waiting else "CROWN_WAIT_SET"), Color.WHITE, 15 if c else 20, Style.INK))
+		row.add_child(Style.icon_chip("hourglass", tr("CROWN_NEXT_SOON" if not waiting else "CROWN_WAIT_SET"), Color.WHITE, 15 if c else 20, Style.INK))
 		row.add_child(Style.button(tr("NET_LEAVE"), Style.PAPER, 16 if c else 22, func():
 			Net.leave_room()
 			Game.net_leave()))
@@ -406,7 +408,7 @@ func _result() -> void:
 		ach.add_child(Style.chip(tr("LBL_NEW_ACH"), Style.GOLD, 13 if c else 16, Style.INK))
 		for id in Records.fresh.slice(0, 3):
 			var a: Dictionary = Records.ACHIEVEMENTS.filter(func(x): return x.id == id)[0]
-			ach.add_child(Style.chip(a.icon + " " + tr("ACH_" + id), Color(1, 1, 1, 0.92), 13 if c else 16, Style.INK))
+			ach.add_child(Style.icon_chip(a.icon, tr("ACH_" + id), Color(1, 1, 1, 0.92), 13 if c else 16, Style.INK))
 		if Records.fresh.size() > 3:
 			ach.add_child(Style.chip("+%d" % (Records.fresh.size() - 3), Color(1, 1, 1, 0.92), 13 if c else 16, Style.INK))
 		v.add_child(ach)
@@ -423,7 +425,7 @@ func _result() -> void:
 	ps.sort_custom(func(a, b): return a.place < b.place)
 	if endless: # 엔드리스 딜: 순위 대신 기록
 		ps = []
-		for row in [[tr("LBL_ENDLESS_NOW"), "%d-%d" % [Game.stage, Game.round]], [tr("LBL_ENDLESS_BEST"), Game.endless_label(int(Records.stat("endless_best", 0)))], ["🎲 " + tr("LBL_ENDLESS_RUNS"), str(int(Records.stat("endless_runs", 0)))]]:
+		for row in [[tr("LBL_ENDLESS_NOW"), "%d-%d" % [Game.stage, Game.round]], [tr("LBL_ENDLESS_BEST"), Game.endless_label(int(Records.stat("endless_best", 0)))], [tr("LBL_ENDLESS_RUNS"), str(int(Records.stat("endless_runs", 0)))]]:
 			var er := HBoxContainer.new()
 			er.add_theme_constant_override("separation", 10)
 			var k := Style.label(row[0], 14 if c else 19, Style.INK_SOFT)
@@ -434,7 +436,7 @@ func _result() -> void:
 	for p in ps:
 		var r := HBoxContainer.new()
 		r.add_child(Style.chip(tr("LBL_PLACE") % p.place, Style.GOLD if p.place == 1 else (Style.SKY if p.place <= 4 else Style.INK_SOFT), 12 if c else 16, Style.INK))
-		r.add_child(Style.chip(p.icon, Color.html(p.color), 12 if c else 18))
+		r.add_child(Style.avatar(p, 12 if c else 18))
 		r.add_child(Style.label(Game.pname(p), 14 if c else 20, Style.PINK if Game.is_me(p) else Style.INK))
 		if Game.variant == "crown" and Game.crowns(p) > 0:
 			r.add_child(GameIcon.row("crown", "×%d" % Game.crowns(p), 13 if c else 18, Style.GOLD.darkened(0.25), 2))
@@ -590,7 +592,7 @@ func _graph_detail() -> void:
 	lg.add_theme_constant_override("v_separation", 4)
 	for p in Game.players:
 		var on: bool = p.idx == _graph_focus
-		var b := Style.button(p.icon, Color.html(p.color) if on else Color(Color.html(p.color), 0.35), 14 if c else 18, func():
+		var b := Style.icon_button(Game.face(p), "", Color.html(p.color) if on else Color(Color.html(p.color), 0.35), 14 if c else 18, func():
 			_graph_focus = p.idx
 			show_screen("result"))
 		b.tooltip_text = Game.pname(p)
@@ -1334,7 +1336,7 @@ func _online_menu(v: VBoxContainer, c: bool) -> void:
 	for key in Defs.ONLINE_VARIANTS:
 		var vk: String = key
 		var sel: bool = Net.variant == vk
-		var vb := Style.button(Defs.VARIANTS[vk].icon + " " + tr("VAR_" + vk), Style.GOLD if sel else Color.WHITE, 15 if c else 19, func():
+		var vb := Style.icon_button(Defs.VARIANTS[vk].icon, tr("VAR_" + vk), Style.GOLD if sel else Color.WHITE, 15 if c else 19, func():
 			Net.variant = vk
 			show_screen("online"))
 		if not sel:
@@ -1408,7 +1410,7 @@ func _online_lobby(v: VBoxContainer, c: bool) -> void:
 	v.add_child(sub)
 	var vk: String = lb.get("variant", "classic")
 	var vc := CenterContainer.new()
-	vc.add_child(Style.chip(Defs.VARIANTS.get(vk, Defs.VARIANTS.classic).icon + " " + tr("VAR_" + vk) + " · " + tr("VAR_%s_DESC" % vk), Color("#fff3c4"), 13 if c else 16, Style.INK))
+	vc.add_child(Style.icon_chip(Defs.VARIANTS.get(vk, Defs.VARIANTS.classic).icon, tr("VAR_" + vk) + " · " + tr("VAR_%s_DESC" % vk), Color("#fff3c4"), 13 if c else 16, Style.INK))
 	v.add_child(vc)
 	var grid := GridContainer.new()
 	grid.columns = 4
@@ -1434,10 +1436,10 @@ func _online_lobby(v: VBoxContainer, c: bool) -> void:
 	row.add_theme_constant_override("separation", 12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	if not priv and float(lb.get("countdown", -1.0)) >= 0.0:
-		row.add_child(Style.chip("⏳ " + tr("NET_STARTS_IN") % ceili(float(lb.countdown)), Style.GOLD, 16 if c else 20, Style.INK))
+		row.add_child(Style.icon_chip("hourglass", tr("NET_STARTS_IN") % ceili(float(lb.countdown)), Style.GOLD, 16 if c else 20, Style.INK))
 	elif priv and lb.get("host", false):
 		row.add_child(Style.button("▶ " + tr("NET_START_NOW"), Style.PINK, 18 if c else 24, func(): Net.start_room()))
 	elif priv:
-		row.add_child(Style.chip("⏳ " + tr("NET_WAIT_HOST"), Color.WHITE, 15 if c else 18, Style.INK))
+		row.add_child(Style.icon_chip("hourglass", tr("NET_WAIT_HOST"), Color.WHITE, 15 if c else 18, Style.INK))
 	row.add_child(Style.button(tr("NET_LEAVE"), Style.PAPER, 16 if c else 20, func(): Net.leave_room()))
 	v.add_child(row)

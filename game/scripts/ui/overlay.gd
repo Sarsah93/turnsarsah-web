@@ -10,10 +10,11 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-func floater(text: String, pos: Vector3, color: Color, size := 26, life := 0.9) -> void:
+## icon(GameIcon 이름)이 있으면 글자 뒤에 그린 아이콘을 붙인다(글자가 비면 아이콘만). side 는 화면 기준 옆으로 비킬 양.
+func floater(text: String, pos: Vector3, color: Color, size := 26, life := 0.9, icon := "", side := 0.0) -> void:
 	if _floaters.size() > 60:
 		_floaters.pop_front()
-	_floaters.append({"text": text, "pos": pos, "t": 0.0, "life": life, "drift": randf_range(-15.0, 15.0), "color": color, "size": size})
+	_floaters.append({"text": text, "pos": pos, "t": 0.0, "life": life, "drift": randf_range(-15.0, 15.0), "color": color, "size": size, "icon": icon, "side": side})
 
 func clear_floaters() -> void:
 	_floaters.clear()
@@ -82,8 +83,8 @@ func _draw() -> void:
 				draw_rect(Rect2(x0 - 2, y + h + 2, w + 4, 6), Style.INK)
 				draw_rect(Rect2(x0, y + h + 3, w * clampf(f.mana / f.max_mana, 0.0, 1.0), 4), Color("#5ac8ff"))
 			_text(font, Vector2(sp.x, y - 3), stars, 16, star_col)
-			if f.has_status("stun"):
-				_text(font, Vector2(sp.x + w / 2 + 10, y + 10), "💫", 18, Color.WHITE)
+			if f.has_status("stun"): # 기절: 체력바 오른쪽에 도는 별 고리
+				draw_texture_rect(GameIcon.tex("dizzy", 22), Rect2(sp.x + w / 2 + 1, y - 7, 22, 22), false)
 			# 상태 아이콘: 체력바 왼쪽에 작게 (출혈·중독·둔화·화상)
 			var ix := x0 - 11.0
 			for st in STATUS_ICON:
@@ -105,7 +106,10 @@ func _draw() -> void:
 				_text(font, Vector2(sp.x, y + 6), stars, 18, star_col)
 				var pend: int = uv.get_meta("pend", 0)
 				if pend > 0: # 합성 보너스: 다음 라운드에 받을 골드
-					_text(font, Vector2(sp.x, y + 24), "+%d🪙" % (pend * Defs.MERGE_GOLD), 14, Color("#ffd35c"), 4)
+					var gs := "+%d" % (pend * Defs.MERGE_GOLD)
+					var gw := font.get_string_size(gs, HORIZONTAL_ALIGNMENT_LEFT, -1, 14).x
+					_text(font, Vector2(sp.x - 8, y + 24), gs, 14, Color("#ffd35c"), 4)
+					draw_texture_rect(GameIcon.tex("coin", 15), Rect2(sp.x - 8 + gw / 2 + 2, y + 12, 15, 15), false)
 			var items: Array = uv.get_meta("items") if uv.has_meta("items") else []
 			if not items.is_empty(): # 숫자표 오른쪽에 작은 배지로 (얼굴을 가리지 않게)
 				var isz: float = uv.get_meta("item_px", 19.0)
@@ -128,7 +132,20 @@ func _draw() -> void:
 		var sc := 0.6 + k * 4.0 if k < 0.15 else 1.2 - k * 0.3
 		var col: Color = e.color
 		col.a = (1.0 - k) / 0.3 if k > 0.7 else 1.0
-		_text(font, sp, e.text, int(float(e.size) * sc), col)
+		sp.x += float(e.get("side", 0.0))
+		var fs := int(float(e.size) * sc)
+		var ic: String = e.get("icon", "")
+		if ic == "":
+			_text(font, sp, e.text, fs, col)
+			continue
+		var isz := float(fs) * (1.5 if e.text == "" else 1.0)
+		var tw := 0.0 if e.text == "" else font.get_string_size(e.text, HORIZONTAL_ALIGNMENT_LEFT, -1, fs).x + 3.0
+		var x0 := sp.x - (tw + isz) / 2.0
+		if e.text != "":
+			_text(font, Vector2(x0 + (tw - 3.0) / 2.0, sp.y), e.text, fs, col)
+		var tex := GameIcon.tex(ic, int(ceilf(isz)))
+		if tex:
+			draw_texture_rect(tex, Rect2(x0 + tw, sp.y - isz * 0.8, isz, isz), false, Color(1, 1, 1, col.a))
 
 ## 머리 위 작은 숫자표: 흰 알약 + 숫자·문양(문양 색)
 func _tag_w(font: Font, def_id: String) -> float:

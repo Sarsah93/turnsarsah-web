@@ -299,7 +299,7 @@ func _build_bubble() -> void:
 	var h := HBoxContainer.new()
 	h.add_theme_constant_override("separation", 12)
 	_bubble.add_child(h)
-	var av := Style.chip("🤖", Color("#ffd6e8"), 30, Style.INK)
+	var av := Style.icon_chip("face_bot", "", Color("#ffd6e8"), 36, Style.INK)
 	av.custom_minimum_size = Vector2(62, 62)
 	av.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
 	h.add_child(av)

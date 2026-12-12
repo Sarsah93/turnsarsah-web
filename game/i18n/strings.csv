@@ -70,7 +70,7 @@ MSG_RESULT_SUB,The next era will be dealt by your hand.,다음 13년의 패는 �
 MSG_RESULT_SUB_LOSE,The table remembers every hand.,테이블은 모든 패를 기억합니다.,テーブルはすべての手を覚えている。,牌桌记得每一手牌。,牌桌記得每一手牌。
 BOSS_RULE_BAN_SUIT,%s Banned: %s pets don't count toward your hand.,%s 금지: %s 유닛은 족보 판정에서 제외됩니다.,%s禁止：%sのペットは役に数えない。,%s禁止：%s宠物不计入牌型。,%s禁止：%s寵物不計入牌型。
 BOSS_RULE_BAN_SUIT_ANY,"Banned suit: one suit, drawn at random each game, doesn't count toward your hand. (In the story it is always ♥.)",문양 금지: 판마다 무작위로 정해지는 한 문양의 유닛이 족보 판정에서 제외됩니다. (스토리에서는 늘 ♥),絵柄禁止：ゲームごとにランダムで決まる絵柄ひとつのペットが役に数えられない。（ストーリーではいつも♥）,花色禁止：每局随机抽出一种花色，该花色的宠物不计入牌型。（剧情中固定为♥）,花色禁止：每局隨機抽出一種花色，該花色的寵物不計入牌型。（劇情中固定為♥）
-LBL_BOSS_BAN,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕,👑 2-7: %s ✕
+LBL_BOSS_BAN,2-7: %s ✕,2-7: %s ✕,2-7: %s ✕,2-7: %s ✕,2-7: %s ✕
 SUIT_NAME_S,Spade,스페이드,スペード,黑桃,黑桃
 SUIT_NAME_H,Heart,하트,ハート,红心,紅心
 SUIT_NAME_D,Diamond,다이아,ダイヤ,方块,方塊
@@ -528,8 +528,8 @@ MSG_JOKER_PICK,Pick another unit,다른 유닛을 고르세요,ほかのユニ�
 MSG_JOKER_BENCH,Move the Joker to the bench first,조커를 대기석에 두어야 해요,ジョーカーをベンチに置いてください,请先把小丑放到备战席,請先把小丑放到備戰席
 MSG_JOKER_COST,Only units of cost 3 or less,코스트 3 이하 유닛만 돼요,コスト3以下のユニットだけです,仅限费用3及以下的单位,僅限費用3及以下的單位
 MSG_JOKER_NONE_LEFT,No copies of that unit left,그 유닛 카드가 더 남아 있지 않아요,そのユニットのカードが残っていません,该单位的卡牌已用完,該單位的卡牌已用完
-MSG_MERGE_GOLD,Merge bonus +%d 🪙,합성 보너스 +%d 🪙,合成ボーナス +%d 🪙,合成奖励 +%d 🪙,合成獎勵 +%d 🪙
-LBL_MERGE_GOLD_NEXT,Merge bonus +%d 🪙 next round if you keep it,합성 보너스 +%d 🪙: 다음 라운드까지 가지고 있으면 받아요,合成ボーナス +%d 🪙：次のラウンドまで持っていればもらえます,合成奖励 +%d 🪙：保留到下一回合即可获得,合成獎勵 +%d 🪙：保留到下一回合即可獲得
+MSG_MERGE_GOLD,Merge bonus +%d chips,합성 보너스 칩 +%d,合成ボーナス チップ+%d,合成奖励 筹码+%d,合成獎勵 籌碼+%d
+LBL_MERGE_GOLD_NEXT,Merge bonus +%d chips next round if you keep it,합성 보너스 칩 +%d: 다음 라운드까지 가지고 있으면 받아요,合成ボーナス チップ+%d：次のラウンドまで持っていればもらえます,合成奖励 筹码+%d：保留到下一回合即可获得,合成獎勵 籌碼+%d：保留到下一回合即可獲得
 TIP_OWNED,"""Owned ★N"" on a shop card means you already have that Suitling. Buy another to get closer to a merge. Suitlings you hold at ★3 or higher show up in the shop more often!",상점 카드의 '보유 ★N'은 이미 가진 슈틀링이라는 뜻이야. 하나 더 사면 합성에 가까워져. ★3 이상 가진 슈틀링은 상점에 더 자주 나와!,ショップの「所持 ★N」は、もう持っているスートリングのしるし。もう1体買えば合成に近づくよ。★3以上持っている子はショップに出やすくなる！,商店卡牌上的“已有 ★N”表示你已经拥有这个花色灵。再买一个就离合成更近一步。已有★3及以上的花色灵会更常出现在商店里！,商店卡牌上的「已有 ★N」表示你已經擁有這隻花色靈。再買一隻就離合成更近一步。已有★3以上的花色靈會更常出現在商店裡！
 TIP_SYNERGY,"A tag like ""Sandstorm 2"" in a card's top-right corner means: buy this Suitling and put it on the board, and that synergy reaches its next tier.","카드 오른쪽 위 '모래바람 2' 같은 딱지는, 이 슈틀링을 사서 보드에 올리면 그 시너지가 다음 단계로 올라간다는 뜻이야.",カード右上の「砂嵐 2」のようなタグは、このスートリングを買ってボードに置くと、そのシナジーが次の段階に上がるというしるしだよ。,卡牌右上角“沙暴 2”这样的标签表示：买下这个花色灵放上棋盘，该羁绊就会升到下一阶段。,卡牌右上角「沙暴 2」這樣的標籤表示：買下這隻花色靈放上棋盤，該羈絆就會升到下一階段。
 TIP_JOKER,"You got a Wild Bot (Joker)! In poker hands it counts as any card, and it adds +1 to your best suit synergy. Tap it and choose [Merge Stand-in] to turn it into a Suitling of cost %d or less and fill a merge, even when your bench is full.","와일드 봇(조커)을 얻었어! 족보에서는 아무 카드로나 쓰이고, 가장 유리한 문양 시너지에 +1이 돼. 눌러서 [합성 대체]를 고르면 %d코스트 이하 슈틀링으로 바뀌어 합성을 채워 줘. 대기석이 꽉 차도 쓸 수 있어!",ワイルドボット（ジョーカー）をゲット！役ではどのカードにもなれて、いちばん有利なスートのシナジーに+1。タップして［合成の代わり］を選ぶと、コスト%d以下のスートリングに変わって合成を助けてくれるよ。ベンチが満杯でも使えるよ！,获得百变机器人（小丑）！在牌型中可当作任意牌，并为最有利的花色羁绊+1。点一下选择［合成替身］，就能变成费用%d及以下的花色灵来补齐合成，备战席满了也能用！,獲得百變機器人（小丑）！在牌型中可當作任意牌，並為最有利的花色羈絆+1。點一下選擇［合成替身］，就能變成費用%d以下的花色靈來補齊合成，備戰席滿了也能用！
@@ -621,14 +621,14 @@ VAR_classic_DESC,"8 players, 100 HP. Last one standing wins.","8명, 체력 100.
 VAR_long,Long Table,롱 테이블,ロングテーブル,长桌,長桌
 VAR_long_DESC,200 HP. A long game with room to build.,체력 200. 천천히 덱을 키우는 긴 판.,HP200。じっくりデッキを育てる長い勝負。,生命200。慢慢养成阵容的长局。,生命200。慢慢養成陣容的長局。
 VAR_crown,Triple Crown,트리플 크라운,トリプルクラウン,三冠王,三冠王
-VAR_crown_DESC,Win a set for a 👑. First to 3 crowns wins.,한 판을 이기면 👑. 먼저 3개를 모으면 승리.,1セット勝つと👑。先に3つ集めたら勝利。,赢下一局得👑，先集齐3顶即获胜。,贏下一局得👑，先集齊3頂即獲勝。
+VAR_crown_DESC,Win a set for a crown. First to 3 crowns wins.,한 판을 이기면 왕관 하나. 먼저 3개를 모으면 승리.,1セット勝つと王冠1つ。先に3つ集めたら勝利。,赢下一局得一顶王冠，先集齐3顶即获胜。,贏下一局得一頂王冠，先集齊3頂即獲勝。
 VAR_endless,Endless Deal,엔드리스 딜,エンドレスディール,无尽发牌,無盡發牌
 VAR_endless_DESC,"Solo. Endless stages, 3 lives. How far can you go?","혼자서. 끝없는 스테이지, 목숨 3개. 어디까지 갈까?",ソロ。終わりのないステージ、ライフ3つ。どこまで行ける？,单人。无尽关卡，3条命。你能走多远？,單人。無盡關卡，3條命。你能走多遠？
 CROWN_SET_N,Set %d / %d,%d세트 / %d,第%dセット / %d,第%d局 / %d,第%d局 / %d
 CROWN_YOU_WON,You take the crown!,왕관을 차지했어요!,王冠をゲット！,你赢得了王冠！,你贏得了王冠！
 CROWN_WINNER,%s takes the crown,%s의 왕관,%sが王冠をゲット,%s赢得了王冠,%s贏得了王冠
 CROWN_OUT_WAIT,You're out of this set,이번 세트에서 떨어졌어요,このセットは脱落,本局已出局,本局已出局
-CROWN_RULE,First to %d 👑 wins · up to %d sets,먼저 👑 %d개를 모으면 우승 · 최대 %d세트,先に👑%d個で優勝・最大%dセット,先集齐%d顶👑即获胜 · 最多%d局,先集齊%d頂👑即獲勝 · 最多%d局
+CROWN_RULE,First to %d crowns wins · up to %d sets,먼저 왕관 %d개를 모으면 우승 · 최대 %d세트,先に王冠%d個で優勝・最大%dセット,先集齐%d顶王冠即获胜 · 最多%d局,先集齊%d頂王冠即獲勝 · 最多%d局
 CROWN_NEXT,Next set,다음 세트,次のセット,下一局,下一局
 CROWN_NEXT_SOON,The next set starts soon,곧 다음 세트가 시작돼요,まもなく次のセット,下一局即将开始,下一局即將開始
 CROWN_WAIT_SET,Waiting for the set to finish,세트가 끝나길 기다리는 중,セット終了を待っています,等待本局结束,等待本局結束
@@ -656,4 +656,4 @@ LBL_ENDLESS_REACHED,You reached,도달한 스테이지,到達ステージ,到达
 MSG_ENDLESS_NEW_BEST,New best record!,최고 기록 경신!,最高記録更新！,刷新最佳记录！,刷新最佳紀錄！
 LBL_NEXT_GIFT,Next gift: stage %d,다음 선물: %d스테이지,次のギフト: ステージ%d,下个礼物：第%d阶段,下個禮物：第%d階段
 LBL_FREE_REROLLS,Free rerolls: %d,공짜 새로고침 %d번,無料リロール %d回,免费刷新 %d次,免費刷新 %d次
-MSG_LIFE_LEFT,💔 Lives left: %d,💔 남은 목숨 %d,💔 残りライフ %d,💔 剩余生命 %d,💔 剩餘生命 %d
+MSG_LIFE_LEFT,Lives left: %d,남은 목숨 %d,残りライフ %d,剩余生命 %d,剩餘生命 %d

@@ -63,7 +63,7 @@ var rng := Rng.new(1)
 var freeze := false                  # 목업 촬영용: 시간 정지
 var paused := false                  # 일시정지 창이 열려 있음
 var hand_shown := ""                 # 마지막으로 공개 연출을 보여 준 족보 (바뀔 때만 다시)
-var timer_held := 0.0                # >0 = 안내 말풍선이 준비 시간을 붙잡는 중 (타이머에 ⏸ 표시)
+var timer_held := 0.0                # >0 = 안내 말풍선이 준비 시간을 붙잡는 중 (타이머에 일시정지 표시)
 var hitstop := 0.0                   # 치명타 순간 아주 짧게 멈춤(타격감)
 var combat_end_wait := -1.0
 # 이번 판 기록 (결과 화면 MVP·등수 그래프)
@@ -608,10 +608,18 @@ static func boss_board(b: Dictionary) -> Array:
 ## 시작 칩: 1-1 셔플 게이트에는 전투(수입)가 없어서 0이면 1-2에서 아무것도 못 산다
 const START_GOLD := 3
 
+## 플레이어 얼굴 아이콘(GameIcon 이름). 예전 저장·예전 서버가 보낸 그림 이모지는 이름으로 바꿔 읽는다.
+const _OLD_FACE := {"\U01F916": "face_bot", "\U01F98A": "face_fox", "\U01F430": "face_rabbit", "\U01F43B": "face_bear", "\U01F438": "face_frog", "\U01F984": "face_unicorn", "\U01F427": "face_penguin", "\U01F431": "face_cat"}
+static func face(p: Dictionary) -> String:
+	var ic := str(p.get("icon", ""))
+	if GameIcon.has(ic):
+		return ic
+	return _OLD_FACE.get(ic, "face_bot")
+
 func _make_player(idx: int) -> Dictionary:
 	var prof: Dictionary
 	if idx == 0:
-		prof = {"key": "PLAYER_YOU", "icon": "🤖", "color": "#ff5fa2"}
+		prof = {"key": "PLAYER_YOU", "icon": "face_bot", "color": "#ff5fa2"}
 	else:
 		prof = Defs.RIVALS[idx - 1]
 	var bench: Array = []
@@ -869,8 +877,8 @@ func start_variant(v: String) -> void:
 # 1~6라운드 떠돌이 패거리(스테이지마다 세짐) · 4라운드 셔플 게이트 · 7라운드 땅의 보스(5땅을 돌며 점점 세짐).
 # 체력 대신 목숨 3개(지면 하나씩), 3스테이지마다 선물 셋 중 하나.
 const GIFTS := {
-	"items": {"icon": "🎒"}, "augment": {"icon": "🛕"}, "merge": {"icon": "⭐"},
-	"rerolls": {"icon": "🔄"}, "cap": {"icon": "⏫"}, "gold": {"icon": "🪙"}, "life": {"icon": "❤"},
+	"items": {"icon": "backpack"}, "augment": {"icon": "boon"}, "merge": {"icon": "star"},
+	"rerolls": {"icon": "reroll"}, "cap": {"icon": "arrow_up"}, "gold": {"icon": "pouch"}, "life": {"icon": "heart"},
 }
 const ENDLESS_FREE_REROLLS := 5
 var lives := 3
@@ -970,7 +978,7 @@ func choose_gift(id: String) -> void:
 						best = b.unit
 			if not best.is_empty():
 				best.star = int(best.star) + 1
-				show_banner("⭐ " + Defs.unit_name(best.def), "★".repeat(best.star), "#ffb21e", "info", 1.6)
+				show_banner(Defs.unit_name(best.def), "★".repeat(best.star), "#ffb21e", "info", 1.6)
 		"rerolls":
 			p.free_rerolls = int(p.get("free_rerolls", 0)) + ENDLESS_FREE_REROLLS
 		"cap":

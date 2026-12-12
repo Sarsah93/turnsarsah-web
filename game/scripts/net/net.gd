@@ -11,7 +11,8 @@ const PROTO := 2                 # 주고받는 약속 버전 (서버와 다르�
 const DEFAULT_PORT := 8910
 const DEFAULT_URL := ""          # 배포 서버 주소가 정해지면 여기에 (예: wss://gapday.example.com)
 const LOCAL_URL := "ws://127.0.0.1:8910"
-const EMOTES := ["👍", "❤️", "😮", "😢", "😂", "🙏"]
+# 이모트는 얼굴 그림이 아니라 그린 효과 아이콘(GameIcon 이름): 좋아요 · 하트 · 놀람(!) · 눈물 · 신남(음표) · 고마움(꽃)
+const EMOTES := ["thumb", "heart", "exclaim", "tears", "note", "flower"]
 var QUICK_WAIT := 20.0           # 빠른 대전: 첫 사람이 들어오고 이만큼 기다렸다가 빈자리는 봇으로
 const MAX_ROOMS := 200
 const BUF := 1 << 21             # 클라이언트 받는 쪽(판 전체 상태가 큼)

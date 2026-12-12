@@ -84,8 +84,8 @@ func _draw() -> void:
 		# 끝에 얼굴
 		if pts.size() > 0 and (on or not mini):
 			var last := pts[pts.size() - 1]
-			var ic: String = players[i].icon
 			var isz := (22 if on else 16) if not mini else 16
+			var ic := GameIcon.tex(Game.face(players[i]), isz)
 			draw_circle(last, isz * 0.62, Color.WHITE)
 			draw_arc(last, isz * 0.62, 0, TAU, 24, col if on else Color(col, 0.9), 2.0, true)
-			draw_string(f, last + Vector2(-isz * 0.5, isz * 0.36), ic, HORIZONTAL_ALIGNMENT_CENTER, isz, int(isz * 0.8), Color.WHITE)
+			draw_texture_rect(ic, Rect2(last - Vector2(isz, isz) * 0.5, Vector2(isz, isz)), false)
