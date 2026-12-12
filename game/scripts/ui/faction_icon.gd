@@ -33,6 +33,10 @@ static func tex(land: String, px: int, which := "") -> Texture2D:
 	_cache[key] = t
 	return t
 
+## 땅 기본 색 (시안 비교용)
+static func color(land: String) -> String:
+	return {"meadow": "#6cc04a", "desert": "#e0a03a", "forest": "#7a9a4a", "cave": "#8a7ae0", "swamp": "#3aa0a0", "lava": "#ff6a3a", "joker": "#a35cff", "legend": "#e0a020"}.get(land, "#a35cff")
+
 static func rect(land: String, px: int, which := "") -> TextureRect:
 	var r := TextureRect.new()
 	r.texture = tex(land, px, which)
